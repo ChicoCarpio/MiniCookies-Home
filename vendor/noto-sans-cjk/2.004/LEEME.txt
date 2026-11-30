@@ -8,7 +8,7 @@ Origen: las fuentes variables oficiales de github.com/google/fonts (ofl/notosans
 Estos archivos son VERSIONES MODIFICADAS (lo permite la OFL; el nombre reservado es «Source», que no se usa): instancias fijas Regular
 (peso 400) y Bold (700) sacadas de las variables con fontTools, con cada glifo rellenado a 4 bytes. Los contornos no cambian. Motivo:
 la variable trae por defecto el peso Thin y la mitad de sus glifos tienen largo impar, que fontkit (el de pdf-lib) rompe al recortar la
-fuente para un PDF. Las genera Investigaciones/investigacion-traductor-documentos/js/preparar-fuentes-cjk.py.
+fuente para un PDF. Las genera Herramientas-del-sitio/preparar-fuentes-cjk.py.
 
   NotoSansSC-Regular.ttf  31530704bcef85a4b9ba75a8c374b7d9df31b506ca637fa4c8ea96edaa679b25
   NotoSansSC-Bold.ttf     8f0a618ecab3780da7ddd6f755611eddcce2777de7168dd3e16d248843081553
@@ -17,4 +17,4 @@ fuente para un PDF. Las genera Investigaciones/investigacion-traductor-documento
   NotoSansKR-Regular.ttf  b29fe35321f749769c0d917b596df54ae951a8c5cd553cfbf5495dbe8c438d34
   NotoSansKR-Bold.ttf     dd19fee1ed59cdadb0e51f1464c2361cc261906eb73c6110fcf14c1330f74d08
 
-Uso en el sitio: «Traducir documentos», solo al traducir un PDF a chino, japonés o coreano (se baja la del idioma de destino).
+Uso en el sitio: assets/js/html-a-pdf.js, al crear un PDF con texto en chino, japonés o coreano (se baja solo la que haga falta).
