@@ -1,25 +1,4 @@
 {
-  "desactivadas": {
-    "_nota": "Herramientas desactivadas: no se publican ni aparecen en menús, buscador, sitemap ni guías, pero su código sigue en el repo. Cada una lista los archivos que el build deja fuera (guías, scripts, modelos). Para reactivar una: borrarla de aquí, volver a poner sus créditos (hallazgos/interpres-desactivado-creditos.md) y su módulo de Flujos (flujos-modulos.js).",
-    "traducir-documentos": [
-      "herramientas/traducir-documentos.html",
-      "guias/traducir-documentos-con-formato.html",
-      "assets/js/traductor-archivo.js",
-      "assets/js/traductor-documentos.js",
-      "assets/js/traductor-docx.js",
-      "assets/js/traductor-epub.js",
-      "assets/js/traductor-hilo.js",
-      "assets/js/traductor-hilos.js",
-      "assets/js/traductor-motor.js",
-      "assets/js/traductor-pdf.js",
-      "assets/js/traductor-piezas.js",
-      "assets/modelos/interpres-phone-v1-codificador-int8.onnx.parte1",
-      "assets/modelos/interpres-phone-v1-codificador-int8.onnx.parte2",
-      "assets/modelos/interpres-phone-v1-decodificador-int8.onnx.parte1",
-      "assets/modelos/interpres-phone-v1-decodificador-int8.onnx.parte2",
-      "assets/modelos/interpres-vocabulario.json"
-    ]
-  },
   "categorias": {
     "pdf": {
       "unir-pdf": "📎",
@@ -45,8 +24,7 @@
       "excel-csv-a-pdf": "📄",
       "editar-metadatos-pdf": "🏷️",
       "tachar-pdf": "⬛",
-      "ocr-pdf": "🔍",
-      "traducir-documentos": "🌐"
+      "ocr-pdf": "🔍"
     },
     "word": {
       "documentos": "📄",
@@ -62,8 +40,7 @@
       "marca-agua-word": "💧",
       "buscar-reemplazar-word": "🔍",
       "comparar-word": "🔎",
-      "cambio-version-word": "🕰️",
-      "traducir-documentos": "🌐"
+      "cambio-version-word": "🕰️"
     },
     "excel-csv": {
       "hojas": "📊",
@@ -101,8 +78,7 @@
       "marca-agua-texto": "💧",
       "arreglar-codificacion-texto": "🩹",
       "quitar-duplicados-texto": "🧹",
-      "ordenar-lineas-texto": "🔤",
-      "traducir-documentos": "🌐"
+      "ordenar-lineas-texto": "🔤"
     },
     "markdown": {
       "markdown-html": "📄",
@@ -112,8 +88,7 @@
       "dividir-markdown": "✂️",
       "administrar-markdown": "🔀",
       "tabla-contenidos-markdown": "📑",
-      "markdown-tabla-csv": "📊",
-      "traducir-documentos": "🌐"
+      "markdown-tabla-csv": "📊"
     },
     "epub": {
       "epub-pdf": "📕",
@@ -127,8 +102,7 @@
       "validar-epub": "🔎",
       "extraer-imagenes-epub": "🖼️",
       "marca-agua-epub": "💧",
-      "editar-metadatos-epub": "🏷️",
-      "traducir-documentos": "🌐"
+      "editar-metadatos-epub": "🏷️"
     },
     "imagenes": {
       "comprimir-imagen": "🖼️",
@@ -160,8 +134,7 @@
     "escaner": {
       "escanear-documento": "📷",
       "lector-codigos": "📷",
-      "ocr-pdf": "🔍",
-      "traducir-documentos": "🌐"
+      "ocr-pdf": "🔍"
     },
     "generales": {
       "administrador-contrasenas": "🗝️",
@@ -195,7 +168,7 @@
       { "id": "proteger", "es": "Proteger, reducir y reparar", "en": "Protect, shrink and repair",
         "herramientas": ["proteger-pdf","tachar-pdf","desbloquear-pdf","optimizar-pdf","reparar-pdf","pdf-a-pdfa"] },
       { "id": "convertir", "es": "Convertir desde y hacia PDF", "en": "Convert to and from PDF",
-        "herramientas": ["pdf-imagenes","pdf-texto","pdf-markdown","word-pdf","powerpoint-a-pdf","excel-csv-a-pdf","epub-pdf","traducir-documentos"] },
+        "herramientas": ["pdf-imagenes","pdf-texto","pdf-markdown","word-pdf","powerpoint-a-pdf","excel-csv-a-pdf","epub-pdf"] },
       { "id": "extraer", "es": "Extraer y reconocer", "en": "Extract and recognize",
         "herramientas": ["extraer-imagenes","ocr-pdf"] }
     ],
@@ -203,7 +176,7 @@
       { "id": "organizar", "es": "Organizar", "en": "Organize",
         "herramientas": ["unir-word","dividir-word","administrar-word"] },
       { "id": "editar", "es": "Crear, editar y revisar", "en": "Create, edit and review",
-        "herramientas": ["documentos","marca-agua-word","buscar-reemplazar-word","comparar-word","traducir-documentos"] },
+        "herramientas": ["documentos","marca-agua-word","buscar-reemplazar-word","comparar-word"] },
       { "id": "convertir", "es": "Convertir", "en": "Convert",
         "herramientas": ["word-texto","word-pdf","cambio-version-word","markdown-word","epub-word"] },
       { "id": "extraer", "es": "Extraer y reparar", "en": "Extract and repair",
@@ -231,13 +204,13 @@
       { "id": "convertir", "es": "Sacar el texto de otros archivos", "en": "Get the text out of other files",
         "herramientas": ["pdf-texto","word-texto","epub-texto","extraer-texto-powerpoint"] },
       { "id": "organizar", "es": "Organizar", "en": "Organize",
-        "herramientas": ["dividir-texto","administrar-texto","marca-agua-texto","traducir-documentos"] },
+        "herramientas": ["dividir-texto","administrar-texto","marca-agua-texto"] },
       { "id": "limpiar", "es": "Limpiar y ordenar", "en": "Clean up and sort",
         "herramientas": ["arreglar-codificacion-texto","quitar-duplicados-texto","ordenar-lineas-texto"] }
     ],
     "markdown": [
       { "id": "convertir", "es": "Convertir", "en": "Convert",
-        "herramientas": ["markdown-html","pdf-markdown","markdown-word","epub-markdown","markdown-tabla-csv","traducir-documentos"] },
+        "herramientas": ["markdown-html","pdf-markdown","markdown-word","epub-markdown","markdown-tabla-csv"] },
       { "id": "organizar", "es": "Organizar", "en": "Organize",
         "herramientas": ["dividir-markdown","administrar-markdown","tabla-contenidos-markdown"] }
     ],
@@ -247,7 +220,7 @@
       { "id": "organizar", "es": "Organizar", "en": "Organize",
         "herramientas": ["unir-epub","dividir-epub","administrar-epub"] },
       { "id": "editar", "es": "Editar y reparar", "en": "Edit and repair",
-        "herramientas": ["marca-agua-epub","editar-metadatos-epub","reparar-epub","validar-epub","extraer-imagenes-epub","traducir-documentos"] }
+        "herramientas": ["marca-agua-epub","editar-metadatos-epub","reparar-epub","validar-epub","extraer-imagenes-epub"] }
     ],
     "imagenes": [
       { "id": "ajustar", "es": "Ajustar", "en": "Adjust",
@@ -267,9 +240,7 @@
       { "id": "codigos", "es": "Leer códigos", "en": "Read codes",
         "herramientas": ["lector-codigos"] },
       { "id": "reconocer", "es": "Reconocer el texto", "en": "Recognize text",
-        "herramientas": ["ocr-pdf"] },
-      { "id": "traducir", "es": "Traducir documentos", "en": "Translate documents",
-        "herramientas": ["traducir-documentos"] }
+        "herramientas": ["ocr-pdf"] }
     ],
     "generales": [
       { "id": "seguridad", "es": "Contraseñas y envío seguro", "en": "Passwords and secure sharing",
@@ -710,10 +681,6 @@
     "tabla-contenidos-markdown": {
       "es": ["Tabla de contenidos", "Generá un índice con links a partir de los encabezados."],
       "en": ["Table of contents", "Generate a linked index from the headings."]
-    },
-    "traducir-documentos": {
-      "es": ["Traductor de documentos (Beta)", "Traducí un Word, PDF, EPUB, Markdown o texto a otro de 9 idiomas, con su formato, con una IA propia en tu navegador."],
-      "en": ["Document translator (Beta)", "Translate a Word, PDF, EPUB, Markdown or text file into one of 9 languages, keeping its formatting, with our own AI in your browser."]
     },
     "unir-epub": {
       "es": ["Unir varios EPUB", "Combiná varios libros en uno solo, en el orden que quieras."],
