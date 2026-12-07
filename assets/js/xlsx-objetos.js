@@ -19,15 +19,50 @@
     hoja.objetos = [];
     hoja._objetosImagenes = new Map();
     if (typeof PptxModelo === 'undefined' || typeof PptxDibujo === 'undefined' || typeof DOMParser === 'undefined' || !hoja.partes || !hoja.partes.dibujo) return hoja.objetos;
+    // Gráficos sin cache (openpyxl, xlsxwriter: solo la referencia 'Hoja'!$B$2:$B$5): los valores salen de las celdas del libro. El lector del
+    // gráfico es síncrono, así que una hoja que todavía no se cargó se anota, se carga y el objeto se vuelve a leer.
+    const faltan = new Set();
+    const rango = (formula, numerico) => {
+      const m = /^(?:'((?:[^']|'')+)'|([^'!]+))!(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)$/.exec(formula);
+      if (!m) return null;
+      const nombre = m[1] != null ? m[1].replace(/''/g, "'") : m[2];
+      const k = libro.hojas.findIndex((h) => h.nombre === nombre);
+      if (k < 0) return null;
+      const h = libro._hojasCargadas && libro._hojasCargadas.get(k);
+      if (!h) { faltan.add(k); return null; }
+      const r = LibroXlsx.decodificarRango(m[3].replace(/\$/g, ''));
+      if (!r || (r.f1 - r.f0 + 1) * (r.c1 - r.c0 + 1) > 100000) return null;
+      const numeros = [], textos = [];
+      let hayNumero = false;
+      for (let f = r.f0; f <= r.f1; f++) {
+        for (let c = r.c0; c <= r.c1; c++) {
+          const i = h.celdas.indiceDe(f, c);
+          const tipo = i < 0 ? LibroXlsx.TIPO.vacio : h.celdas.tipo[i];
+          if (tipo === LibroXlsx.TIPO.numero) hayNumero = true;
+          numeros.push(tipo === LibroXlsx.TIPO.numero ? h.celdas.valor[i] : null);
+          textos.push(tipo === LibroXlsx.TIPO.vacio ? null : LibroXlsx.textoCelda(libro, h, i).texto);
+        }
+      }
+      // un numRef sobre celdas de texto (openpyxl escribe así las categorías) se muestra como texto, como en Excel
+      return numerico && (hayNumero || !textos.some((x) => x != null)) ? { valores: numeros, numerico: true } : { valores: textos, numerico: false };
+    };
     let dib;
-    try { dib = await PptxModelo.dibujoExcel(libro.zip, hoja.partes.dibujo, libro.rutaTema); } catch (e) { return hoja.objetos; }
+    try { dib = await PptxModelo.dibujoExcel(libro.zip, hoja.partes.dibujo, libro.rutaTema, rango); } catch (e) { return hoja.objetos; }
     if (!dib) return hoja.objetos;
     const todos = [];
     for (let k = 0; k < dib.anclajes.length && k < MAX_OBJETOS; k++) {
       const ancla = dib.anclajes[k];
-      const motivos = [];
+      let motivos = [];
       let elementos = [];
+      faltan.clear();
       try { elementos = await dib.elementos(ancla, motivos); } catch (e) { continue; }
+      if (faltan.size) {
+        try {
+          for (const i of faltan) await libro.cargarHoja(i);
+          motivos = [];
+          elementos = await dib.elementos(ancla, motivos);
+        } catch (e) { /* queda lo que se leyó */ }
+      }
       const a = (hoja.anclas || [])[k];
       if (elementos.length && a && !a.oculto) { hoja.objetos.push({ ancla: a, elementos }); todos.push(...elementos); }
     }

@@ -542,7 +542,9 @@ const PptxModelo = (() => {
   }
 
   async function marco(el, ctx, motivos) {
-    const xfrm = leerXfrm(hijo(el, 'xfrm'));
+    // En una hoja de Excel el lugar y el tamaño los da el ancla (xlsx-objetos.js los pone): un xfrm vacío (<xfrm/>, como lo escribe openpyxl)
+    // vale como el de Excel, en cero. En una diapositiva sin xfrm el marco no tiene dónde ir y se omite, como siempre.
+    const xfrm = leerXfrm(hijo(el, 'xfrm')) || (ctx.excel ? { x: 0, y: 0, w: 0, h: 0, rot: 0, flipH: false, flipV: false } : null);
     const datos = ruta(el, 'graphic', 'graphicData');
     if (!xfrm || !datos) return null;
     const uri = datos.getAttribute('uri') || '';
@@ -600,6 +602,7 @@ const PptxModelo = (() => {
       fuente: (nombre) => resolverFuente(nombre, ctx),
       acento: (i) => { const [rr, g, b] = ctx.temaColor('accent' + i); return { r: rr, g, b, a: 1 }; },
       excel: !!ctx.excel,
+      rango: ctx.rango || null,   // solo Excel: valores de las celdas del libro para las series sin cache (ver pptx-grafico.js, desdeRango)
     };
     try {
       return { modelo: PptxGrafico.leer(parteGrafico.raiz, r) };
@@ -1021,13 +1024,14 @@ const PptxModelo = (() => {
   // Los objetos de una hoja de Excel (xl/drawings/drawingN.xml: formas, imágenes, gráficos, grupos, cuadros de texto) resueltos con el mismo
   // motor: el dibujo de una hoja es DrawingML igual que el de una diapositiva, solo cambia el envoltorio (xdr:twoCellAnchor…) y el tema, que es el del libro.
   // Devuelve { anclajes: [elemento xdr:*Anchor], elementos(ancla, motivos) → elementos resueltos de esa ancla, imagen(ruta) } o null.
-  async function dibujoExcel(zip, rutaDibujo, rutaTema) {
+  // rango (opcional): rango(formula, numerico) → valores de las celdas, para los gráficos sin cache (openpyxl, xlsxwriter).
+  async function dibujoExcel(zip, rutaDibujo, rutaTema, rango) {
     const { parte, imagen } = paquete(zip);
     const dib = await parte(rutaDibujo);
     if (!dib) return null;
     const tema = rutaTema ? await parte(rutaTema) : null;
     const base = crearContexto({ sld: dib, layout: null, master: null, tema, textoPorDefecto: null, numero: 1, parte });
-    const ctx = { ...base, estilosTabla: new Map(), parteActual: dib, cadena: [], esDiapositiva: true, excel: true }; // excel: los gráficos sin formato salen con el estilo clásico de Excel, no con el de PowerPoint
+    const ctx = { ...base, estilosTabla: new Map(), parteActual: dib, cadena: [], esDiapositiva: true, excel: true, rango: rango || null }; // excel: los gráficos sin formato salen con el estilo clásico de Excel, no con el de PowerPoint
     // Las anclas hijas directas de la raíz y, de las que Excel envuelve en mc:AlternateContent (segmentaciones, controles de formulario), las de la rama
     // principal (Choice); el respaldo (Fallback) no se dibuja. xlsx-modelo.js (leerAnclas) cuenta las mismas, en el mismo orden.
     const anclajes = [];
