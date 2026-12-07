@@ -389,6 +389,9 @@
         case 'string': { const t = cadena(); if (t !== '' || (conFormulas && c.a.formula)) base = t; break; }   // una fórmula que da "" sigue siendo fórmula
         default: break;
       }
+      // una fórmula sin valor guardado (sin office:value-type; así la escriben otros programas y el escritor propio cuando no hay
+      // resultado) sigue siendo fórmula: queda con valor vacío y se recalcula al abrirla, en vez de perderse
+      if (base === undefined && conFormulas && c.a.formula && c.a.formula.startsWith('of:=') && !/^of:=#[A-Za-z\/0!?]+$/.test(c.a.formula)) base = null;
       parrafos = [];
       // el valor de la celda con el estilo y el formato de `par` ({ est, cod }): crearLibro reparte los estilos iguales por el objeto, que es el mismo en todas
       const hacer = (par) => {

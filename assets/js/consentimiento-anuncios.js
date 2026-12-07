@@ -74,7 +74,12 @@
     tarjeta.append(logo, h, p, botones);
     caja.appendChild(tarjeta);
     document.body.appendChild(caja);
-    primero.focus({ preventScroll: true });
+    // Si la persona está escribiendo (campo de texto o editor), el foco se queda donde está: si no, las teclas que siguen
+    // se pierden o un espacio elige «No» sin querer. El aviso aparece igual y se cierra con un clic.
+    const activo = document.activeElement;
+    const escribiendo = activo && activo !== document.body &&
+      (activo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName) || activo.tagName === 'IFRAME' || activo.tagName === 'CANVAS');
+    if (!escribiendo) primero.focus({ preventScroll: true });
   }
 
   // ¿Muestra Google su aviso europeo a este visitante? Lo dice la API de TCF que carga el propio aviso de Google.
