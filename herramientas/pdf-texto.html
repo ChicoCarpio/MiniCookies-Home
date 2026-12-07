@@ -38,6 +38,7 @@ window.i18nPagina = {
     'separador-pagina': '\n\n--- Página siguiente ---\n\n',
     'error-extraer': 'No se pudo extraer el texto',
     'error-generar': 'No se pudo generar el PDF',
+    'aviso-sin-fuente': '⚠️ {n} caracteres salieron como «?»: ninguna fuente del sitio los tiene (por ejemplo, los emojis).',
     'guia-titulo': 'Cómo pasar texto de un PDF a .txt y al revés',
     'guia-mas-link': 'Cómo pasar un PDF a Word y por qué a veces sale desordenado',
     'guia-intro': 'Extraer el texto de un PDF sirve para copiar un párrafo sin los saltos de línea raros, buscarlo en otro programa o reutilizarlo en un correo. En sentido contrario, un archivo .txt se convierte en un PDF para compartirlo con formato fijo. Elegí el sentido con el selector de arriba.',
@@ -82,6 +83,7 @@ window.i18nPagina = {
     'separador-pagina': '\n\n--- Next page ---\n\n',
     'error-extraer': 'Couldn’t extract the text',
     'error-generar': 'Couldn’t generate the PDF',
+    'aviso-sin-fuente': '⚠️ {n} characters came out as “?”: none of the site’s fonts has them (emojis, for example).',
     'guia-titulo': 'How to turn PDF text into .txt and back',
     'guia-mas-link': 'How to turn a PDF into Word, and why it sometimes comes out messy',
     'guia-intro': 'Extracting the text of a PDF is useful for copying a paragraph without odd line breaks, searching it in another program or reusing it in an email. In the other direction, a .txt file becomes a PDF you can share with fixed layout. Choose the direction with the selector above.',
@@ -156,6 +158,7 @@ window.i18nPagina = {
       </div>
       <div class="resultado" id="resultadoPdf">
         <span data-i18n="resultado-listo">✅ Listo. </span><a id="enlaceDescargaPdf" data-i18n-attr="download:archivo-documento-pdf" download="documento.pdf" data-i18n="resultado-enlace">Descargar PDF</a>
+        <p class="nota-suave" id="avisoSinFuente" hidden></p>
       </div>
     </div>
   </div>
@@ -356,6 +359,9 @@ botonAPdf.addEventListener('click', async () => {
     const { texto } = await leerTextoArchivo(archivoTxtActual);
     const pdf = await generarPdfDeTexto(texto);
     const bytesFinales = await pdf.save();
+    const avisoSinFuente = document.getElementById('avisoSinFuente');
+    avisoSinFuente.hidden = !pdf.caracteresSinFuente;
+    avisoSinFuente.textContent = t('aviso-sin-fuente').replace('{n}', pdf.caracteresSinFuente);
     const blob = new Blob([bytesFinales], { type: 'application/pdf' });
     enlaceDescargaPdf.href = URL.createObjectURL(blob);
     enlaceDescargaPdf.download = archivoTxtActual.name.replace(/\.txt$/i, '') + '.pdf';

@@ -66,6 +66,7 @@ window.i18nPagina = {
     'markdown-ejemplo': '## Hola mundo\n\nEste es un ejemplo de **Markdown** con:\n\n- Una lista\n- *Texto en cursiva*\n- [Un link](https://ejemplo.com)',
     'error-sin-texto': 'No se encontró texto en el PDF (¿es un escaneo?).',
     'error-convertir': 'No se pudo convertir el PDF',
+    'aviso-sin-fuente': '⚠️ {n} caracteres salieron como «?»: ninguna fuente del sitio los tiene (por ejemplo, los emojis).',
     'guia-titulo': 'Cómo convertir entre PDF y Markdown',
     'guia-mas-link': 'Markdown y asistentes de IA: cómo preparar tus documentos',
     'guia-intro': 'Convierte un PDF en texto Markdown y también un archivo Markdown en un PDF. La primera dirección sirve para sacar el texto de un documento y editarlo en cualquier editor de notas; la segunda, para generar un PDF sencillo a partir de apuntes escritos en Markdown. Admite varios archivos a la vez en ambas direcciones.',
@@ -121,6 +122,7 @@ window.i18nPagina = {
     'markdown-ejemplo': '## Hello world\n\nThis is an example of **Markdown** with:\n\n- A list\n- *Italic text*\n- [A link](https://example.com)',
     'error-sin-texto': 'No text was found in the PDF (is it a scan?).',
     'error-convertir': 'Couldn’t convert the PDF',
+    'aviso-sin-fuente': '⚠️ {n} characters came out as “?”: none of the site’s fonts has them (emojis, for example).',
     'guia-titulo': 'How to convert between PDF and Markdown',
     'guia-mas-link': 'Markdown and AI Assistants: How to Prepare Your Documents',
     'guia-intro': 'It converts a PDF into Markdown text and also a Markdown file into a PDF. The first direction is for pulling the text out of a document and editing it in any note editor; the second is for generating a simple PDF from notes written in Markdown. It accepts several files at once in both directions.',
@@ -200,6 +202,7 @@ window.i18nPagina = {
       </div>
       <div class="resultado" id="resultadoPdf">
         <span data-i18n="resultado-listo">✅ Listo. </span><a id="enlaceDescargaPdf" data-i18n-attr="download:archivo-documento-pdf" download="documento.pdf" data-i18n="enlace-descargar-pdf">Descargar PDF</a>
+        <p class="nota-suave" id="avisoSinFuente" hidden></p>
       </div>
 
       <h2 data-i18n="md-manual-titulo">O escribilo a mano</h2>
@@ -507,18 +510,25 @@ botonConvertirPdf.addEventListener('click', async () => {
   botonConvertirPdf.disabled = true;
   resultadoPdf.style.display = 'none';
   botonConvertirPdf.textContent = t('boton-convertir-pdf-procesando');
+  let sinFuente = 0;   // caracteres que salieron como "?" (ninguna fuente los tiene)
+  const avisoSinFuente = document.getElementById('avisoSinFuente');
+  avisoSinFuente.hidden = true;
   try {
     if (mdsActuales.length === 1) {
       const archivo = mdsActuales[0];
       const { texto } = await leerTextoArchivo(archivo);
-      const bytes = await (await generarPdfDeMarkdown(texto)).save();
+      const pdf = await generarPdfDeMarkdown(texto);
+      sinFuente += pdf.caracteresSinFuente || 0;
+      const bytes = await pdf.save();
       enlaceDescargaPdf.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       enlaceDescargaPdf.download = nombrePdf(archivo.name);
       enlaceDescargaPdf.textContent = t('enlace-descargar-pdf');
     } else {
       const resultados = await LoteArchivos.convertirLote(mdsActuales, async (archivo) => {
         const { texto } = await leerTextoArchivo(archivo);
-        const bytes = await (await generarPdfDeMarkdown(texto)).save();
+        const pdf = await generarPdfDeMarkdown(texto);
+        sinFuente += pdf.caracteresSinFuente || 0;
+        const bytes = await pdf.save();
         return { nombre: nombrePdf(archivo.name), blob: new Blob([bytes], { type: 'application/pdf' }) };
       }, (i, total) => {
         botonConvertirPdf.textContent = t('boton-convertir-pdf-progreso').replace('{n}', i + 1).replace('{total}', total);
@@ -534,6 +544,8 @@ botonConvertirPdf.addEventListener('click', async () => {
       }
       if (ok === 0) throw new Error(t('error-convertir'));
     }
+    avisoSinFuente.hidden = !sinFuente;
+    avisoSinFuente.textContent = t('aviso-sin-fuente').replace('{n}', sinFuente);
     resultadoPdf.style.display = 'block';
   } catch (error) {
     alert(t('error-convertir') + ': ' + detalleError(error));
