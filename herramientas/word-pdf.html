@@ -47,7 +47,7 @@ window.i18nPagina = {
     'enlace-descargar-pdf': 'Descargar PDF',
     'enlace-descargar-zip-pdf': 'Descargar .zip con los PDF',
     'error-generar-pdf': 'No se pudo generar el PDF',
-    'aviso-pdf-a-word': 'El Word conserva el formato del PDF: estilos de letra, párrafos, imágenes y saltos de página. Las tablas salen como texto con tabulaciones, y una página sin texto real (un escaneo) entra como imagen.',
+    'aviso-pdf-a-word': 'El Word conserva el formato del PDF: estilos de letra, párrafos, imágenes, tablas y saltos de página. Una página sin texto real (un escaneo) entra como imagen.',
     'zona-arrastre-pdf': '📄 Arrastrá tu PDF acá o hacé clic para elegirlo',
     'campo-nombre': 'Nombre del archivo',
     'boton-a-word': 'Convertir a Word',
@@ -65,7 +65,7 @@ window.i18nPagina = {
     'guia-paso-2': 'Si la vista previa se ve bien, pulsá «Descargar PDF». Con un documento baja un PDF con su mismo nombre; con varios, un .zip con un PDF por documento.',
     'guia-paso-3': 'PDF → Word: elegí «PDF → Word» y arrastrá uno o varios PDF. Con un solo archivo podés cambiar el «Nombre del archivo» antes de convertir.',
     'guia-paso-4': 'Pulsá «Convertir a Word» y descargá el resultado: un .docx, o un .zip con un .docx por cada PDF si elegiste varios.',
-    'guia-consejo-1': 'En PDF → Word, el .docx conserva estilos de letra, párrafos, imágenes y saltos de página, pero las tablas salen como texto separado por tabulaciones: si el PDF tiene tablas importantes, rehacelas en Word.',
+    'guia-consejo-1': 'En PDF → Word, el .docx conserva estilos de letra, párrafos, imágenes, saltos de página y tablas. Una tabla con celdas combinadas o con celdas de varios renglones puede salir como texto: revisala en Word.',
     'guia-consejo-2': 'Un PDF escaneado no tiene texto real: cada página entra al Word como imagen y no se puede editar. Para obtener texto editable de un escaneo, usá antes la herramienta de OCR.',
     'guia-consejo-3': 'Si aparece el aviso con advertencias en Word → PDF, hay elementos que pueden verse distinto a como los muestra Word; comparalos en la vista previa antes de descargar.',
     'guia-p1': '¿Acepta archivos .doc antiguos?',
@@ -95,7 +95,7 @@ window.i18nPagina = {
     'enlace-descargar-pdf': 'Download PDF',
     'enlace-descargar-zip-pdf': 'Download .zip with the PDFs',
     'error-generar-pdf': 'Couldn’t generate the PDF',
-    'aviso-pdf-a-word': 'The Word file keeps the PDF’s formatting: text styles, paragraphs, images and page breaks. Tables come out as tab-separated text, and a page with no real text (a scan) is added as an image.',
+    'aviso-pdf-a-word': 'The Word file keeps the PDF’s formatting: text styles, paragraphs, images, tables and page breaks. A page with no real text (a scan) is added as an image.',
     'zona-arrastre-pdf': '📄 Drag your PDF here or click to choose it',
     'campo-nombre': 'File name',
     'boton-a-word': 'Convert to Word',
@@ -113,7 +113,7 @@ window.i18nPagina = {
     'guia-paso-2': 'If the preview looks right, press “Download PDF”. With one document you get a PDF with the same name; with several, a .zip with one PDF per document.',
     'guia-paso-3': 'PDF → Word: choose “PDF → Word” and drag one or more PDFs. With a single file you can change the “File name” before converting.',
     'guia-paso-4': 'Press “Convert to Word” and download the result: a .docx, or a .zip with one .docx per PDF if you chose several.',
-    'guia-consejo-1': 'In PDF → Word, the .docx keeps text styles, paragraphs, images and page breaks, but tables come out as tab-separated text: if the PDF has important tables, rebuild them in Word.',
+    'guia-consejo-1': 'In PDF → Word, the .docx keeps text styles, paragraphs, images, page breaks and tables. A table with merged cells or cells that span several lines may come out as text: check it in Word.',
     'guia-consejo-2': 'A scanned PDF has no real text: each page goes into the Word file as an image and can’t be edited. To get editable text from a scan, use the OCR tool first.',
     'guia-consejo-3': 'If the warnings notice appears in Word → PDF, some elements may look different from how Word shows them; compare them in the preview before downloading.',
     'guia-p1': 'Does it accept old .doc files?',
@@ -175,7 +175,7 @@ window.i18nPagina = {
     <!-- PDF → Word -->
     <div id="panelPdfAWord" data-panel-direccion="pdf-a-word" style="display:none;">
       <p style="color:var(--texto-suave); font-size:0.9rem;" data-i18n="aviso-pdf-a-word">
-        El Word conserva el formato del PDF: estilos de letra, párrafos, imágenes y saltos de página. Las tablas salen como texto con tabulaciones, y una página sin texto real (un escaneo) entra como imagen.
+        El Word conserva el formato del PDF: estilos de letra, párrafos, imágenes, tablas y saltos de página. Una página sin texto real (un escaneo) entra como imagen.
       </p>
       <div class="zona-arrastre" id="zonaArrastrePdf">
         <span data-i18n="zona-arrastre-pdf">📄 Arrastrá tu PDF acá o hacé clic para elegirlo</span>
@@ -210,7 +210,7 @@ window.i18nPagina = {
     </ol>
     <h3 data-i18n="guia-consejos">Consejos</h3>
     <ul>
-      <li data-i18n="guia-consejo-1">En PDF → Word, el .docx conserva estilos de letra, párrafos, imágenes y saltos de página, pero las tablas salen como texto separado por tabulaciones: si el PDF tiene tablas importantes, rehacelas en Word.</li>
+      <li data-i18n="guia-consejo-1">En PDF → Word, el .docx conserva estilos de letra, párrafos, imágenes, saltos de página y tablas. Una tabla con celdas combinadas o con celdas de varios renglones puede salir como texto: revisala en Word.</li>
       <li data-i18n="guia-consejo-2">Un PDF escaneado no tiene texto real: cada página entra al Word como imagen y no se puede editar. Para obtener texto editable de un escaneo, usá antes la herramienta de OCR.</li>
       <li data-i18n="guia-consejo-3">Si aparece el aviso con advertencias en Word → PDF, hay elementos que pueden verse distinto a como los muestra Word; comparalos en la vista previa antes de descargar.</li>
     </ul>
@@ -255,6 +255,7 @@ window.i18nPagina = {
 <script src="../assets/js/html-a-pdf.js"></script>
 <script src="../assets/js/word-a-pdf.js"></script>
 <script src="../assets/js/pdf-estructura.js"></script>
+<script src="../assets/js/pdf-texto.js"></script>
 <script src="../assets/js/pdf-a-docx.js"></script>
 <script src="../assets/js/zona-arrastre.js"></script>
 <script>
