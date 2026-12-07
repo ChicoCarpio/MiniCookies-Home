@@ -12,24 +12,88 @@ const EQUIVALENTES_WINANSI = {
   '→': '->', '←': '<-', '↑': '^', '↓': 'v', '⇒': '=>', '≤': '<=', '≥': '>=', '≠': '!=',
   '✓': 'v', '✔': 'v', '✗': 'x', '✘': 'x', '●': '•', '◦': '•', '▪': '•', '■': '•', '\t': '    ',
 };
-function adaptarTextoAFuente(texto, fuente) {
+// `cuenta` (opcional): objeto { sinFuente } donde se suman los caracteres que salieron como "?" (para avisar).
+function adaptarTextoAFuente(texto, fuente, cuenta) {
   const permitidos = new Set(fuente.getCharacterSet());
   return [...texto.normalize('NFC')].map((c) => {
     // El salto de línea no es un carácter de la fuente, pero quien llama parte
     // el texto por "\n" después de adaptarlo: como "?", Texto → PDF salía en
     // un solo renglón (encontrado el 2026-10-09).
     if (c === '\n' || permitidos.has(c.codePointAt(0))) return c;
-    if (EQUIVALENTES_WINANSI[c] !== undefined) return EQUIVALENTES_WINANSI[c];
+    if (EQUIVALENTES_WINANSI[c] !== undefined && [...EQUIVALENTES_WINANSI[c]].every((x) => permitidos.has(x.codePointAt(0)))) return EQUIVALENTES_WINANSI[c];
     if (/[\u200B-\u200D\uFE0F\u20E3]/.test(c)) return ''; // caracteres invisibles de unión/emoji
+    if (cuenta) cuenta.sinFuente = (cuenta.sinFuente || 0) + 1;
     return '?';
   }).join('');
+}
+
+// Fuentes del PDF según el texto (2026-12-07). Si todo entra en las estándar (Helvetica, Courier: 0 bytes), esas, como siempre.
+// Si hay chino, japonés o coreano, Noto Sans CJK de ese idioma (recortada a las letras usadas; trae también latín y cirílico).
+// Si no, Liberation Sans y Liberation Mono (griego, cirílico, flechas, ₡…). Antes todo eso salía como "?".
+// Devuelve { normal, negrita, mono }. Usa rutaVendor (vendor.js) para bajar fontkit y la fuente; sin eso, o si no carga, las estándar.
+const KANA_TEXTO = /[぀-ヿㇰ-ㇿｦ-ﾟ]/, HANGUL_TEXTO = /[ᄀ-ᇿ㄰-㆏가-힯]/;
+const HAN_TEXTO = /[㐀-䶿一-鿿豈-﫿]/;
+let fontkitTexto = null;
+const bytesFuenteTexto = new Map();
+function cargarScriptTexto(src) {
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar ' + src));
+    document.head.appendChild(s);
+  });
+}
+function bytesDeFuente(ruta) {
+  if (!bytesFuenteTexto.has(ruta)) {
+    bytesFuenteTexto.set(ruta, fetch(rutaVendor(ruta)).then((r) => { if (!r.ok) throw new Error('No se pudo cargar ' + ruta); return r.arrayBuffer(); })
+      .then((b) => new Uint8Array(b)).catch((e) => { bytesFuenteTexto.delete(ruta); throw e; }));
+  }
+  return bytesFuenteTexto.get(ruta);
+}
+async function fuentesParaTexto(pdf, texto, conMono) {
+  const S = PDFLib.StandardFonts;
+  // conMono (Markdown) también pide la negrita; Texto → PDF solo usa la normal (una negrita CJK pesa 6-10 MB).
+  const estandar = { normal: await pdf.embedFont(S.Helvetica), negrita: conMono ? await pdf.embedFont(S.HelveticaBold) : null, mono: conMono ? await pdf.embedFont(S.Courier) : null };
+  const invisible = /[​-‍️⃣]/;
+  const tiene = (f) => { const set = new Set(f.getCharacterSet()); return [...texto.normalize('NFC')].every((c) => c === '\n' || set.has(c.codePointAt(0)) || invisible.test(c)); };
+  if ((tiene(estandar.normal) && (!conMono || tiene(estandar.mono))) || typeof rutaVendor !== 'function') return estandar;
+  try {
+    if (!window.fontkit) await (fontkitTexto ||= cargarScriptTexto(rutaVendor('@pdf-lib/fontkit/1.1.1/dist/fontkit.umd.min.js?v=2')));
+    pdf.registerFontkit(window.fontkit);
+    const incrustar = async (ruta) => pdf.embedFont(await bytesDeFuente(ruta), { subset: true });
+    const primera = HANGUL_TEXTO.test(texto) ? 'KR' : KANA_TEXTO.test(texto) ? 'JP' : HAN_TEXTO.test(texto) ? 'SC' : null;
+    if (primera) {
+      // La del idioma detectado; si le faltan letras (chino simplificado dentro de un texto japonés), se prueban las otras
+      // y queda la que menos deja afuera. Se mira con fontkit antes de incrustar: una fuente probada y descartada no va al PDF.
+      const letras = [...new Set([...texto].filter((c) => KANA_TEXTO.test(c) || HANGUL_TEXTO.test(c) || HAN_TEXTO.test(c)))];
+      let region = primera, menos = Infinity;
+      for (const r of [primera, ...['SC', 'JP', 'KR'].filter((x) => x !== primera)]) {
+        const f = window.fontkit.create(await bytesDeFuente(`noto-sans-cjk/2.004/NotoSans${r}-Regular.ttf`));
+        const faltan = letras.filter((c) => !f.hasGlyphForCodePoint(c.codePointAt(0))).length;
+        if (faltan < menos) { menos = faltan; region = r; }
+        if (!faltan) break;
+      }
+      const normal = await incrustar(`noto-sans-cjk/2.004/NotoSans${region}-Regular.ttf`);
+      return { normal, negrita: conMono ? await incrustar(`noto-sans-cjk/2.004/NotoSans${region}-Bold.ttf`) : null, mono: conMono ? normal : null };
+    }
+    return {
+      normal: await incrustar('liberation-fonts/2.1.5/LiberationSans-Regular.ttf'),
+      negrita: conMono ? await incrustar('liberation-fonts/2.1.5/LiberationSans-Bold.ttf') : null,
+      mono: conMono ? await incrustar('liberation-fonts/2.1.5/LiberationMono-Regular.ttf') : null,
+    };
+  } catch (error) {
+    console.warn('Sin fuente extra para el PDF; se usan las estándar:', error);   // sin conexión o sin el archivo: como antes, con "?"
+    return estandar;
+  }
 }
 
 async function generarPdfDeTexto(texto) {
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
   const pdf = await PDFDocument.create();
-  const fuente = await pdf.embedFont(StandardFonts.Helvetica);
-  texto = adaptarTextoAFuente(texto.replace(/\r\n?/g, '\n'), fuente);
+  texto = texto.replace(/\r\n?/g, '\n');
+  const fuente = (await fuentesParaTexto(pdf, texto, false)).normal;
+  const cuenta = { sinFuente: 0 };
+  texto = adaptarTextoAFuente(texto, fuente, cuenta);
+  pdf.caracteresSinFuente = cuenta.sinFuente;   // los que salieron como "?": quien llama puede avisar
   const tamanoFuente = 11;
   const margen = 50;
   const anchoPagina = 595, altoPagina = 842; // A4
@@ -108,11 +172,11 @@ function quitarFormatoMarkdown(linea) {
 }
 
 async function generarPdfDeMarkdown(markdown) {
-  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const { PDFDocument, rgb } = PDFLib;
   const pdf = await PDFDocument.create();
-  const normal = await pdf.embedFont(StandardFonts.Helvetica);
-  const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const monoespaciada = await pdf.embedFont(StandardFonts.Courier);
+  const { normal, negrita, mono: monoespaciada } = await fuentesParaTexto(pdf, markdown, true);
+  const cuenta = { sinFuente: 0 };
+  pdf.caracteresSinFuente = 0;   // los que salieron como "?": quien llama puede avisar
   const margen = 50;
   const anchoPagina = 595, altoPagina = 842; // A4
   const anchoUtil = anchoPagina - margen * 2;
@@ -120,7 +184,8 @@ async function generarPdfDeMarkdown(markdown) {
   let y = altoPagina - margen;
 
   function escribir(texto, { fuente = normal, tamano = 11, sangria = 0, espacioAntes = 0 } = {}) {
-    const lineas = envolverTexto(adaptarTextoAFuente(texto, fuente), fuente, tamano, anchoUtil - sangria);
+    const lineas = envolverTexto(adaptarTextoAFuente(texto, fuente, cuenta), fuente, tamano, anchoUtil - sangria);
+    pdf.caracteresSinFuente = cuenta.sinFuente;
     y -= espacioAntes;
     lineas.forEach((linea) => {
       if (y < margen + tamano) {
