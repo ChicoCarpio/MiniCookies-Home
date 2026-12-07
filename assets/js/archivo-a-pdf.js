@@ -62,6 +62,8 @@
   }
 
   const JSZIP = () => propio('zip-propio.js');
+  // Texto y Markdown: los bytes llevan `caracteresSinFuente` (los que salieron como "?" porque ninguna fuente los tiene), para avisar.
+  const conCuenta = async (pdf) => Object.assign(await pdf.save(), { caracteresSinFuente: pdf.caracteresSinFuente || 0 });
 
   const FORMATOS = {
     word: {
@@ -107,12 +109,12 @@
     markdown: {
       extensiones: ['md', 'markdown'],
       preparar: () => cargarEnOrden([propio('leer-texto.js'), propio('pdf-texto.js')]),
-      convertir: async (archivo) => (await generarPdfDeMarkdown((await leerTextoArchivo(archivo)).texto)).save(),
+      convertir: async (archivo) => conCuenta(await generarPdfDeMarkdown((await leerTextoArchivo(archivo)).texto)),
     },
     texto: {
       extensiones: ['txt'],
       preparar: () => cargarEnOrden([propio('leer-texto.js'), propio('pdf-texto.js')]),
-      convertir: async (archivo) => (await generarPdfDeTexto((await leerTextoArchivo(archivo)).texto)).save(),
+      convertir: async (archivo) => conCuenta(await generarPdfDeTexto((await leerTextoArchivo(archivo)).texto)),
     },
   };
 

@@ -15,7 +15,9 @@
 //   run     = { texto, negrita?, cursiva?, subrayado?, tamano?, fuente?, color?, enlace? }  // '\t' = tabulación, '\n' = salto de línea
 //           | { salto: 'pagina' } | { campo: 'pagina'|'paginas', …formato }
 //           | { imagen: { datos: Uint8Array, tipo?, ancho, alto, flotante?: { x, y } } } // ancho/alto en px; x, y en EMU desde la hoja
-//   tabla   = { tipo: 'tabla', anchoPct, filas: [{ celdas: [{ hijos: [parrafo] }] }] }
+//   tabla   = { tipo: 'tabla', anchoPct, filas: [{ celdas: [{ hijos: [parrafo], span?: columnas que ocupa, vMerge?: 'abrir'|'continuar' }] }] }
+//             (celdas combinadas: span = w:gridSpan; una combinada hacia abajo abre con 'abrir' y cada fila de abajo lleva en su columna una
+//             celda vacía con 'continuar' y el mismo span)
 // La especificación completa y el porqué: Investigaciones\reemplazos-librerias\docx-pptx-escritor\00-plan.md (secciones 8 y 10).
 //
 // Requiere: zip-propio.js.
@@ -236,12 +238,16 @@
       const filasConCeldas = (t.filas || []).filter((f) => f.celdas && f.celdas.length);
       if (!filasConCeldas.length) return '';
       t = { ...t, filas: filasConCeldas };
-      const columnas = t.filas.reduce((max, f) => Math.max(max, f.celdas.length), 1); // sin «...»: con 100 000 filas desborda la pila
+      const spanDe = (c) => Math.max(1, Math.min(entero(c.span || 1), 63));
+      // columnas de la grilla: la fila más ancha contando las combinadas (sin «...»: con 100 000 filas desborda la pila)
+      const columnas = t.filas.reduce((max, f) => Math.max(max, f.celdas.reduce((s, c) => s + spanDe(c), 0)), 1);
       const ancho = Math.floor(anchoUtil / columnas);
       const pct = entero((t.anchoPct == null ? 100 : t.anchoPct) * 50);
       const filas = t.filas.map((f) => `<w:tr>${f.celdas.map((c) => {
         const hijos = c.hijos && c.hijos.length ? c.hijos.map(parrafo).join('') : '<w:p/>';
-        return `<w:tc><w:tcPr><w:tcW w:w="${ancho}" w:type="dxa"/></w:tcPr>${hijos}</w:tc>`;
+        const span = spanDe(c);
+        const combinada = (span > 1 ? `<w:gridSpan w:val="${span}"/>` : '') + (c.vMerge === 'abrir' ? '<w:vMerge w:val="restart"/>' : c.vMerge === 'continuar' ? '<w:vMerge/>' : '');
+        return `<w:tc><w:tcPr><w:tcW w:w="${ancho * span}" w:type="dxa"/>${combinada}</w:tcPr>${hijos}</w:tc>`;
       }).join('')}</w:tr>`).join('');
       return `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="${pct}" w:type="pct"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>`
         + `<w:tblGrid>${Array.from({ length: columnas }, () => `<w:gridCol w:w="${ancho}"/>`).join('')}</w:tblGrid>${filas}</w:tbl>`;
