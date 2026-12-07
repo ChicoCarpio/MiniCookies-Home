@@ -1,11 +1,11 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V3, Phone E V2, Phone C V2 y Phone O V2, con Versus Phone V2),
+// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V4, Phone E V2, Phone C V2 y Phone O V2, con Versus Phone V3),
 // el motor de OCR del sitio (ocr.js). Corre en hilos de trabajo (Web Workers) con onnxruntime-web: el documento no sale del equipo.
 //
 //   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 32 idiomas; una mezcla de grupos usa varios modelos)
 //   const motor = await OcrLibrarius.crear(['spa', 'swe'])   -> { leerPagina(canvas), cerrar() }   (rechaza si el navegador no puede)
 //        Con chino, japonés o coreano usa Librarius Phone O V2; con cirílico, Librarius Phone C V2; con algún idioma de IDIOMAS_PHONE_E_V2,
-//        Librarius Phone E V2 (23 idiomas); con solo los seis de Librarius Phone V3, ese. Cada modelo trae el alfabeto de los seis primeros;
+//        Librarius Phone E V2 (23 idiomas); con solo los seis de Librarius Phone V4, ese. Cada modelo trae el alfabeto de los seis primeros;
 //        todos leen además los signos nuevos (₡ y otras monedas, casillas, viñetas, flechas, fracciones).
 //   const r = await motor.leerPagina(canvas)      -> { texto, palabras: [{ texto, x, y, ancho, alto, angulo }] }
 //        x, y: esquina inferior izquierda de la palabra sobre la línea base, en píxeles del canvas (y hacia abajo);
@@ -26,7 +26,7 @@
   const FAMILIAS = [['phone-o-v2', IDIOMAS_PHONE_O_V2], ['phone-c-v2', IDIOMAS_PHONE_C_V2], ['phone-e-v2', IDIOMAS_PHONE_E_V2]];
   const familiasDe = (idiomas) => FAMILIAS.filter(([, s]) => (idiomas || []).some((i) => s.has(i))).map(([c]) => c);
   const MODELOS = {
-    'phone-v3': { lector: 'librarius-phone-v3-int8.onnx', alfabeto: 'librarius-alfabeto-phone-v3.json', alto: 24 },
+    'phone-v4': { lector: 'librarius-phone-v4-int8.onnx', alfabeto: 'librarius-alfabeto-phone-v4.json', alto: 24 },
     'phone-e-v2': { lector: 'librarius-phone-e-v2-int8.onnx', alfabeto: 'librarius-alfabeto-phone-e-v2.json', alto: 24 },
     'phone-c-v2': { lector: 'librarius-phone-c-v2-int8.onnx', alfabeto: 'librarius-alfabeto-phone-c-v2.json', alto: 24 },
     'phone-o-v2': { lector: 'librarius-phone-o-v2-int8.onnx', alfabeto: 'librarius-alfabeto-phone-o-v2.json', alto: 32 },
@@ -35,11 +35,11 @@
 
   // Cualquier combinación de los 32 idiomas: los seis primeros van con cualquier modelo (todos traen su alfabeto) y una mezcla de
   // grupos (p. ej. ruso y polaco, o japonés y ruso) se lee con un modelo por grupo y se elige, línea por línea, la lectura más segura.
-  // Si se pidió alguno de los seis primeros junto con otro grupo, también lee Phone V3: es el mejor en esos seis.
+  // Si se pidió alguno de los seis primeros junto con otro grupo, también lee Phone V4: es el mejor en esos seis.
   const soportaIdiomas = (idiomas) => idiomas.length > 0 && idiomas.every((i) => IDIOMAS.has(i) || FAMILIAS.some(([, s]) => s.has(i)));
   const modelosPara = (idiomas) => {
     const f = familiasDe(idiomas);
-    return !f.length ? ['phone-v3'] : (idiomas || []).some((i) => IDIOMAS.has(i)) ? ['phone-v3', ...f] : f;
+    return !f.length ? ['phone-v4'] : (idiomas || []).some((i) => IDIOMAS.has(i)) ? ['phone-v4', ...f] : f;
   };
   const enIngles = () => /^en/i.test(document.documentElement.lang || '');
 
@@ -157,7 +157,7 @@
     });
   }
 
-  const promesasCarga = {}, motores = {};      // carga por modelo ('phone-v3', 'phone-e-v2'…) y motor por combinación de modelos
+  const promesasCarga = {}, motores = {};      // carga por modelo ('phone-v4', 'phone-e-v2'…) y motor por combinación de modelos
   const alfabetos = {};                        // letras que conoce cada modelo (Set), para combinar lecturas
   // Las páginas pasan de a una por el único lector: su detector guarda la página que está leyendo, y Flujos pide varias a la vez.
   let fila = Promise.resolve();
@@ -172,7 +172,7 @@
         rutaOrt: absoluta(rutaVendor('onnxruntime-web/1.20.1/')),
         rutaPagina: BASE + 'librarius-pagina.js' + V,
         rutaHilo: BASE + 'librarius-hilo.js',
-        modeloVersus: BASE + '../modelos/versus-phone-v2.onnx' + V,
+        modeloVersus: BASE + '../modelos/versus-phone-v3.onnx' + V,
         modeloLibrarius: BASE + '../modelos/' + MODELOS[clave].lector + V,
         alfabeto,
         opciones: { alto: MODELOS[clave].alto },
@@ -246,7 +246,7 @@
       const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
       for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
       grisConColor(d, g, w, h);
-      // Ya no se invierte la página entera cuando es oscura: Versus Phone V2 encuentra las líneas con cualquier polaridad y cada línea de letra clara
+      // Ya no se invierte la página entera cuando es oscura: Versus Phone V3 encuentra las líneas con cualquier polaridad y cada línea de letra clara
       // sobre fondo oscuro se invierte sola al recortarla (letraClaraLinea en librarius-pagina.js), así también se leen las páginas con fondos mezclados.
       return { gris: g, w, h, factor: f };
     }
