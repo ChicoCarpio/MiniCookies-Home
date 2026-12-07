@@ -19,19 +19,28 @@
 
     // El estilo de cada xf se arma una vez y lo comparten todas sus celdas (los escritores reparten los iguales por identidad).
     const memo = new Map();
+    let baseMemo = null;
+    const fuenteBase = () => {
+      if (!baseMemo) { let f0 = null; try { f0 = libro.estilos.xf(0).fuente; } catch (e) { /* sin estilos */ } baseMemo = f0 || {}; }
+      return baseMemo;
+    };
     function estiloDe(indice) {
       if (memo.has(indice)) return memo.get(indice);
       const x = libro.estilos.xf(indice);
       const r = { formato: x.formato && x.formato !== 'General' ? x.formato : null, estilo: null };
       const est = {};
       const f = x.fuente;
-      if (f && (f.nombre || f.tam)) {
-        const ft = { nombre: f.nombre || 'Calibri', tam: f.tam || 11 };
+      // una fuente con solo negrita, cursiva o color (sin nombre ni tamaño, como la escribe openpyxl) también se lleva:
+      // lo que falta sale de la fuente por defecto del libro (la del xf 0), como hace Excel
+      const colorFuente = f ? colorDe(f.color) : null;
+      if (f && (f.nombre || f.tam || f.negrita || f.cursiva || f.tachado || f.subrayado || (colorFuente && colorFuente !== '000000'))) {
+        const base = fuenteBase();
+        const ft = { nombre: f.nombre || base.nombre || 'Calibri', tam: f.tam || base.tam || 11 };
         if (f.negrita) ft.negrita = true;
         if (f.cursiva) ft.cursiva = true;
         if (f.tachado) ft.tachado = true;
         if (f.subrayado) ft.subrayado = /double/i.test(f.subrayado) ? 'double' : true;
-        const c = colorDe(f.color); if (c && c !== '000000') ft.color = c;
+        if (colorFuente && colorFuente !== '000000') ft.color = colorFuente;
         est.fuente = ft;
       }
       const rl = x.relleno;
