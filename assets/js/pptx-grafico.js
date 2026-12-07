@@ -61,6 +61,7 @@ const PptxGrafico = (() => {
   //   r.acento(i)     → color del acento i (1..6) del tema
   // Devuelve el modelo, o tira un Error con el motivo si no lo puede dibujar.
   function leer(raiz, r) {
+    rangoActual = r && typeof r.rango === 'function' ? r.rango : null;
     const chart = hijo(raiz, 'chart');
     const plot = hijo(chart, 'plotArea');
     if (!plot) throw new Error('gráfico sin área de trazado');
@@ -206,6 +207,21 @@ const PptxGrafico = (() => {
       }
     }
 
+    // axPos que contradice la dirección del gráfico (openpyxl escribe "l" en los dos ejes): Excel no le hace caso y pone el eje de
+    // categorías abajo en un gráfico de columnas, líneas o áreas, y a la izquierda en uno de barras acostadas. Los archivos de Office ya
+    // vienen coherentes y no cambian.
+    for (const g of grupos) {
+      if (!['barra', 'linea', 'area'].includes(g.tipo)) continue;
+      const acostadas = g.tipo === 'barra' && g.dir === 'bar';
+      for (const id of g.ejes) {
+        const e = ejes.get(id);
+        if (!e || e.clase === 'serAx') continue;
+        const vertical = e.clase === 'catAx' || e.clase === 'dateAx' ? acostadas : !acostadas;
+        if (vertical && (e.pos === 'b' || e.pos === 't')) e.pos = e.pos === 'b' ? 'l' : 'r';
+        else if (!vertical && (e.pos === 'l' || e.pos === 'r')) e.pos = e.pos === 'l' ? 'b' : 't';
+      }
+    }
+
     const tituloEl = hijo(chart, 'title');
     const borrado = si(hijo(chart, 'autoTitleDeleted'));
     let titulo = null;
@@ -332,6 +348,16 @@ const PptxGrafico = (() => {
 
   // Valores de un c:cat / c:val / c:xVal… desde sus caches (los datos del libro
   // incrustado solo hacen falta para editar). Un punto que falta es un hueco.
+  // Sin cache (openpyxl y xlsxwriter guardan solo la referencia, c:f): si quien lee pasó r.rango (un gráfico de una hoja de Excel,
+  // xlsx-objetos.js), los valores salen de las celdas del libro: rango(formula, numerico) → { valores, numerico } o null (un numRef sobre
+  // celdas de texto, como escribe openpyxl las categorías, vuelve como texto: así lo muestra Excel).
+  let rangoActual = null;
+  function desdeRango(ref) {
+    if (!rangoActual || !['numRef', 'strRef'].includes(ref.localName)) return null;
+    const f = hijo(ref, 'f');
+    const d = f ? rangoActual(f.textContent.trim(), ref.localName === 'numRef') : null;
+    return d ? { valores: d.valores, formato: 'General', numerico: d.numerico } : null;
+  }
   function valores(el) {
     if (!el) return null;
     const ref = el.firstElementChild;
@@ -342,7 +368,7 @@ const PptxGrafico = (() => {
       const lvl = ruta(ref, 'multiLvlStrCache', 'lvl');
       return lvl ? leerPuntos(lvl, ref.parentElement, false) : null;
     }
-    if (!cache) return null;
+    if (!cache) return desdeRango(ref);
     const numerico = cache.localName === 'numCache' || cache.localName === 'numLit';
     return leerPuntos(cache, null, numerico);
   }
@@ -363,6 +389,8 @@ const PptxGrafico = (() => {
     if (!tx) return '';
     const v = tx.getElementsByTagNameNS('*', 'v')[0];
     if (v) return v.textContent;
+    const ref = hijo(tx, 'strRef');   // sin cache (openpyxl): el texto de la celda, si quien lee pasó r.rango
+    if (ref) { const d = desdeRango(ref); if (d && d.valores.length && d.valores[0] != null) return String(d.valores[0]); }
     return textoRico(hijo(tx, 'rich'));
   }
   function textoRico(rich) {

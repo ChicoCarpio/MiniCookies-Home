@@ -20,8 +20,19 @@
   const INTERLINEADO_SIMPLE = { linea: 240, regla: 'auto' };
 
   async function convertir(bytes) {
-    const { paginas, columna, nivelTitulo: nivelDe, margenArriba, margenAbajo, ancho0, alto0 } = await PdfEstructura.analizar(bytes);
+    const { paginas, columna, nivelTitulo: nivelDe, margenArriba, margenAbajo, ancho0, alto0, tamanoNormal } = await PdfEstructura.analizar(bytes, { tablas: true });
     const nivelTitulo = (tamano) => [1, 2, 3][nivelDe(tamano)] || null;
+    // La letra de las celdas de una tabla: la familia con más texto en el documento (una vez, y solo si hay tablas).
+    let familia, familiaLista = false;
+    const familiaNormal = () => {
+      if (!familiaLista) {
+        familiaLista = true;
+        const conteo = new Map();
+        for (const pg of paginas) for (const t of pg.trozos || []) if (t.familia) conteo.set(t.familia, (conteo.get(t.familia) || 0) + (t.texto || '').length);
+        familia = [...conteo.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || undefined;
+      }
+      return familia;
+    };
 
     // Imagen en su posición exacta de la hoja, delante del texto y sin apartarlo:
     // la posición ya es la del PDF.
@@ -48,6 +59,19 @@
       bloques.forEach((b, i) => {
         const saltoPagina = numero > 0 && i === 0;
         const antes = Math.max(0, Math.min(72, b.arriba - abajoAnterior));
+        if (b.tipo === 'tabla') {
+          // Tabla del PDF (2026-12-07): una tabla de Word con una celda por columna detectada. Antes salía como renglones con tabulaciones.
+          // Un párrafo vacío antes lleva el salto de página y el espacio; el texto de cada celda, en el tamaño normal del documento.
+          hijos.push({ tipo: 'parrafo', saltoAntes: saltoPagina, espaciado: { antes: Math.round(antes * PT_A_TWIP), despues: 0, linea: 20, regla: 'exacto' }, hijos: [] });
+          const tamano = Math.max(2, Math.round((tamanoNormal || 11) * 2));
+          const fuente = familiaNormal();
+          hijos.push({
+            tipo: 'tabla', anchoPct: 100,
+            filas: b.filas.map((fila) => ({ celdas: fila.map((texto) => ({ hijos: [{ tipo: 'parrafo', espaciado: { antes: 0, despues: 0, ...INTERLINEADO_SIMPLE }, hijos: texto ? [{ texto, tamano, fuente, color: '000000' }] : [] }] })) })),
+          });
+          abajoAnterior = b.abajo;
+          return;
+        }
         if (b.tipo === 'imagen') {
           const img = b.img;
           // Que entre en la columna y en la hoja (una página escaneada entera, por ejemplo).

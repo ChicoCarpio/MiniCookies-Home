@@ -164,12 +164,31 @@ async function convertirListaAParrafos(listaEl, numerada, nivel) {
 }
 
 async function convertirTablaADocx(tablaEl) {
+  // Celdas combinadas (2026-12-07): colspan va como `span` (w:gridSpan) y rowspan como vMerge: la celda de arriba abre la
+  // combinación y en las filas de abajo se agrega, en su columna, una celda vacía que la continúa. Antes se ignoraban y las celdas
+  // se corrían a la izquierda.
   const filas = [];
-  for (const filaEl of [...tablaEl.rows]) { // solo las filas de esta tabla: querySelectorAll('tr') repetía las de una tabla anidada
+  const tapadas = []; // tapadas[fila] = Map(columna → span) de las celdas que continúan un rowspan de arriba
+  const filasEl = [...tablaEl.rows]; // solo las filas de esta tabla: querySelectorAll('tr') repetía las de una tabla anidada
+  for (let f = 0; f < filasEl.length; f++) {
     const celdas = [];
-    for (const celdaEl of [...filaEl.children]) {
-      celdas.push({ hijos: [{ tipo: 'parrafo', hijos: await extraerRuns(celdaEl) }] });
+    let col = 0;
+    const continuar = () => {
+      while (tapadas[f] && tapadas[f].has(col)) {
+        const span = tapadas[f].get(col);
+        celdas.push({ hijos: [], span, vMerge: 'continuar' });
+        col += span;
+      }
+    };
+    for (const celdaEl of [...filasEl[f].children]) {
+      continuar();
+      const span = Math.max(1, Math.min(parseInt(celdaEl.getAttribute('colspan'), 10) || 1, 63));
+      const alto = Math.max(1, Math.min(parseInt(celdaEl.getAttribute('rowspan'), 10) || 1, filasEl.length - f));
+      celdas.push({ hijos: [{ tipo: 'parrafo', hijos: await extraerRuns(celdaEl) }], span, ...(alto > 1 ? { vMerge: 'abrir' } : {}) });
+      for (let k = 1; k < alto; k++) (tapadas[f + k] ||= new Map()).set(col, span);
+      col += span;
     }
+    continuar();
     filas.push({ celdas });
   }
   if (filas.length === 0) return null;
