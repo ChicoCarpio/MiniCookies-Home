@@ -467,6 +467,30 @@ function armarTablaPdf(lineas, desde, hasta) {
   return { desde, hasta: hastaReal, filas, alto: altoMedio };
 }
 
+// Las tablas de una página de PDF con su franja vertical en coordenadas de la vista (pt, desde arriba), para PDF → Word
+// (pdf-estructura.js las guarda y pdf-a-docx.js las escribe como tablas de Word): [{ arriba, abajo, filas: [[texto]] }].
+// La detección es la misma de PDF → TXT y Markdown (buscarTablasPdf).
+async function tablasPaginaPdf(pagina, vista) {
+  const lineas = await leerLineasPaginaPdf(pagina);
+  if (!lineas.length) return [];
+  vista = vista || pagina.getViewport({ scale: 1 });
+  const v = lineas.map((l, indice) => ({ y: l.y, alto: l.alto, celdas: l.celdasConVecinas, indice, saltar: l.soloVecinas })).filter((l) => !l.saltar);
+  const salida = [];
+  for (const tabla of buscarTablasPdf(v)) {
+    const primero = v[tabla.desde].indice;
+    let ultimo = v[tabla.hasta - 1].indice + 1;
+    while (ultimo < lineas.length && lineas[ultimo].soloVecinas) ultimo++;
+    let arriba = Infinity, abajo = -Infinity;
+    for (const l of lineas.slice(primero, ultimo)) {
+      // y es la línea base en el espacio del PDF (desde abajo): la letra sube `alto` desde ahí
+      const a = vista.convertToViewportPoint(0, l.y + l.alto)[1], b = vista.convertToViewportPoint(0, l.y - l.alto * 0.25)[1];
+      arriba = Math.min(arriba, a, b); abajo = Math.max(abajo, a, b);
+    }
+    if (Number.isFinite(arriba)) salida.push({ arriba, abajo, filas: tabla.filas });
+  }
+  return salida;
+}
+
 async function leerBloquesPaginaPdf(pagina) {
   const lineas = await leerLineasPaginaPdf(pagina);
   if (lineas.length === 0) return [];

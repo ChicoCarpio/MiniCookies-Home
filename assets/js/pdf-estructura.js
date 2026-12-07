@@ -361,7 +361,12 @@
       if (!trozos.length && (!graficos.imagenes.length || graficos.trazos > 40)) {
         graficos.imagenes = [{ x: 0, y: 0, ancho: vista.width, alto: vista.height, ...(await paginaComoImagen(pagina)) }];
       }
-      paginas.push({ ancho: vista.width, alto: vista.height, trozos, ...graficos });
+      // opciones.tablas (PDF → Word): las tablas de la página, con la detección de PDF → TXT (pdf-texto.js, tablasPaginaPdf)
+      let tablas = [];
+      if (opciones.tablas && trozos.length && typeof tablasPaginaPdf === 'function') {
+        try { tablas = await tablasPaginaPdf(pagina, vista); } catch (e) { tablas = []; }
+      }
+      paginas.push({ ancho: vista.width, alto: vista.height, trozos, tablas, ...graficos });
       pagina.cleanup();
     }
     if (pdf.cleanup) pdf.cleanup();
@@ -404,13 +409,18 @@
         const arriba = parrafos.filter((p) => p.abajo <= linea.y + 2 && linea.y - p.abajo < 30).at(-1);
         if (arriba) arriba.bordeAbajo = true;
       }
+      // Tablas (solo con opciones.tablas): los párrafos cuyo centro cae en la franja de una tabla se reemplazan por la tabla entera.
+      const tablaDe = (p) => pagina.tablas.findIndex((t) => { const c = (p.arriba + p.abajo) / 2; return c >= t.arriba - 2 && c <= t.abajo + 2; });
+      const usadas = new Set();
+      const sueltos = parrafos.filter((p) => { const k = tablaDe(p); if (k < 0) return true; usadas.add(k); return false; });
       // Imágenes: flotantes si comparten altura con texto que está a su lado; si no, en el flujo.
-      const bloques = parrafos.map((p) => ({ tipo: 'parrafo', arriba: p.arriba, p }));
+      const bloques = sueltos.map((p) => ({ tipo: 'parrafo', arriba: p.arriba, p }));
+      for (const k of usadas) bloques.push({ tipo: 'tabla', arriba: pagina.tablas[k].arriba, abajo: pagina.tablas[k].abajo, filas: pagina.tablas[k].filas });
       for (const img of pagina.imagenes) {
         const pagCompleta = img.ancho * img.alto > pagina.ancho * pagina.alto * 0.6;
         const alLado = !pagCompleta && pagina.trozos.some((t) => t.y > img.y && t.y - t.tamano < img.y + img.alto && (t.x + t.ancho < img.x - 2 || t.x > img.x + img.ancho + 2));
         if (alLado) {
-          const ancla = parrafos.find((p) => p.abajo >= img.y) || parrafos.at(-1);
+          const ancla = sueltos.find((p) => p.abajo >= img.y) || sueltos.at(-1);
           if (ancla) { (ancla.flotantes ||= []).push(img); continue; }
         }
         bloques.push({ tipo: 'imagen', arriba: img.y, img, pagCompleta });
