@@ -43,6 +43,105 @@
   };
   const enIngles = () => /^en/i.test(document.documentElement.lang || '');
 
+  // Color sobre color: el gris (77 R + 150 G + 29 B) junta una letra y un fondo de distinto color pero del mismo brillo (rojo sobre verde,
+  // blanco sobre celeste…), y la letra desaparece. Por bloques de la página: donde el gris casi no separa nada pero los colores sí (el eje
+  // principal de los colores del bloque tiene mucha más variación que el gris), se usa la proyección sobre ese eje, con el fondo (la mayoría)
+  // claro. Los bloques lisos (márgenes) toman el eje de un vecino con color, hasta dos bloques, para que no quede un marco gris. Donde el gris
+  // ya separa, queda idéntico: en 968 escaneos reales no se activó en ninguno. El peso se interpola entre bloques para que no haya saltos.
+  // Medido (40 páginas por conjunto, 2026-12-07): página entera de color 99,99 % → 5,92 % de error; franja 41,43 → 8,93 %; poco contraste
+  // 18,57 → 5,78 %; las mismas páginas sin color, 5,99 % antes y después. Prototipo: investigacion-ocr-ia, ia/versus/evaluacion/gris-color.py.
+  function ejePrincipal(c) {                       // matriz 3×3 simétrica [a00,a01,a02,a11,a12,a22] → { valor, vector } mayores (Jacobi)
+    const a = [[c[0], c[1], c[2]], [c[1], c[3], c[4]], [c[2], c[4], c[5]]], v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let barrido = 0; barrido < 12; barrido++) {
+      for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+        if (Math.abs(a[p][q]) < 1e-9) continue;
+        const th = (a[q][q] - a[p][p]) / (2 * a[p][q]);
+        const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), co = 1 / Math.sqrt(t * t + 1), s = t * co;
+        for (let k = 0; k < 3; k++) { const x = a[k][p], y = a[k][q]; a[k][p] = co * x - s * y; a[k][q] = s * x + co * y; }
+        for (let k = 0; k < 3; k++) { const x = a[p][k], y = a[q][k]; a[p][k] = co * x - s * y; a[q][k] = s * x + co * y; }
+        for (let k = 0; k < 3; k++) { const x = v[k][p], y = v[k][q]; v[k][p] = co * x - s * y; v[k][q] = s * x + co * y; }
+      }
+    }
+    let m = 0; for (let k = 1; k < 3; k++) if (a[k][k] > a[m][m]) m = k;
+    return { valor: a[m][m], vector: [v[0][m], v[1][m], v[2][m]] };
+  }
+  function percentiles(q, ps) {                    // como np.percentile (interpolación lineal)
+    const s = Float32Array.from(q).sort();
+    return ps.map((p) => { const pos = (p / 100) * (s.length - 1), lo = Math.floor(pos), hi = Math.ceil(pos); return s[lo] + (s[hi] - s[lo]) * (pos - lo); });
+  }
+  function grisConColor(d, g, w, h, bloques = 36, minimo = 12, umbral = 0.6, heredar = 2) {
+    const W0 = 77 / 256, W1 = 150 / 256, W2 = 29 / 256;
+    const lado = Math.max(48, Math.round(Math.max(w, h) / bloques)), ny = Math.ceil(h / lado), nx = Math.ceil(w / lado), n = nx * ny;
+    let alfa = new Float32Array(n);
+    const ejes = new Float32Array(n * 3), lo = new Float32Array(n), hi = new Float32Array(n).fill(1), liso = new Uint8Array(n);
+    let alguno = false;
+    for (let by = 0; by < ny; by++) {
+      for (let bx = 0; bx < nx; bx++) {
+        const y0 = by * lado, y1 = Math.min(h, y0 + lado), x0 = bx * lado, x1 = Math.min(w, x0 + lado), cnt = (y1 - y0) * (x1 - x0);
+        if (cnt < 64) continue;
+        let sr = 0, sg = 0, sb = 0, rr = 0, rg = 0, rb = 0, gg = 0, gb = 0, bb = 0;
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0, i = (y * w + x0) * 4; x < x1; x++, i += 4) {
+            const r = d[i], gr = d[i + 1], b = d[i + 2];
+            sr += r; sg += gr; sb += b; rr += r * r; rg += r * gr; rb += r * b; gg += gr * gr; gb += gr * b; bb += b * b;
+          }
+        }
+        const mr = sr / cnt, mg = sg / cnt, mb = sb / cnt, k = cnt / (cnt - 1);
+        const c = [(rr / cnt - mr * mr) * k, (rg / cnt - mr * mg) * k, (rb / cnt - mr * mb) * k, (gg / cnt - mg * mg) * k, (gb / cnt - mg * mb) * k, (bb / cnt - mb * mb) * k];
+        const { valor, vector } = ejePrincipal(c);
+        const sEje = Math.sqrt(Math.max(valor, 0)) / Math.sqrt(3);
+        const vGris = W0 * W0 * c[0] + W1 * W1 * c[3] + W2 * W2 * c[5] + 2 * (W0 * W1 * c[1] + W0 * W2 * c[2] + W1 * W2 * c[4]);
+        const sGris = Math.sqrt(Math.max(vGris, 0)), b0 = by * nx + bx;
+        if (sEje < minimo) { liso[b0] = 1; continue; }
+        const a = Math.min(1, Math.max(0, (umbral - sGris / sEje) / 0.3));
+        if (a <= 0) continue;
+        let [v0, v1, v2] = vector;
+        const q = new Float32Array(cnt);
+        let j = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0, i = (y * w + x0) * 4; x < x1; x++, i += 4) q[j++] = d[i] * v0 + d[i + 1] * v1 + d[i + 2] * v2;
+        let [q5, q50, q95] = percentiles(q, [3, 50, 97]);
+        if (q50 - q5 < q95 - q50) { v0 = -v0; v1 = -v1; v2 = -v2; [q5, q95] = [-q95, -q5]; }   // la mayoría (el fondo) tiene que quedar clara
+        alfa[b0] = a; ejes[b0 * 3] = v0; ejes[b0 * 3 + 1] = v1; ejes[b0 * 3 + 2] = v2; lo[b0] = q5; hi[b0] = q95; alguno = true;
+      }
+    }
+    if (!alguno) return;                             // página sin color sobre color: el gris queda como estaba
+    for (let it = 0; it < heredar; it++) {
+      const nuevo = Float32Array.from(alfa);
+      for (let by = 0; by < ny; by++) {
+        for (let bx = 0; bx < nx; bx++) {
+          const b0 = by * nx + bx;
+          if (alfa[b0] > 0 || !liso[b0]) continue;
+          let mejor = -1, mejorA = 0;
+          for (const [y, x] of [[by - 1, bx], [by + 1, bx], [by, bx - 1], [by, bx + 1]]) {
+            if (y < 0 || y >= ny || x < 0 || x >= nx) continue;
+            const b1 = y * nx + x;
+            if (alfa[b1] > mejorA) { mejorA = alfa[b1]; mejor = b1; }
+          }
+          if (mejor < 0) continue;
+          nuevo[b0] = alfa[mejor]; lo[b0] = lo[mejor]; hi[b0] = hi[mejor];
+          ejes[b0 * 3] = ejes[mejor * 3]; ejes[b0 * 3 + 1] = ejes[mejor * 3 + 1]; ejes[b0 * 3 + 2] = ejes[mejor * 3 + 2];
+        }
+      }
+      alfa = nuevo;
+    }
+    // peso bilineal entre centros de bloque (como cv2.resize INTER_LINEAR); proyección con los parámetros del bloque del píxel
+    const fy = ny / h, fx = nx / w;
+    for (let y = 0; y < h; y++) {
+      const sy = Math.min(Math.max((y + 0.5) * fy - 0.5, 0), ny - 1), ya = Math.floor(sy), yb = Math.min(ya + 1, ny - 1), ty = sy - ya;
+      const by = Math.min(Math.floor(y / lado), ny - 1);
+      for (let x = 0; x < w; x++) {
+        const sx = Math.min(Math.max((x + 0.5) * fx - 0.5, 0), nx - 1), xa = Math.floor(sx), xb = Math.min(xa + 1, nx - 1), tx = sx - xa;
+        const peso = (alfa[ya * nx + xa] * (1 - tx) + alfa[ya * nx + xb] * tx) * (1 - ty) + (alfa[yb * nx + xa] * (1 - tx) + alfa[yb * nx + xb] * tx) * ty;
+        if (peso <= 0) continue;
+        const b0 = by * nx + Math.min(Math.floor(x / lado), nx - 1), i = (y * w + x) * 4;
+        const q = d[i] * ejes[b0 * 3] + d[i + 1] * ejes[b0 * 3 + 1] + d[i + 2] * ejes[b0 * 3 + 2];
+        const proy = Math.min(255, Math.max(0, 20 + 215 * (q - lo[b0]) / Math.max(hi[b0] - lo[b0], 1)));
+        const j = y * w + x;
+        g[j] = Math.min(255, Math.max(0, Math.floor((1 - peso) * g[j] + peso * proy + 0.5)));
+      }
+    }
+  }
+
   const BASE = document.currentScript ? new URL('.', document.currentScript.src).href : new URL('assets/js/', location.href).href;
   const absoluta = (ruta) => new URL(ruta, location.href).href;
   // Versión en la dirección de los scripts: el sitio deja que el navegador los guarde horas, y una copia vieja
@@ -146,6 +245,7 @@
       x.drawImage(canvas, 0, 0, w, h);
       const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
       for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+      grisConColor(d, g, w, h);
       // Ya no se invierte la página entera cuando es oscura: Versus Phone V2 encuentra las líneas con cualquier polaridad y cada línea de letra clara
       // sobre fondo oscuro se invierte sola al recortarla (letraClaraLinea en librarius-pagina.js), así también se leen las páginas con fondos mezclados.
       return { gris: g, w, h, factor: f };
