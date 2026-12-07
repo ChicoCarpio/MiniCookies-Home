@@ -31,7 +31,7 @@ window.i18nPagina = {
     'b8-c3': 'Modelo',
     'b8-f1c1': 'Latinos principales',
     'b8-f1c2': 'Español, inglés, portugués, francés, alemán e italiano',
-    'b8-f1c3': 'Librarius Phone V3',
+    'b8-f1c3': 'Librarius Phone V4',
     'b8-f2c1': 'Otros latinos',
     'b8-f2c2': 'Neerlandés, sueco, danés, noruego, finés, polaco, checo, eslovaco, húngaro, rumano, turco, catalán, croata, esloveno, lituano, letón y estonio',
     'b8-f2c3': 'Librarius Phone E V2',
@@ -46,7 +46,7 @@ window.i18nPagina = {
     'b10-src': '/guias/img/librarius-1.es.webp',
     'b10-srco': '/guias/img/librarius-1.oscuro.es.webp',
     'b11': 'Mezclar idiomas',
-    'b12': 'Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V3, que es el mejor en esos seis.',
+    'b12': 'Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V4, que es el mejor en esos seis.',
     'b13': 'Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.',
     'b14': 'En Flujos, el módulo de OCR tiene un menú «Idioma del texto» con opciones fijas: un solo idioma, o español e inglés juntos. Para un documento mixto, usá <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>.',
     'b15': 'Qué sale en el PDF y en el .txt',
@@ -61,13 +61,14 @@ window.i18nPagina = {
     'b21-2': 'Si la foto tiene menos de 1800 píxeles de ancho, la herramienta la agranda antes de leerla. Agrandar no agrega detalle: una letra borrosa sigue borrosa.',
     'b21-3': 'Escaneá a 200 o 300 ppp y con el texto derecho, como indica la herramienta.',
     'b22': 'Qué tan bien lee',
-    'b23': 'Medimos la tasa de error por caracteres (cuanto menor, mejor) sobre páginas escaneadas reales, de otras fuentes, que no se usaron para entrenar. La versión anterior, Librarius Phone V2, tuvo 4,26 % de error en 300 páginas, y Phone V3 la mejora en todas las pruebas.',
+    'b23': 'Medimos la tasa de error por caracteres (cuanto menor, mejor) sobre páginas escaneadas reales, de otras fuentes, que no se usaron para entrenar. En 300 páginas, Librarius Phone V4 con Versus Phone V3 tuvo 4,22 % de error, lo mismo que la versión anterior. Donde mejora es en el texto impreso sobre fotos: en 40 páginas de prueba el error bajó de 25,48 % a 15,65 %. En columnas de letra clara sobre fondo oscuro bajó de 10,69 % a 6,37 %.',
     'b24': 'Por familia, Librarius Phone O V2 tuvo 4,50 % de error en 42 páginas, Phone C V2 7,98 % en 111 páginas y Phone E V2 4,88 % en 390 páginas. Las tres mejoran a sus versiones V1 en todos los idiomas. El salto más grande es el de Phone E V2 con la s larga (ſ) de los libros antiguos: en estonio el error bajó de 10,21 % a 3,16 %. Los puntos más flojos de Phone E V2 son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.',
     'b25': 'Límites',
     'b26-1': 'Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.',
     'b26-2': 'En algunas líneas escritas solo en mayúsculas, el modelo confunde mayúsculas y minúsculas.',
     'b26-3': 'Esloveno, finés y turco salen peor en las pruebas.',
-    'b26-4': 'Las páginas se leen de a una, así que un documento largo tarda.',
+    'b26-4': 'El texto sobre una foto con mucho detalle, como una pared de ladrillos o un follaje, todavía sale con bastante error.',
+    'b26-5': 'Las páginas se leen de a una, así que un documento largo tarda.',
     'b27': 'Preguntas frecuentes',
     'b28': '<strong>¿Por qué una línea sale con letras de otro alfabeto?</strong> Una causa es que el idioma de esa línea no esté marcado. Sin su modelo, la línea se lee con las letras que sí conoce el modelo elegido, y sale algo que se les parece. Marcá la familia y volvé a correr el OCR.',
     'b29': '<strong>¿Puedo leer un idioma que no está en la lista?</strong> No. La herramienta solo lee los 32 idiomas de la lista.',
@@ -99,7 +100,7 @@ window.i18nPagina = {
     'b8-c3': 'Model',
     'b8-f1c1': 'Main Latin',
     'b8-f1c2': 'Spanish, English, Portuguese, French, German and Italian',
-    'b8-f1c3': 'Librarius Phone V3',
+    'b8-f1c3': 'Librarius Phone V4',
     'b8-f2c1': 'Other Latin',
     'b8-f2c2': 'Dutch, Swedish, Danish, Norwegian, Finnish, Polish, Czech, Slovak, Hungarian, Romanian, Turkish, Catalan, Croatian, Slovenian, Lithuanian, Latvian and Estonian',
     'b8-f2c3': 'Librarius Phone E V2',
@@ -114,7 +115,7 @@ window.i18nPagina = {
     'b10-src': '/guias/img/librarius-1.en.webp',
     'b10-srco': '/guias/img/librarius-1.oscuro.en.webp',
     'b11': 'Mixing languages',
-    'b12': 'If the document mixes families, tick all of them. With Spanish and Russian, for example, the page is read with both models, and each line keeps the reading that its model was most sure of. If one of the six main languages is mixed with another family, Librarius Phone V3 also reads, because it is the best at those six.',
+    'b12': 'If the document mixes families, tick all of them. With Spanish and Russian, for example, the page is read with both models, and each line keeps the reading that its model was most sure of. If one of the six main languages is mixed with another family, Librarius Phone V4 also reads, because it is the best at those six.',
     'b13': 'The more families you tick, the longer the reading takes, because each model goes over the whole page.',
     'b14': 'In Flows, the OCR module has a “Text language” menu with fixed options: one language, or Spanish and English together. For a mixed document, use <a href="../herramientas/ocr-pdf.html">OCR for scanned PDFs and images</a>.',
     'b15': 'What comes out in the PDF and the .txt',
@@ -129,13 +130,14 @@ window.i18nPagina = {
     'b21-2': 'If the photo is less than 1800 pixels wide, the tool enlarges it before reading. Enlarging adds no detail: a blurry letter stays blurry.',
     'b21-3': 'Scan at 200 or 300 dpi with the text upright, as the tool suggests.',
     'b22': 'How well it reads',
-    'b23': 'We measured the character error rate (lower is better) on real scanned pages from other sources that were not used for training. The previous version, Librarius Phone V2, had 4.26 % error on 300 pages, and Phone V3 improves on it in every test.',
+    'b23': 'We measured the character error rate (lower is better) on real scanned pages from other sources that were not used for training. On 300 pages, Librarius Phone V4 with Versus Phone V3 had 4.22 % error, the same as the previous version. Where it improves is printed text over photos: on 40 test pages the error went down from 25.48 % to 15.65 %. In columns of light text on a dark background it went down from 10.69 % to 6.37 %.',
     'b24': 'By family, Librarius Phone O V2 had 4.50 % error on 42 pages, Phone C V2 7.98 % on 111 pages and Phone E V2 4.88 % on 390 pages. All three improve on their V1 versions in every language. The biggest jump is Phone E V2 with the long s (ſ) of old books: in Estonian the error went down from 10.21 % to 3.16 %. Phone E V2\'s weakest languages are Slovenian, Finnish and Turkish. 42 pages for the East Asian group is a small sample: take it as a signal, not a guarantee.',
     'b25': 'Limits',
     'b26-1': 'It only reads printed text. Handwriting is not recognized reliably.',
     'b26-2': 'In some lines written only in capitals, the model confuses upper and lower case.',
     'b26-3': 'Slovenian, Finnish and Turkish do worse in the tests.',
-    'b26-4': 'Pages are read one at a time, so a long document takes a while.',
+    'b26-4': 'Text over a very detailed photo, such as a brick wall or foliage, still comes out with a fair number of errors.',
+    'b26-5': 'Pages are read one at a time, so a long document takes a while.',
     'b27': 'Frequently asked questions',
     'b28': '<strong>Why does a line come out with letters from another alphabet?</strong> One cause is that the language of that line wasn\'t ticked. Without its model, the line is read with the letters the chosen model does know, and what comes out looks like them. Tick the family and run OCR again.',
     'b29': '<strong>Can I read a language that isn\'t on the list?</strong> No. The tool only reads the 32 languages in the list.',
@@ -185,7 +187,7 @@ window.i18nPagina = {
     <div class="tabla-ancha"><table>
       <thead><tr><th data-i18n-html="b8-c1">Familia</th><th data-i18n-html="b8-c2">Idiomas</th><th data-i18n-html="b8-c3">Modelo</th></tr></thead>
       <tbody>
-        <tr><td data-i18n-html="b8-f1c1">Latinos principales</td><td data-i18n-html="b8-f1c2">Español, inglés, portugués, francés, alemán e italiano</td><td data-i18n-html="b8-f1c3">Librarius Phone V3</td></tr>
+        <tr><td data-i18n-html="b8-f1c1">Latinos principales</td><td data-i18n-html="b8-f1c2">Español, inglés, portugués, francés, alemán e italiano</td><td data-i18n-html="b8-f1c3">Librarius Phone V4</td></tr>
         <tr><td data-i18n-html="b8-f2c1">Otros latinos</td><td data-i18n-html="b8-f2c2">Neerlandés, sueco, danés, noruego, finés, polaco, checo, eslovaco, húngaro, rumano, turco, catalán, croata, esloveno, lituano, letón y estonio</td><td data-i18n-html="b8-f2c3">Librarius Phone E V2</td></tr>
         <tr><td data-i18n-html="b8-f3c1">Cirílicos</td><td data-i18n-html="b8-f3c2">Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio</td><td data-i18n-html="b8-f3c3">Librarius Phone C V2</td></tr>
         <tr><td data-i18n-html="b8-f4c1">Orientales</td><td data-i18n-html="b8-f4c2">Chino simplificado, japonés y coreano</td><td data-i18n-html="b8-f4c3">Librarius Phone O V2</td></tr>
@@ -198,7 +200,7 @@ window.i18nPagina = {
       <figcaption data-i18n="b10">Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento.</figcaption>
     </figure>
     <h2 data-i18n="b11">Mezclar idiomas</h2>
-    <p data-i18n-html="b12">Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V3, que es el mejor en esos seis.</p>
+    <p data-i18n-html="b12">Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V4, que es el mejor en esos seis.</p>
     <p data-i18n-html="b13">Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.</p>
     <p data-i18n-html="b14">En Flujos, el módulo de OCR tiene un menú «Idioma del texto» con opciones fijas: un solo idioma, o español e inglés juntos. Para un documento mixto, usá <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>.</p>
     <h2 data-i18n="b15">Qué sale en el PDF y en el .txt</h2>
@@ -217,14 +219,15 @@ window.i18nPagina = {
       <li data-i18n-html="b21-3">Escaneá a 200 o 300 ppp y con el texto derecho, como indica la herramienta.</li>
     </ul>
     <h2 data-i18n="b22">Qué tan bien lee</h2>
-    <p data-i18n-html="b23">Medimos la tasa de error por caracteres (cuanto menor, mejor) sobre páginas escaneadas reales, de otras fuentes, que no se usaron para entrenar. La versión anterior, Librarius Phone V2, tuvo 4,26 % de error en 300 páginas, y Phone V3 la mejora en todas las pruebas.</p>
+    <p data-i18n-html="b23">Medimos la tasa de error por caracteres (cuanto menor, mejor) sobre páginas escaneadas reales, de otras fuentes, que no se usaron para entrenar. En 300 páginas, Librarius Phone V4 con Versus Phone V3 tuvo 4,22 % de error, lo mismo que la versión anterior. Donde mejora es en el texto impreso sobre fotos: en 40 páginas de prueba el error bajó de 25,48 % a 15,65 %. En columnas de letra clara sobre fondo oscuro bajó de 10,69 % a 6,37 %.</p>
     <p data-i18n-html="b24">Por familia, Librarius Phone O V2 tuvo 4,50 % de error en 42 páginas, Phone C V2 7,98 % en 111 páginas y Phone E V2 4,88 % en 390 páginas. Las tres mejoran a sus versiones V1 en todos los idiomas. El salto más grande es el de Phone E V2 con la s larga (ſ) de los libros antiguos: en estonio el error bajó de 10,21 % a 3,16 %. Los puntos más flojos de Phone E V2 son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.</p>
     <h2 data-i18n="b25">Límites</h2>
     <ul>
       <li data-i18n-html="b26-1">Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.</li>
       <li data-i18n-html="b26-2">En algunas líneas escritas solo en mayúsculas, el modelo confunde mayúsculas y minúsculas.</li>
       <li data-i18n-html="b26-3">Esloveno, finés y turco salen peor en las pruebas.</li>
-      <li data-i18n-html="b26-4">Las páginas se leen de a una, así que un documento largo tarda.</li>
+      <li data-i18n-html="b26-4">El texto sobre una foto con mucho detalle, como una pared de ladrillos o un follaje, todavía sale con bastante error.</li>
+      <li data-i18n-html="b26-5">Las páginas se leen de a una, así que un documento largo tarda.</li>
     </ul>
     <h2 data-i18n="b27">Preguntas frecuentes</h2>
     <p data-i18n-html="b28"><strong>¿Por qué una línea sale con letras de otro alfabeto?</strong> Una causa es que el idioma de esa línea no esté marcado. Sin su modelo, la línea se lee con las letras que sí conoce el modelo elegido, y sale algo que se les parece. Marcá la familia y volvé a correr el OCR.</p>
