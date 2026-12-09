@@ -72,16 +72,30 @@
 
   // ------------------------------------------------------------------ reglas de párrafo (solo geometría)
   // Trozos de una misma fila (fórmulas, exponentes, huecos chicos) se funden en una línea. Devuelve { cajas: Map(id -> caja), mapa: Map(índice original -> id) }.
-  // Texto corto que es un número o una etiqueta (548, 1., (A.16), [3]): hasta 9 caracteres, con al menos un dígito y a lo sumo 2 letras (igual que hibrido.etiqueta).
+  // Texto corto que es un número o una etiqueta (548, 1., (A.16), [3], «Fig. 44», «Tableau 3»): hasta 12 caracteres, al menos un dígito, a lo sumo 8 letras y un espacio (igual que hibrido.etiqueta).
   function etiqueta(t) {
     const cs = Array.from((t || '').trim());
-    if (cs.length < 1 || cs.length > 9) return false;
+    if (cs.length < 1 || cs.length > 12 || cs.filter((c) => c === ' ').length > 1) return false;
     let d = 0, l = 0;
-    for (const c of cs) { if (/\p{Nd}/u.test(c)) d++; else if (/\p{L}/u.test(c)) l++; else if (!'.-()[]:'.includes(c)) return false; }
-    return d >= 1 && l <= 2;
+    for (const c of cs) { if (/\p{Nd}/u.test(c)) d++; else if (/\p{L}/u.test(c)) l++; else if (!'.-()[]: '.includes(c)) return false; }
+    return d >= 1 && l <= 8;
+  }
+  // Etiquetas que forman una columna: otras dos o más etiquetas (de `ids`) se solapan con ella en horizontal (números de página a la derecha de un índice).
+  function etiquetasEnColumna(cajas, textos, ids) {
+    const es = ids.filter((i) => etiqueta(textos[i])), sale = new Set();
+    for (const i of es) {
+      let n = 0;
+      for (const j of es) {
+        if (j === i) continue;
+        const ov = Math.min(cajas[i][2], cajas[j][2]) - Math.max(cajas[i][0], cajas[j][0]);
+        if (ov >= 0.5 * Math.min(cajas[i][2] - cajas[i][0], cajas[j][2] - cajas[j][0])) n++;
+      }
+      if (n >= 2) sale.add(i);
+    }
+    return sale;
   }
   // La línea vecina de la misma fila a la que se pega la etiqueta `i` (la más cercana, hasta 14 alturas), o null (igual que hibrido.socio_de_etiqueta).
-  function socioDeEtiqueta(cajas, textos, i, candidatos) {
+  function socioDeEtiqueta(cajas, textos, i, candidatos, tope) {
     const A = cajas[i], ha = A[3] - A[1];
     let mejor = null;
     for (const j of candidatos) {
@@ -89,7 +103,7 @@
       const B = cajas[j], hb = B[3] - B[1];
       if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.6 * Math.min(ha, hb)) continue;
       const g = B[0] >= A[2] ? B[0] - A[2] : A[0] - B[2];
-      if (g < -0.3 * ha || g >= 14.0 * Math.max(ha, hb)) continue;
+      if (g < -0.3 * ha || g >= (tope || 14.0) * Math.max(ha, hb)) continue;
       if (mejor === null || g < mejor[0]) mejor = [g, j];
     }
     return mejor === null ? null : mejor[1];
@@ -138,6 +152,9 @@
     // de texto: se junta con el trozo vecino de su fila (igual que hibrido.fundir).
     const etq = new Set();
     if (textos) {
+      const textoDe = {}; for (const [i, ms] of miembros) textoDe[i] = ms.length === 1 ? textos[ms[0]] : null;
+      const cajasF = {}; for (const [i, c] of cajas) cajasF[i] = c;
+      const enCol = etiquetasEnColumna(cajasF, textoDe, Array.from(cajas.keys()));
       for (const i of Array.from(cajas.keys())) {
         if (!cajas.has(i) || miembros.get(i).length !== 1 || !etiqueta(textos[miembros.get(i)[0]])) continue;
         const A = cajas.get(i), ha = A[3] - A[1];
@@ -147,7 +164,7 @@
           const B = cajas.get(j), hb = B[3] - B[1];
           if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.6 * Math.min(ha, hb)) continue;
           const g = B[0] >= A[2] ? B[0] - A[2] : A[0] - B[2];
-          if (g < -0.3 * ha || g >= 14.0 * Math.max(ha, hb)) continue;
+          if (g < -0.3 * ha || g >= (enCol.has(i) ? 80.0 : 14.0) * Math.max(ha, hb)) continue;
           if (miembros.get(j).length === 1 && etiqueta(textos[miembros.get(j)[0]])) continue;
           if (mejor === null || g < mejor[0]) mejor = [g, j];
         }
@@ -330,9 +347,10 @@
     });
     // una etiqueta (número, «[27]», «(A.16)») que el modelo de zonas dejó en otra zona que su texto va con su texto: así `fundir` las junta
     const textosL = lineas.map((l) => l.texto || ''), claseDe = (k) => (k >= 0 ? cuerpo[k].clase : 'parrafo'), sinFigura = (k) => claseDe(k) !== 'imagen' && claseDe(k) !== 'tabla';
+    const enCol = etiquetasEnColumna(cajas, textosL, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))));
     for (const i of Array.from(asig.keys())) {
       if (!etiqueta(textosL[i]) || !sinFigura(asig.get(i))) continue;
-      const j = socioDeEtiqueta(cajas, textosL, i, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))));
+      const j = socioDeEtiqueta(cajas, textosL, i, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))), enCol.has(i) ? 80.0 : 14.0);
       if (j !== null) asig.set(i, asig.get(j));
     }
     for (const [i, k] of asig) { if (!porZona.has(k)) porZona.set(k, []); porZona.get(k).push(i); }
@@ -519,5 +537,5 @@
     return { hijos: hijos.length ? hijos : [{ tipo: 'parrafo', hijos: [{ texto: '' }] }] };
   }
 
-  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
+  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
 })(typeof window !== 'undefined' ? window : globalThis);
