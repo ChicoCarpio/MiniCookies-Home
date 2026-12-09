@@ -88,6 +88,30 @@
         }
       }
     }
+    // Texto justificado con huecos grandes entre palabras: Versus lo parte en trozos que no se juntan por la distancia. Un hueco entre trozos de una fila que NO se
+    // repite alineado en otras filas es un espacio entre palabras, no el canal entre dos columnas: se juntan (igual que hibrido.fundir del entrenamiento).
+    const pares = [], claves = Array.from(cajas.keys());
+    for (const i of claves) for (const j of claves) {
+      if (i === j) continue;
+      const A = cajas.get(i), B = cajas.get(j), ha = A[3] - A[1], hb = B[3] - B[1];
+      const yo = Math.min(A[3], B[3]) - Math.max(A[1], B[1]), dx = B[0] - A[2], hh = Math.max(ha, hb);
+      if (yo >= 0.6 * Math.min(ha, hb) && dx >= 2.0 * hh && dx < 8.0 * hh) {
+        const entre = claves.some((k) => { if (k === i || k === j) return false; const C = cajas.get(k); return C[0] >= A[2] - 1e-6 && C[2] <= B[0] + 1e-6 && Math.min(A[3], B[3], C[3]) - Math.max(A[1], B[1], C[1]) > 0; });
+        if (!entre) pares.push([i, j, A[2], B[0]]);
+      }
+    }
+    const rep = new Map(claves.map((k) => [k, k]));
+    const raiz = (i) => { while (rep.get(i) !== i) i = rep.get(i); return i; };
+    for (const [i, j, a2, b0] of pares) {
+      let alineados = 0;
+      for (const [, , x2, y0] of pares) if ((x2 !== a2 || y0 !== b0) && Math.min(b0, y0) - Math.max(a2, x2) >= 0.5 * Math.min(b0 - a2, y0 - x2)) alineados++;
+      if (alineados < 2) {
+        const ri = raiz(i), rj = raiz(j);
+        if (ri === rj) continue;
+        const A = cajas.get(ri), B = cajas.get(rj);
+        cajas.set(ri, union(A, B)); miembros.get(ri).push(...miembros.get(rj)); miembros.delete(rj); cajas.delete(rj); rep.set(rj, ri);
+      }
+    }
     const mapa = new Map();
     for (const [i, ms] of miembros) for (const o of ms) mapa.set(o, i);
     return { cajas, mapa };

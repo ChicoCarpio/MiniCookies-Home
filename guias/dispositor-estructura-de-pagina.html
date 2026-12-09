@@ -41,24 +41,23 @@ window.i18nPagina = {
     'b13': 'Usá «Alto» si vas a editar el texto: un contrato que hay que llevar a Word, apuntes que querés pasar a Markdown o un informe del que vas a copiar párrafos. Con los párrafos ya separados queda menos por arreglar a mano.',
     'b14': 'Si solo buscás una palabra o copiás una frase, «Normal» alcanza y tarda menos. Con «Alto», cada página tarda un poco más, y la primera vez el navegador descarga los tres modelos, unos 5 MB en total. En <a href="../herramientas/flujos.html">Flujos: encadená herramientas</a> los pasos de OCR tienen el mismo selector «Esfuerzo», pero solo entregan el PDF o el .txt: no hay .md ni .docx.',
     'b15': 'Qué medimos',
-    'b16': 'Los dos modelos chicos aprendieron de 130 páginas reales de libros y tesis de dominio público o con licencia abierta, anotadas a mano. Lo que guardan son números sobre la forma de las líneas y algunas pistas del texto, no el texto de esas páginas.',
-    'b17': 'Medimos con validación cruzada por página: cada página se predice con modelos que no la vieron. No hay un conjunto de prueba aparte, así que estas son cifras de validación, no de una prueba independiente.',
-    'b18': 'Para agrupar las líneas en párrafos, el F1 sale en 0,87 (entre 0,83 y 0,89 según la corrida). F1 es una medida de 0 a 1 que mira a la vez si las líneas que van juntas quedan juntas y si las que no van juntas quedan separadas. Con el modelo de zonas solo, da 0,69.',
-    'b19': 'Para clasificar cada bloque, acierta en el 78 % de los casos, frente al 53 % que da la clase de la zona. Las listas reales se reconocen en el 77 %, antes el 23 %, y los pies de foto en el 47 %, antes el 20 %. Los párrafos bajan de 92 % a 87 % y los títulos de 76 % a 72 %.',
-    'b20': 'Límites',
-    'b21': 'Estos son los fallos que más vas a notar:',
-    'b22-1': 'Las listas y los pies de foto siguen siendo lo que peor reconoce. Más de la mitad de los pies de foto no se marca como tal, y los elementos de una lista pueden quedar juntos en un solo párrafo.',
-    'b22-2': 'Las tablas no se arman como celdas: cada renglón queda como una línea de texto.',
-    'b22-3': 'Funciona mejor con páginas impresas. Un diseño muy irregular, como texto en cajas sueltas o columnas que cambian a mitad de página, puede juntar dos párrafos o partir uno.',
-    'b22-4': 'Dispositor solo ordena lo que Versus encontró y Librarius leyó. Si falta una línea en «Normal», también falta en «Alto».',
-    'b23': 'Si alguno de los tres modelos no carga, el OCR sigue como con «Normal» y no aparecen el .md ni el .docx. La herramienta no avisa del motivo: esa ausencia es la única señal.',
-    'b24': 'Con «Alto», una palabra partida con guion se une cuando la línea siguiente empieza en minúscula, y el guion se quita aunque fuera parte de la palabra: «teórico-práctico» puede salir como «teóricopráctico».',
-    'b25': 'Preguntas frecuentes',
-    'b26': '<strong>¿Tengo que elegir «Alto» para que el PDF tenga texto buscable?</strong> No. El PDF es igual con los dos esfuerzos.',
-    'b27': '<strong>¿Sirve «Alto» con fotos sueltas?</strong> Sí. Cada página, venga de un PDF o de una foto, pasa por el mismo análisis.',
-    'b28': '<strong>¿Los documentos salen de la computadora?</strong> No. Los tres modelos corren en tu navegador, como el resto del OCR.',
-    'b29': 'Resumen',
-    'b30': 'Con «Alto», Dispositor agrupa las líneas en párrafos y marca títulos, listas, tablas y pies de foto. Cambian el .txt, el .md y el .docx; el PDF no. Revisá los párrafos que se juntaron o se partieron, las listas y las tablas. Y recordá que una línea que el OCR no leyó tampoco aparece con «Alto».',
+    'b16': 'Los dos modelos chicos (el que separa párrafos y el que clasifica bloques) aprendieron de 163 páginas reales de libros y tesis de dominio público o con licencia abierta, anotadas a mano. Lo que guardan son números sobre la forma de las líneas y algunas pistas del texto, no el texto de esas páginas.',
+    'b17': 'Antes del último entrenamiento hicimos una prueba aparte, con 35 páginas de documentos que ningún modelo había visto (28 PDF digitales y 7 escaneos) y con las líneas que de verdad entregan Versus y Librarius. Con modelos entrenados con las otras 130 páginas, el F1 para agrupar líneas en bloques fue de 0,94. F1 es una medida de 0 a 1 que mira a la vez si las líneas que van juntas quedan juntas y si las que no van juntas quedan separadas. La clase del bloque acertó en el 87 % de las líneas: 90 % en párrafos, 82 % en listas, 58 % en títulos (19 líneas) y 54 % en pies de foto (28 líneas); estas dos últimas cifras son poco firmes por lo pocas que son. El orden de lectura coincidió en el 99,8 % de los pares de líneas, contra 99,9 % del orden de «Normal»: en páginas de una columna «Alto» no mejora el orden, que ya era bueno.',
+    'b18': 'Esa prueba mostró un fallo real. En texto justificado, con espacios grandes entre palabras, Versus entregaba cada línea partida en trozos y el orden salía mal: el F1 era 0,87 y el orden 99,2 %. Lo arreglamos, pero después de ver esas páginas, así que la prueba ya no es del todo ciega. Además, esas páginas se sumaron después al entrenamiento de los modelos finales, y por eso hoy no queda una prueba independiente para ellos. Las cifras de los modelos finales son de validación cruzada por página (cada página se predice con modelos que no la vieron): la clase del bloque acierta en el 80 % de los casos, frente al 52 % que da la clase de la zona. Las listas pasan de 19 % a 76 % y los pies de foto de 24 % a 53 %; los párrafos bajan de 93 % a 87 % y los títulos de 76 % a 68 %.',
+    'b19': 'Límites',
+    'b20': 'Estos son los fallos que más vas a notar:',
+    'b21-1': 'Las listas y los pies de foto siguen siendo lo que peor reconoce. Más de la mitad de los pies de foto no se marca como tal, y los elementos de una lista pueden quedar juntos en un solo párrafo.',
+    'b21-2': 'Las tablas no se arman como celdas: cada renglón queda como una línea de texto.',
+    'b21-3': 'Funciona mejor con páginas impresas. Un diseño muy irregular, como texto en cajas sueltas o columnas que cambian a mitad de página, puede juntar dos párrafos o partir uno.',
+    'b21-4': 'Dispositor solo ordena lo que Versus encontró y Librarius leyó. Si falta una línea en «Normal», también falta en «Alto».',
+    'b22': 'Si alguno de los tres modelos no carga, el OCR sigue como con «Normal» y no aparecen el .md ni el .docx. La herramienta no avisa del motivo: esa ausencia es la única señal.',
+    'b23': 'Con «Alto», una palabra partida con guion se une cuando la línea siguiente empieza en minúscula, y el guion se quita aunque fuera parte de la palabra: «teórico-práctico» puede salir como «teóricopráctico».',
+    'b24': 'Preguntas frecuentes',
+    'b25': '<strong>¿Tengo que elegir «Alto» para que el PDF tenga texto buscable?</strong> No. El PDF es igual con los dos esfuerzos.',
+    'b26': '<strong>¿Sirve «Alto» con fotos sueltas?</strong> Sí. Cada página, venga de un PDF o de una foto, pasa por el mismo análisis.',
+    'b27': '<strong>¿Los documentos salen de la computadora?</strong> No. Los tres modelos corren en tu navegador, como el resto del OCR.',
+    'b28': 'Resumen',
+    'b29': 'Con «Alto», Dispositor agrupa las líneas en párrafos y marca títulos, listas, tablas y pies de foto. Cambian el .txt, el .md y el .docx; el PDF no. Revisá los párrafos que se juntaron o se partieron, las listas y las tablas. Y recordá que una línea que el OCR no leyó tampoco aparece con «Alto».',
     'rel1': 'OCR de PDF e imágenes escaneadas',
     'rel2': 'Markdown ↔ Word',
     'rel3': 'Flujos: encadená herramientas'
@@ -93,24 +92,23 @@ window.i18nPagina = {
     'b13': 'Use “High” if you are going to edit the text: a contract you need in Word, notes you want in Markdown, or a report you will copy paragraphs from. With the paragraphs already separated, there is less to fix by hand.',
     'b14': 'If you only need to find a word or copy a sentence, “Normal” is enough and faster. With “High”, each page takes a little longer, and the first time the browser downloads the three models, about 5 MB in total. In <a href="../herramientas/flujos.html">Flows: chain tools together</a> the OCR steps have the same “Effort” select, but they only deliver the PDF or the .txt: there is no .md or .docx.',
     'b15': 'What we measured',
-    'b16': 'The two small models learned from 130 real pages of books and theses in the public domain or under open licences, annotated by hand. What they keep is numbers about the shape of the lines and a few cues from the text, not the text of those pages.',
-    'b17': 'We measured with cross-validation by page: each page is predicted by models that never saw it. There is no separate test set, so these are validation figures, not an independent test.',
-    'b18': 'For grouping lines into paragraphs, the F1 is 0.87 (between 0.83 and 0.89 depending on the run). F1 is a measure from 0 to 1 that checks at once whether lines that belong together stay together and whether lines that don\'t belong together stay apart. With the zone model alone, it is 0.69.',
-    'b19': 'For classifying each block, it is right in 78 % of cases, against 53 % for the label the zone gives. Real lists are recognized 77 % of the time, up from 23 %, and captions 47 %, up from 20 %. Paragraphs drop from 92 % to 87 % and titles from 76 % to 72 %.',
-    'b20': 'Limits',
-    'b21': 'These are the failures you are most likely to notice:',
-    'b22-1': 'Lists and captions are still the zones it recognizes worst. More than half of the captions are not marked as such, and the items of a list can end up together in one paragraph.',
-    'b22-2': 'Tables are not rebuilt as cells: each row stays as a line of text.',
-    'b22-3': 'It works best on printed pages. A very irregular layout, such as text in loose boxes or columns that change halfway down the page, can join two paragraphs or split one.',
-    'b22-4': 'Dispositor only orders what Versus found and Librarius read. If a line is missing with “Normal”, it is also missing with “High”.',
-    'b23': 'If any of the three models can\'t be loaded, the OCR works as with “Normal”, and the .md and .docx don\'t appear. The tool doesn\'t say why: that missing file is the only sign.',
-    'b24': 'With “High”, a word split by a hyphen at the end of a line is joined when the next line starts in lowercase, and the hyphen goes away even when it was part of the word: “well-known” can come out as “wellknown”.',
-    'b25': 'Frequently asked questions',
-    'b26': '<strong>Do I have to pick “High” to get searchable text in the PDF?</strong> No. The PDF is the same with both efforts.',
-    'b27': '<strong>Does “High” work with loose photos?</strong> Yes. Each page, whether it comes from a PDF or a photo, goes through the same analysis.',
-    'b28': '<strong>Do my documents leave the computer?</strong> No. The three models run in your browser, as the rest of the OCR does.',
-    'b29': 'Summary',
-    'b30': 'With “High”, Dispositor groups lines into paragraphs and marks titles, lists, tables and captions. The .txt, the .md and the .docx change; the PDF does not. Check the paragraphs that were joined or split, the lists and the tables, and remember that a line the OCR didn\'t read doesn\'t appear with “High” either.',
+    'b16': 'The two small models (the one that separates paragraphs and the one that classifies blocks) learned from 163 real pages of books and theses in the public domain or under open licences, annotated by hand. What they keep is numbers about the shape of the lines and a few cues from the text, not the text of those pages.',
+    'b17': 'Before the last training run we did a separate test, with 35 pages from documents that no model had seen (28 digital PDFs and 7 scans) and with the lines that Versus and Librarius really deliver. With models trained on the other 130 pages, the F1 for grouping lines into blocks was 0.94. F1 is a measure from 0 to 1 that checks at once whether lines that belong together stay together and whether lines that don\'t belong together stay apart. The block class was right for 87 % of the lines: 90 % for paragraphs, 82 % for lists, 58 % for titles (19 lines) and 54 % for captions (28 lines); those last two figures are not firm because there are so few of them. Reading order agreed on 99.8 % of line pairs, against 99.9 % for the “Normal” order: on one-column pages “High” does not improve the order, which was already good.',
+    'b18': 'That test showed a real failure. In justified text, with wide spaces between words, Versus delivered each line broken into pieces and the order came out wrong: the F1 was 0.87 and the order 99.2 %. We fixed it, but after looking at those pages, so the test is no longer fully blind. Those pages were also added afterwards to the training of the final models, which is why there is no independent test left for them today. The figures for the final models come from cross-validation by page (each page is predicted by models that never saw it): the block class is right in 80 % of cases, against 52 % for the label the zone gives. Lists go from 19 % to 76 % and captions from 24 % to 53 %; paragraphs drop from 93 % to 87 % and titles from 76 % to 68 %.',
+    'b19': 'Limits',
+    'b20': 'These are the failures you are most likely to notice:',
+    'b21-1': 'Lists and captions are still the zones it recognizes worst. More than half of the captions are not marked as such, and the items of a list can end up together in one paragraph.',
+    'b21-2': 'Tables are not rebuilt as cells: each row stays as a line of text.',
+    'b21-3': 'It works best on printed pages. A very irregular layout, such as text in loose boxes or columns that change halfway down the page, can join two paragraphs or split one.',
+    'b21-4': 'Dispositor only orders what Versus found and Librarius read. If a line is missing with “Normal”, it is also missing with “High”.',
+    'b22': 'If any of the three models can\'t be loaded, the OCR works as with “Normal”, and the .md and .docx don\'t appear. The tool doesn\'t say why: that missing file is the only sign.',
+    'b23': 'With “High”, a word split by a hyphen at the end of a line is joined when the next line starts in lowercase, and the hyphen goes away even when it was part of the word: “well-known” can come out as “wellknown”.',
+    'b24': 'Frequently asked questions',
+    'b25': '<strong>Do I have to pick “High” to get searchable text in the PDF?</strong> No. The PDF is the same with both efforts.',
+    'b26': '<strong>Does “High” work with loose photos?</strong> Yes. Each page, whether it comes from a PDF or a photo, goes through the same analysis.',
+    'b27': '<strong>Do my documents leave the computer?</strong> No. The three models run in your browser, as the rest of the OCR does.',
+    'b28': 'Summary',
+    'b29': 'With “High”, Dispositor groups lines into paragraphs and marks titles, lists, tables and captions. The .txt, the .md and the .docx change; the PDF does not. Check the paragraphs that were joined or split, the lists and the tables, and remember that a line the OCR didn\'t read doesn\'t appear with “High” either.',
     'rel1': 'OCR for scanned PDFs and images',
     'rel2': 'Markdown ↔ Word',
     'rel3': 'Flows: chain tools together'
@@ -159,26 +157,25 @@ window.i18nPagina = {
     <p data-i18n-html="b13">Usá «Alto» si vas a editar el texto: un contrato que hay que llevar a Word, apuntes que querés pasar a Markdown o un informe del que vas a copiar párrafos. Con los párrafos ya separados queda menos por arreglar a mano.</p>
     <p data-i18n-html="b14">Si solo buscás una palabra o copiás una frase, «Normal» alcanza y tarda menos. Con «Alto», cada página tarda un poco más, y la primera vez el navegador descarga los tres modelos, unos 5 MB en total. En <a href="../herramientas/flujos.html">Flujos: encadená herramientas</a> los pasos de OCR tienen el mismo selector «Esfuerzo», pero solo entregan el PDF o el .txt: no hay .md ni .docx.</p>
     <h2 data-i18n="b15">Qué medimos</h2>
-    <p data-i18n-html="b16">Los dos modelos chicos aprendieron de 130 páginas reales de libros y tesis de dominio público o con licencia abierta, anotadas a mano. Lo que guardan son números sobre la forma de las líneas y algunas pistas del texto, no el texto de esas páginas.</p>
-    <p data-i18n-html="b17">Medimos con validación cruzada por página: cada página se predice con modelos que no la vieron. No hay un conjunto de prueba aparte, así que estas son cifras de validación, no de una prueba independiente.</p>
-    <p data-i18n-html="b18">Para agrupar las líneas en párrafos, el F1 sale en 0,87 (entre 0,83 y 0,89 según la corrida). F1 es una medida de 0 a 1 que mira a la vez si las líneas que van juntas quedan juntas y si las que no van juntas quedan separadas. Con el modelo de zonas solo, da 0,69.</p>
-    <p data-i18n-html="b19">Para clasificar cada bloque, acierta en el 78 % de los casos, frente al 53 % que da la clase de la zona. Las listas reales se reconocen en el 77 %, antes el 23 %, y los pies de foto en el 47 %, antes el 20 %. Los párrafos bajan de 92 % a 87 % y los títulos de 76 % a 72 %.</p>
-    <h2 data-i18n="b20">Límites</h2>
-    <p data-i18n-html="b21">Estos son los fallos que más vas a notar:</p>
+    <p data-i18n-html="b16">Los dos modelos chicos (el que separa párrafos y el que clasifica bloques) aprendieron de 163 páginas reales de libros y tesis de dominio público o con licencia abierta, anotadas a mano. Lo que guardan son números sobre la forma de las líneas y algunas pistas del texto, no el texto de esas páginas.</p>
+    <p data-i18n-html="b17">Antes del último entrenamiento hicimos una prueba aparte, con 35 páginas de documentos que ningún modelo había visto (28 PDF digitales y 7 escaneos) y con las líneas que de verdad entregan Versus y Librarius. Con modelos entrenados con las otras 130 páginas, el F1 para agrupar líneas en bloques fue de 0,94. F1 es una medida de 0 a 1 que mira a la vez si las líneas que van juntas quedan juntas y si las que no van juntas quedan separadas. La clase del bloque acertó en el 87 % de las líneas: 90 % en párrafos, 82 % en listas, 58 % en títulos (19 líneas) y 54 % en pies de foto (28 líneas); estas dos últimas cifras son poco firmes por lo pocas que son. El orden de lectura coincidió en el 99,8 % de los pares de líneas, contra 99,9 % del orden de «Normal»: en páginas de una columna «Alto» no mejora el orden, que ya era bueno.</p>
+    <p data-i18n-html="b18">Esa prueba mostró un fallo real. En texto justificado, con espacios grandes entre palabras, Versus entregaba cada línea partida en trozos y el orden salía mal: el F1 era 0,87 y el orden 99,2 %. Lo arreglamos, pero después de ver esas páginas, así que la prueba ya no es del todo ciega. Además, esas páginas se sumaron después al entrenamiento de los modelos finales, y por eso hoy no queda una prueba independiente para ellos. Las cifras de los modelos finales son de validación cruzada por página (cada página se predice con modelos que no la vieron): la clase del bloque acierta en el 80 % de los casos, frente al 52 % que da la clase de la zona. Las listas pasan de 19 % a 76 % y los pies de foto de 24 % a 53 %; los párrafos bajan de 93 % a 87 % y los títulos de 76 % a 68 %.</p>
+    <h2 data-i18n="b19">Límites</h2>
+    <p data-i18n-html="b20">Estos son los fallos que más vas a notar:</p>
     <ul>
-      <li data-i18n-html="b22-1">Las listas y los pies de foto siguen siendo lo que peor reconoce. Más de la mitad de los pies de foto no se marca como tal, y los elementos de una lista pueden quedar juntos en un solo párrafo.</li>
-      <li data-i18n-html="b22-2">Las tablas no se arman como celdas: cada renglón queda como una línea de texto.</li>
-      <li data-i18n-html="b22-3">Funciona mejor con páginas impresas. Un diseño muy irregular, como texto en cajas sueltas o columnas que cambian a mitad de página, puede juntar dos párrafos o partir uno.</li>
-      <li data-i18n-html="b22-4">Dispositor solo ordena lo que Versus encontró y Librarius leyó. Si falta una línea en «Normal», también falta en «Alto».</li>
+      <li data-i18n-html="b21-1">Las listas y los pies de foto siguen siendo lo que peor reconoce. Más de la mitad de los pies de foto no se marca como tal, y los elementos de una lista pueden quedar juntos en un solo párrafo.</li>
+      <li data-i18n-html="b21-2">Las tablas no se arman como celdas: cada renglón queda como una línea de texto.</li>
+      <li data-i18n-html="b21-3">Funciona mejor con páginas impresas. Un diseño muy irregular, como texto en cajas sueltas o columnas que cambian a mitad de página, puede juntar dos párrafos o partir uno.</li>
+      <li data-i18n-html="b21-4">Dispositor solo ordena lo que Versus encontró y Librarius leyó. Si falta una línea en «Normal», también falta en «Alto».</li>
     </ul>
-    <p data-i18n-html="b23">Si alguno de los tres modelos no carga, el OCR sigue como con «Normal» y no aparecen el .md ni el .docx. La herramienta no avisa del motivo: esa ausencia es la única señal.</p>
-    <p data-i18n-html="b24">Con «Alto», una palabra partida con guion se une cuando la línea siguiente empieza en minúscula, y el guion se quita aunque fuera parte de la palabra: «teórico-práctico» puede salir como «teóricopráctico».</p>
-    <h2 data-i18n="b25">Preguntas frecuentes</h2>
-    <p data-i18n-html="b26"><strong>¿Tengo que elegir «Alto» para que el PDF tenga texto buscable?</strong> No. El PDF es igual con los dos esfuerzos.</p>
-    <p data-i18n-html="b27"><strong>¿Sirve «Alto» con fotos sueltas?</strong> Sí. Cada página, venga de un PDF o de una foto, pasa por el mismo análisis.</p>
-    <p data-i18n-html="b28"><strong>¿Los documentos salen de la computadora?</strong> No. Los tres modelos corren en tu navegador, como el resto del OCR.</p>
-    <h2 data-i18n="b29">Resumen</h2>
-    <p data-i18n-html="b30">Con «Alto», Dispositor agrupa las líneas en párrafos y marca títulos, listas, tablas y pies de foto. Cambian el .txt, el .md y el .docx; el PDF no. Revisá los párrafos que se juntaron o se partieron, las listas y las tablas. Y recordá que una línea que el OCR no leyó tampoco aparece con «Alto».</p>
+    <p data-i18n-html="b22">Si alguno de los tres modelos no carga, el OCR sigue como con «Normal» y no aparecen el .md ni el .docx. La herramienta no avisa del motivo: esa ausencia es la única señal.</p>
+    <p data-i18n-html="b23">Con «Alto», una palabra partida con guion se une cuando la línea siguiente empieza en minúscula, y el guion se quita aunque fuera parte de la palabra: «teórico-práctico» puede salir como «teóricopráctico».</p>
+    <h2 data-i18n="b24">Preguntas frecuentes</h2>
+    <p data-i18n-html="b25"><strong>¿Tengo que elegir «Alto» para que el PDF tenga texto buscable?</strong> No. El PDF es igual con los dos esfuerzos.</p>
+    <p data-i18n-html="b26"><strong>¿Sirve «Alto» con fotos sueltas?</strong> Sí. Cada página, venga de un PDF o de una foto, pasa por el mismo análisis.</p>
+    <p data-i18n-html="b27"><strong>¿Los documentos salen de la computadora?</strong> No. Los tres modelos corren en tu navegador, como el resto del OCR.</p>
+    <h2 data-i18n="b28">Resumen</h2>
+    <p data-i18n-html="b29">Con «Alto», Dispositor agrupa las líneas en párrafos y marca títulos, listas, tablas y pies de foto. Cambian el .txt, el .md y el .docx; el PDF no. Revisá los párrafos que se juntaron o se partieron, las listas y las tablas. Y recordá que una línea que el OCR no leyó tampoco aparece con «Alto».</p>
   </article>
 
   <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
