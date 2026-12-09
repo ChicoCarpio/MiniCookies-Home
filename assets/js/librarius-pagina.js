@@ -409,6 +409,7 @@
       det: { ort: o.ort, versus: o.versus, ladoDet: o.ladoDet, umbralLogit: Math.log(o.umbral / (1 - o.umbral)), unir: o.unir },
       rec: { alto: o.alto, alturaRel: o.alturaRel, rellenoRel: o.rellenoRel },
       lec: { ort: o.ort, librarius: o.librarius, alfabeto: o.alfabeto, alto: o.alto },
+      dis: o.dispositor ? { ort: o.ort, sesion: o.dispositor, separador: o.separador, clases: o.clases } : null,          // Dispositor (opcional): la estructura de la página
       kOrientacion: o.kOrientacion,
       escalas: o.escalas || [],
     };
@@ -480,8 +481,16 @@
       const t0 = performance.now();
       const orden = ordenarLineas(lineas, giro);
       marca(tiempos, 'orden', t0);
-      const ordenadas = orden.map((i) => lineas[i]);
-      return { texto: ordenadas.map((l) => l.texto).filter((t) => t.trim()).join('\n'), lineas: ordenadas, giro: giro * 180 / Math.PI, invertida: invertir };
+      let ordenadas = orden.map((i) => lineas[i]);
+      let texto = ordenadas.map((l) => l.texto).filter((t) => t.trim()).join('\n'), bloques = null;
+      if (ctx.dis && global.Dispositor) {                                        // zonas de la página -> párrafos y orden por bloques; si falla, queda el orden de siempre
+        try {
+          const D = global.Dispositor, zonas = await D.zonasDePagina(ctx.dis.ort, ctx.dis.sesion, redimensionar, gris, w, h);
+          const o = await D.organizar(zonas, ordenadas, D.modelosDeSesiones(ctx.dis.ort, ctx.dis.separador, ctx.dis.clases, w, h));
+          if (o.lineas.length) { ordenadas = o.lineas; texto = o.texto; bloques = o.bloques; }
+        } catch (e) { tiempos.estructuraError = String(e && e.message || e); }
+      }
+      return { texto, lineas: ordenadas, bloques, giro: giro * 180 / Math.PI, invertida: invertir };
     }
 
     async function leer(gris, w, h, o) {
