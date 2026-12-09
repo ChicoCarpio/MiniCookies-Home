@@ -72,7 +72,29 @@
 
   // ------------------------------------------------------------------ reglas de párrafo (solo geometría)
   // Trozos de una misma fila (fórmulas, exponentes, huecos chicos) se funden en una línea. Devuelve { cajas: Map(id -> caja), mapa: Map(índice original -> id) }.
-  function fundir(cajasLineas, ids) {
+  // Texto corto que es un número o una etiqueta (548, 1., (A.16), [3]): hasta 9 caracteres, con al menos un dígito y a lo sumo 2 letras (igual que hibrido.etiqueta).
+  function etiqueta(t) {
+    const cs = Array.from((t || '').trim());
+    if (cs.length < 1 || cs.length > 9) return false;
+    let d = 0, l = 0;
+    for (const c of cs) { if (/\p{Nd}/u.test(c)) d++; else if (/\p{L}/u.test(c)) l++; else if (!'.-()[]:'.includes(c)) return false; }
+    return d >= 1 && l <= 2;
+  }
+  // La línea vecina de la misma fila a la que se pega la etiqueta `i` (la más cercana, hasta 14 alturas), o null (igual que hibrido.socio_de_etiqueta).
+  function socioDeEtiqueta(cajas, textos, i, candidatos) {
+    const A = cajas[i], ha = A[3] - A[1];
+    let mejor = null;
+    for (const j of candidatos) {
+      if (j === i || etiqueta(textos[j])) continue;
+      const B = cajas[j], hb = B[3] - B[1];
+      if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.6 * Math.min(ha, hb)) continue;
+      const g = B[0] >= A[2] ? B[0] - A[2] : A[0] - B[2];
+      if (g < -0.3 * ha || g >= 14.0 * Math.max(ha, hb)) continue;
+      if (mejor === null || g < mejor[0]) mejor = [g, j];
+    }
+    return mejor === null ? null : mejor[1];
+  }
+  function fundir(cajasLineas, ids, textos) {
     const cajas = new Map(ids.map((i) => [i, cajasLineas[i].slice()])), miembros = new Map(ids.map((i) => [i, [i]]));
     let cambio = true;
     while (cambio) {
@@ -112,9 +134,32 @@
         cajas.set(ri, union(A, B)); miembros.get(ri).push(...miembros.get(rj)); miembros.delete(rj); cajas.delete(rj); rep.set(rj, ri);
       }
     }
+    // Una columna de números o etiquetas pegada a un texto en la misma fila (índices con el número a la izquierda, ecuaciones con su «(A.16)» a la derecha) no es otra columna
+    // de texto: se junta con el trozo vecino de su fila (igual que hibrido.fundir).
+    const etq = new Set();
+    if (textos) {
+      for (const i of Array.from(cajas.keys())) {
+        if (!cajas.has(i) || miembros.get(i).length !== 1 || !etiqueta(textos[miembros.get(i)[0]])) continue;
+        const A = cajas.get(i), ha = A[3] - A[1];
+        let mejor = null;
+        for (const j of cajas.keys()) {
+          if (j === i) continue;
+          const B = cajas.get(j), hb = B[3] - B[1];
+          if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.6 * Math.min(ha, hb)) continue;
+          const g = B[0] >= A[2] ? B[0] - A[2] : A[0] - B[2];
+          if (g < -0.3 * ha || g >= 14.0 * Math.max(ha, hb)) continue;
+          if (miembros.get(j).length === 1 && etiqueta(textos[miembros.get(j)[0]])) continue;
+          if (mejor === null || g < mejor[0]) mejor = [g, j];
+        }
+        if (mejor !== null) {
+          const j = mejor[1];
+          cajas.set(j, union(cajas.get(j), A)); miembros.get(j).push(...miembros.get(i)); miembros.delete(i); cajas.delete(i); etq.add(j);
+        }
+      }
+    }
     const mapa = new Map();
     for (const [i, ms] of miembros) for (const o of ms) mapa.set(o, i);
-    return { cajas, mapa };
+    return { cajas, mapa, etq };
   }
 
   // ------------------------------------------------------------------ separador de párrafos aprendido
@@ -131,7 +176,7 @@
   const DIGITO = /[\p{Nd}\u{B2}-\u{B3}\u{B9}\u{1369}-\u{1371}\u{19DA}\u{2070}\u{2074}-\u{2079}\u{2080}-\u{2089}\u{2460}-\u{2468}\u{2474}-\u{247C}\u{2488}-\u{2490}\u{24EA}\u{24F5}-\u{24FD}\u{24FF}\u{2776}-\u{277E}\u{2780}-\u{2788}\u{278A}-\u{2792}\u{10A40}-\u{10A43}\u{10E60}-\u{10E68}\u{11052}-\u{1105A}\u{1F100}-\u{1F10A}]/u;
   const MAYUSCULA = /^\p{Uppercase}$/u;
   const NUM_PAGINA = /^[\p{Nd}IVXLCivxlc.\-–—\s]{1,8}$/u;           // un número de página suelto (arábigo o romano)
-  const N_RASGOS = 28, ZONAS_SEPARADOR = ['titulo', 'parrafo', 'lista', 'tabla', 'imagen', 'pie_de_foto', 'sin'];
+  const N_RASGOS = 30, ZONAS_SEPARADOR = ['titulo', 'parrafo', 'lista', 'tabla', 'imagen', 'pie_de_foto', 'sin'];
   const largoTexto = (t) => Array.from(t).length;
 
   // Apila las líneas `ids` por columna: cada una se une con la de abajo más cercana (misma columna, altura parecida). Devuelve listas de índices, de arriba hacia abajo.
@@ -161,12 +206,13 @@
   }
 
   // Rasgos de los pares (ls[k-1], ls[k]) de una pila: una lista de N_RASGOS números por par.
-  function rasgosPila(cajas, textos, ls, claseZona, hm) {
+  function rasgosPila(cajas, textos, ls, claseZona, hm, etq) {
     const izq = Math.min(...ls.map((i) => cajas[i][0])), der = Math.max(...ls.map((i) => cajas[i][2])), ancho = Math.max(der - izq, 1.0);
     const just = ls.filter((i) => cajas[i][2] >= der - 1.2 * hm).length / ls.length;
     const huecos = []; for (let k = 0; k < ls.length - 1; k++) huecos.push(cajas[ls[k + 1]][1] - cajas[ls[k]][3]);
     const tip = huecos.length ? mediana(huecos) : 0;
     const zc = ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0));
+    const E = etq || new Set(), fracEtq = ls.filter((i) => E.has(i)).length / ls.length;
     const filas = [];
     for (let k = 1; k < ls.length; k++) {
       const p = cajas[ls[k - 1]], l = cajas[ls[k]], tp = (textos[ls[k - 1]] || '').trim(), tl = (textos[ls[k]] || '').trim();
@@ -175,7 +221,7 @@
         (l[0] - izq) / hm, (p[0] - izq) / hm, (der - p[2]) / hm, (der - l[2]) / hm,
         (l[1] - p[3]) / hl, ((l[1] - p[3]) - tip) / hl, hl / hp, just, (p[2] - p[0]) / ancho, (l[2] - l[0]) / ancho,
         FIN.test(tp) ? 1 : 0, tp.endsWith('-') ? 1 : 0, MAYUSCULA.test(primera) ? 1 : 0, primera && DIGITO.test(primera) ? 1 : 0, MARCA.test(tl) ? 1 : 0, PIE.test(tl) ? 1 : 0,
-        NUM_FIN.test(tp) ? 1 : 0, Math.min(largoTexto(tp), 120) / 120, Math.min(largoTexto(tl), 120) / 120, k / ls.length, ls.length / 40, ...zc]);
+        NUM_FIN.test(tp) ? 1 : 0, Math.min(largoTexto(tp), 120) / 120, Math.min(largoTexto(tl), 120) / 120, k / ls.length, ls.length / 40, ...zc, E.has(ls[k]) ? 1 : 0, fracEtq]);
     }
     return filas;
   }
@@ -275,19 +321,27 @@
     const hm = mediana(cajas.map((c) => c[3] - c[1]));
     const cuerpo = zonas.filter((z) => z.clase !== 'encabezado_pie'), encabezados = zonas.filter((z) => z.clase === 'encabezado_pie');
     const menor = (p, lista) => lista.map((z, k) => [z, k]).filter(([z]) => dentro(p, z.caja)).sort((a, b) => area(a[0].caja) - area(b[0].caja))[0];
-    const porZona = new Map(), fuera = [];
+    const porZona = new Map(), fuera = [], asig = new Map();
     lineas.forEach((l, i) => {
       const p = centro(cajas[i]), z = menor(p, cuerpo);
-      if (z) { if (!porZona.has(z[1])) porZona.set(z[1], []); porZona.get(z[1]).push(i); return; }
+      if (z) { asig.set(i, z[1]); return; }
       if (menor(p, encabezados)) { fuera.push(i); return; }
-      if (!porZona.has(-1)) porZona.set(-1, []); porZona.get(-1).push(i);          // sin zona: se tratan como un párrafo
+      asig.set(i, -1);                                                              // sin zona: se tratan como un párrafo
     });
+    // una etiqueta (número, «[27]», «(A.16)») que el modelo de zonas dejó en otra zona que su texto va con su texto: así `fundir` las junta
+    const textosL = lineas.map((l) => l.texto || ''), claseDe = (k) => (k >= 0 ? cuerpo[k].clase : 'parrafo'), sinFigura = (k) => claseDe(k) !== 'imagen' && claseDe(k) !== 'tabla';
+    for (const i of Array.from(asig.keys())) {
+      if (!etiqueta(textosL[i]) || !sinFigura(asig.get(i))) continue;
+      const j = socioDeEtiqueta(cajas, textosL, i, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))));
+      if (j !== null) asig.set(i, asig.get(j));
+    }
+    for (const [i, k] of asig) { if (!porZona.has(k)) porZona.set(k, []); porZona.get(k).push(i); }
     // pilas de cada zona (con los trozos de una fila fundidos) y rasgos de todos los pares de la página, para una sola llamada al clasificador
     const zonasArmadas = [], filas = [];
     for (const [k, ids] of porZona) {
       const clase = k < 0 ? 'parrafo' : cuerpo[k].clase;
       if (SIN_PARTIR.has(clase)) { zonasArmadas.push({ clase, pilas: [[ids]] }); continue; }
-      const { cajas: fund, mapa } = fundir(cajas, ids);
+      const { cajas: fund, mapa, etq } = fundir(cajas, ids, lineas.map((l) => l.texto || ''));
       const miem = new Map();
       for (const [o, f] of mapa) { if (!miem.has(f)) miem.set(f, []); miem.get(f).push(o); }
       const cf = {}, tf = {};
@@ -295,7 +349,7 @@
       const armadas = [];
       for (const pila of pilas(cf, Array.from(fund.keys()), hm)) {
         const grupos = pila.map((f) => miem.get(f));
-        if (pila.length > 1) for (const fila of rasgosPila(cf, tf, pila, clase, hm)) filas.push(fila);
+        if (pila.length > 1) for (const fila of rasgosPila(cf, tf, pila, clase, hm, etq)) filas.push(fila);
         armadas.push(grupos);
       }
       zonasArmadas.push({ clase, pilas: armadas });
