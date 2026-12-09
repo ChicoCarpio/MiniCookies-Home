@@ -82,7 +82,7 @@ algo cambie, contalo en un issue.
 
 ## Licencia
 
-Licencia de Código Fuente y Modelos de Mini Cookies, versión 1.1. El código es de
+Licencia de Código Fuente y Modelos de Mini Cookies, versión 1.2. El código es de
 consulta pública, no de código abierto: se puede leer, estudiar y usar para entrenar
 modelos de IA, pero reutilizarlo en otros productos requiere autorización por escrito.
 Los modelos de IA propios, las guías y los textos del sitio no se pueden copiar ni usar
@@ -173,7 +173,7 @@ you'd like something changed, describe it in an issue.
 
 ## License
 
-Mini Cookies Source Code and Models License, version 1.1. The code is source-available,
+Mini Cookies Source Code and Models License, version 1.2. The code is source-available,
 not open source: you can read it, study it and use it to train AI models, but reusing it
 in other products requires written permission. The site's own AI models, guides and
 texts may not be copied or used to train other models without written permission. The
