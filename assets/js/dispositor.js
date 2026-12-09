@@ -183,8 +183,23 @@
   // ------------------------------------------------------------------ clase de cada bloque aprendida
   // Un segundo clasificador chico (`dispositor-phone-v1-clases.onnx`) decide si un bloque es párrafo, título, elemento de lista o pie de foto a partir de su texto, su geometría y
   // la zona que marcó el modelo; solo cambia la clase de la zona con confianza (0,8; un título de la zona, 0,95). Mismos rasgos que clases_bloque.py del entrenamiento.
-  const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 30, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
-  function rasgosBloque(cajas, textos, ids, claseZona, hm, W, H) {
+  const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 33, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
+  // Un pie de foto va pegado a una figura o tabla: (debajo, encima, cercanía 0..1) respecto de las zonas de imagen o tabla que comparten columna con el bloque.
+  function vecindadFigura(x0, y0, x1, y1, figs, hm) {
+    let debajo = 0, encima = 0, cerca = 0;
+    for (const [fx0, fy0, fx1, fy1] of figs) {
+      if (Math.min(x1, fx1) - Math.max(x0, fx0) < 0.3 * Math.min(x1 - x0, fx1 - fx0)) continue;
+      for (const [d, abajo] of [[y0 - fy1, true], [fy0 - y1, false]]) {
+        if (d >= -0.5 * hm && d <= 4.0 * hm) {
+          const c = 1.0 - Math.max(d, 0) / (4.0 * hm);
+          if (c > cerca) cerca = c;
+          if (abajo) debajo = 1; else encima = 1;
+        }
+      }
+    }
+    return [debajo, encima, cerca];
+  }
+  function rasgosBloque(cajas, textos, ids, claseZona, hm, W, H, figs) {
     ids = ids.slice().sort((a, b) => cajas[a][1] - cajas[b][1] || cajas[a][0] - cajas[b][0]);
     const ts = ids.map((i) => (textos[i] || '').trim());
     const x0 = Math.min(...ids.map((i) => cajas[i][0])), y0 = Math.min(...ids.map((i) => cajas[i][1])), x1 = Math.max(...ids.map((i) => cajas[i][2])), y1 = Math.max(...ids.map((i) => cajas[i][3]));
@@ -198,7 +213,7 @@
       ts.filter((t) => NUM_FIN.test(t)).length / ts.length, letras.filter((c) => MAYUSCULA.test(c)).length / Math.max(letras.length, 1), cs.filter((c) => DIGITO.test(c)).length / Math.max(cs.length, 1),
       Math.abs((x0 + x1) / 2 - W / 2) < 0.04 * W ? 1 : 0, ids.length === 1 ? 1 : 0, Math.min(largoTexto(t0), 100) / 100, t0.endsWith(':') ? 1 : 0,
       ids.filter((i) => cajas[i][0] - x0 > 0.8 * hm).length / ids.length, ...ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0)),
-      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\s+\S/u.test(t0) ? 1 : 0];
+      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\s+\S/u.test(t0) ? 1 : 0, ...vecindadFigura(x0, y0, x1, y1, figs || [], hm)];
   }
 
   // ------------------------------------------------------------------ orden de lectura: corte recursivo X-Y sobre cajas
@@ -282,10 +297,10 @@
     }
     // clase de cada bloque: la de la zona, salvo que el clasificador de bloques esté seguro de otra
     if (clases && modelos.ancho > 0 && modelos.alto > 0) {
-      const textos = lineas.map((l) => l.texto), idx = [];
+      const textos = lineas.map((l) => l.texto), idx = [], figuras = cuerpo.filter((z) => z.clase === 'imagen' || z.clase === 'tabla').map((z) => z.caja);
       grupos.forEach((g, k) => { if (g.clase !== 'imagen' && g.clase !== 'tabla') idx.push(k); });
       if (idx.length) {
-        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto)));
+        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras)));
         idx.forEach((k, j) => {
           let m = 0; for (let c = 1; c < 4; c++) if (pr[j * 4 + c] > pr[j * 4 + m]) m = c;
           if (pr[j * 4 + m] >= (grupos[k].clase === 'titulo' ? UMBRAL_TITULO : UMBRAL_CLASE)) grupos[k].clase = CLASES_BLOQUE[m];

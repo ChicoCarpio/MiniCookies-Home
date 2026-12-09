@@ -147,7 +147,7 @@
   const absoluta = (ruta) => new URL(ruta, location.href).href;
   // Versión en la dirección de los scripts: el sitio deja que el navegador los guarde horas, y una copia vieja
   // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js.
-  const V = '?v=11';
+  const V = '?v=12';
 
   function cargarScript(src) {
     return new Promise((ok, mal) => {
