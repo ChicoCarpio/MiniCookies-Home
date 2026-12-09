@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" href="../marca-logo/minicookies_galleta.png">
 <link rel="stylesheet" href="../assets/css/estilos.css">
 <link rel="stylesheet" href="../assets/css/fondo-decorativo.css">
+<link rel="stylesheet" href="../assets/css/ayuda-tip.css">
 <script>(function(){try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <style>
   .lista-idiomas { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 12px 0 20px; }
@@ -59,11 +60,19 @@ window.i18nPagina = {
     'idioma-est': 'Estonio',
     'idiomas-nota': 'Marcá solo los idiomas que aparecen en tu documento: cada grupo (latinos, otros europeos, cirílicos u orientales) descarga un modelo de 3 a 5 MB la primera vez que se usa.',
     'motor-ia': 'Reconoce el texto con Librarius, la inteligencia artificial propia de Mini Cookies.',
+    'campo-esfuerzo': 'Esfuerzo',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'Alto (párrafos y títulos, con IA)',
+    'ayuda-esfuerzo': 'Alto suma Dispositor, otra inteligencia artificial propia de Mini Cookies, que reconoce la estructura de la página: el texto del .txt sale en párrafos y en el orden de las columnas, y se suman los archivos .md y .docx con títulos, listas y pies de foto; los encabezados y los números de página van al final del .txt. La primera vez descarga unos 5 MB y tarda un poco más por página. El PDF con texto buscable queda igual.',
     'corregir-inclinacion': 'Enderezar automáticamente páginas/fotos torcidas (recomendado)',
     'zona-arrastre': '📄🖼️ Arrastrá tus PDFs y/o imágenes escaneadas acá o hacé clic para elegirlos',
     'boton-ocr': 'Reconocer texto (OCR)',
     'resultado-enlace-pdf': 'Descargar PDF con texto buscable',
     'resultado-enlace-txt': 'Descargar .txt',
+    'resultado-enlace-md': 'Descargar Markdown (.md)',
+    'resultado-enlace-docx': 'Descargar Word (.docx)',
+    'archivo-texto-ocr-md': 'texto-ocr.md',
+    'archivo-documento-ocr-docx': 'documento-ocr.docx',
     'limitaciones-titulo': 'Limitaciones',
     'limitaciones-texto': 'El resultado se ve igual que el original (salvo si corregís la inclinación), pero el texto queda seleccionable y buscable — también podés descargar solo el texto reconocido como .txt. El OCR es más lento cuanto más páginas/imágenes e idiomas elijas, y funciona mejor con escaneos nítidos y derechos — texto borroso, manuscrito o una foto con sombras fuertes puede reconocerse mal o no reconocerse. El enderezado automático corrige inclinaciones chicas (hasta unos 9°); si tu documento ya viene bien derecho o querés conservarlo exactamente como está, podés destildar esa casilla.',
     'error-sin-idioma': 'Elegí al menos un idioma.',
@@ -134,11 +143,19 @@ window.i18nPagina = {
     'idioma-est': 'Estonian',
     'idiomas-nota': 'Only tick the languages that appear in your document: each group (Latin, other European, Cyrillic or East Asian) downloads a 3–5 MB model the first time it’s used.',
     'motor-ia': 'Recognizes the text with Librarius, Mini Cookies’ own artificial intelligence.',
+    'campo-esfuerzo': 'Effort',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'High (paragraphs and titles, with AI)',
+    'ayuda-esfuerzo': 'High adds Dispositor, another artificial intelligence of Mini Cookies’ own that recognizes the structure of the page: the .txt text comes out in paragraphs and in column order, and you also get .md and .docx files with titles, lists and captions; page headers and page numbers go at the end of the .txt. The first time it downloads about 5 MB and each page takes a little longer. The searchable PDF stays the same.',
     'corregir-inclinacion': 'Automatically straighten tilted pages/photos (recommended)',
     'zona-arrastre': '📄🖼️ Drag your PDFs and/or scanned images here or click to choose them',
     'boton-ocr': 'Recognize text (OCR)',
     'resultado-enlace-pdf': 'Download PDF with searchable text',
     'resultado-enlace-txt': 'Download .txt',
+    'resultado-enlace-md': 'Download Markdown (.md)',
+    'resultado-enlace-docx': 'Download Word (.docx)',
+    'archivo-texto-ocr-md': 'ocr-text.md',
+    'archivo-documento-ocr-docx': 'ocr-document.docx',
     'limitaciones-titulo': 'Limitations',
     'limitaciones-texto': 'The result looks the same as the original (unless you correct the tilt), but the text becomes selectable and searchable — you can also download just the recognized text as .txt. OCR gets slower the more pages/images and languages you pick, and it works best with sharp, straight scans — blurry or handwritten text, or a photo with strong shadows, may be recognized poorly or not at all. Automatic straightening fixes small tilts (up to about 9°); if your document is already straight or you want to keep it exactly as is, you can uncheck that box.',
     'error-sin-idioma': 'Pick at least one language.',
@@ -225,6 +242,20 @@ window.i18nPagina = {
 
     <p style="color:var(--texto-suave); font-size:0.9em; margin-top:0; margin-bottom:14px;" data-i18n="motor-ia">Reconoce el texto con Librarius, la inteligencia artificial propia de Mini Cookies.</p>
 
+    <div class="controles" style="margin-bottom:14px;">
+      <label class="campo">
+        <span data-i18n="campo-esfuerzo">Esfuerzo</span>
+        <select id="selectorEsfuerzo" autocomplete="off">
+          <option value="normal" data-i18n="esfuerzo-normal">Normal</option>
+          <option value="alto" data-i18n="esfuerzo-alto">Alto (párrafos y títulos, con IA)</option>
+        </select>
+      </label>
+      <span class="ayuda-tip">
+        <button type="button" class="ayuda-boton" data-i18n-attr="aria-label:ayuda-etiqueta">?</button>
+        <span class="ayuda-burbuja" data-i18n="ayuda-esfuerzo">Alto suma Dispositor, otra inteligencia artificial propia de Mini Cookies, que reconoce la estructura de la página: el texto del .txt sale en párrafos y en el orden de las columnas, y se suman los archivos .md y .docx con títulos, listas y pies de foto; los encabezados y los números de página van al final del .txt. La primera vez descarga unos 5 MB y tarda un poco más por página. El PDF con texto buscable queda igual.</span>
+      </span>
+    </div>
+
     <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:14px;">
       <input type="checkbox" id="corregirInclinacion" checked>
       <span data-i18n="corregir-inclinacion">Enderezar automáticamente páginas/fotos torcidas (recomendado)</span>
@@ -252,6 +283,8 @@ window.i18nPagina = {
       <div class="controles">
         <a class="boton" id="enlaceDescargaPdf" data-i18n-attr="download:archivo-documento-ocr-pdf" download="documento-ocr.pdf" data-i18n="resultado-enlace-pdf">Descargar PDF con texto buscable</a>
         <a class="boton" id="enlaceDescargaTxt" data-i18n-attr="download:archivo-texto-ocr-txt" download="texto-ocr.txt" data-i18n="resultado-enlace-txt">Descargar .txt</a>
+        <a class="boton" id="enlaceDescargaMd" data-i18n-attr="download:archivo-texto-ocr-md" download="texto-ocr.md" data-i18n="resultado-enlace-md" hidden>Descargar Markdown (.md)</a>
+        <a class="boton" id="enlaceDescargaDocx" data-i18n-attr="download:archivo-documento-ocr-docx" download="documento-ocr.docx" data-i18n="resultado-enlace-docx" hidden>Descargar Word (.docx)</a>
       </div>
     </div>
   </div>
@@ -306,8 +339,8 @@ window.i18nPagina = {
 <script src="../assets/js/pdfjs.js"></script>
 <script src="../vendor/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="../assets/js/mensajes-error.js"></script>
-<script src="../assets/js/ocr-librarius.js?v=9"></script>
-<script src="../assets/js/ocr.js?v=2"></script>
+<script src="../assets/js/ocr-librarius.js?v=10"></script>
+<script src="../assets/js/ocr.js?v=3"></script>
 <script src="../assets/js/reordenar-tactil.js"></script>
 <script src="../assets/js/miniaturas.js"></script>
 <script src="../assets/js/zona-arrastre.js"></script>
@@ -391,6 +424,13 @@ async function contarPaginas(ordenIds) {
   return total;
 }
 
+function cargarScriptPagina(src) {
+  return new Promise((ok, mal) => {
+    if ([...document.scripts].some((s) => s.src === new URL(src, location.href).href)) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error(src)); document.head.appendChild(s);
+  });
+}
+
 botonOcr.addEventListener('click', async () => {
   const idiomas = idiomasElegidos();
   if (idiomas.length === 0) {
@@ -406,7 +446,7 @@ botonOcr.addEventListener('click', async () => {
   let worker = null;
   try {
     progreso.textContent = t('progreso-cargando-motor');
-    worker = await Ocr.crearWorker(idiomas);
+    worker = await Ocr.crearWorker(idiomas, { estructura: document.getElementById('selectorEsfuerzo').value === 'alto' });
 
     const corregirInclinacion = document.getElementById('corregirInclinacion').checked;
 
@@ -435,6 +475,23 @@ botonOcr.addEventListener('click', async () => {
     enlaceDescargaTxt.href = URL.createObjectURL(blobTxt);
     enlaceDescargaTxt.download = t('archivo-texto-ocr-txt');
 
+    // Con esfuerzo alto (Dispositor) también Markdown y Word, con títulos, listas y pies de foto
+    const conEstructura = pdfNuevo._bloques && pdfNuevo._bloques.length && pdfNuevo._bloques.every(Boolean) && window.Dispositor;
+    for (const id of ['enlaceDescargaMd', 'enlaceDescargaDocx']) document.getElementById(id).hidden = true;
+    if (conEstructura) {
+      const md = document.getElementById('enlaceDescargaMd');
+      md.href = URL.createObjectURL(new Blob([Dispositor.aMarkdown(pdfNuevo._bloques)], { type: 'text/markdown;charset=utf-8' }));
+      md.download = t('archivo-texto-ocr-md');
+      md.hidden = false;
+      try {
+        await cargarScriptPagina('../assets/js/zip-propio.js'); await cargarScriptPagina('../assets/js/escritor-docx.js');
+        const dx = document.getElementById('enlaceDescargaDocx');
+        dx.href = URL.createObjectURL(await EscritorDocx.aBlob(Dispositor.aDocx(pdfNuevo._bloques)));
+        dx.download = t('archivo-documento-ocr-docx');
+        dx.hidden = false;
+      } catch (e) { /* sin Word: quedan el .txt y el .md */ }
+    }
+
     mensajeResultado.textContent = t('resultado-mensaje').replace('{n}', totalPaginas).replace('{s}', totalPaginas === 1 ? '' : 's');
     resultado.classList.add('visible');
   } catch (error) {
@@ -448,6 +505,7 @@ botonOcr.addEventListener('click', async () => {
   }
 });
 </script>
+<script src="../assets/js/ayuda-tip.js"></script>
 <script src="../assets/js/tema.js"></script>
 <script src="../assets/js/fondo-decorativo.js"></script>
 <script src="../assets/js/idioma.js"></script>

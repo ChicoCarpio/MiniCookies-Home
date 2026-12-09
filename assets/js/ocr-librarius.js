@@ -3,7 +3,8 @@
 // el motor de OCR del sitio (ocr.js). Corre en hilos de trabajo (Web Workers) con onnxruntime-web: el documento no sale del equipo.
 //
 //   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 32 idiomas; una mezcla de grupos usa varios modelos)
-//   const motor = await OcrLibrarius.crear(['spa', 'swe'])   -> { leerPagina(canvas), cerrar() }   (rechaza si el navegador no puede)
+//   const motor = await OcrLibrarius.crear(['spa', 'swe'], { estructura: true })   -> { leerPagina(canvas), cerrar() }   (rechaza si el navegador no puede)
+//        `estructura: true` suma Dispositor Phone V1: el texto sale por párrafos y en orden de bloques, y leerPagina devuelve además `bloques: [{ clase, texto }]`.
 //        Con chino, japonés o coreano usa Librarius Phone O V2; con cirílico, Librarius Phone C V2; con algún idioma de IDIOMAS_PHONE_E_V2,
 //        Librarius Phone E V2 (23 idiomas); con solo los seis de Librarius Phone V4, ese. Cada modelo trae el alfabeto de los seis primeros;
 //        todos leen además los signos nuevos (₡ y otras monedas, casillas, viñetas, flechas, fracciones).
@@ -146,7 +147,7 @@
   const absoluta = (ruta) => new URL(ruta, location.href).href;
   // Versión en la dirección de los scripts: el sitio deja que el navegador los guarde horas, y una copia vieja
   // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js.
-  const V = '?v=8';
+  const V = '?v=9';
 
   function cargarScript(src) {
     return new Promise((ok, mal) => {
@@ -162,8 +163,9 @@
   // Las páginas pasan de a una por el único lector: su detector guarda la página que está leyendo, y Flujos pide varias a la vez.
   let fila = Promise.resolve();
 
-  function cargarModelo(clave) {
-    if (!promesasCarga[clave]) promesasCarga[clave] = (async () => {
+  function cargarModelo(clave, estructura) {
+    const llave = estructura ? clave + '+estructura' : clave;     // con «+estructura» el detector lleva además Dispositor
+    if (!promesasCarga[llave]) promesasCarga[llave] = (async () => {
       if (!window.LibrariusPagina) await cargarScript(BASE + 'librarius-pagina.js' + V);
       if (!window.LibrariusPaginaHilos) await cargarScript(BASE + 'librarius-pagina-hilos.js' + V);
       const alfabeto = (await (await fetch(BASE + '../modelos/' + MODELOS[clave].alfabeto)).json()).alfabeto;
@@ -177,9 +179,11 @@
         alfabeto,
         opciones: { alto: MODELOS[clave].alto },
         hilos: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)),
+        // Dispositor (solo con el esfuerzo alto): la estructura de la página; la lleva el detector, que ya tiene la página
+        ...(estructura ? { modeloDispositor: BASE + '../modelos/dispositor-phone-v1.onnx' + V, modeloSeparador: BASE + '../modelos/dispositor-phone-v1-separador.onnx' + V, modeloClases: BASE + '../modelos/dispositor-phone-v1-clases.onnx' + V, rutaDispositor: BASE + 'dispositor.js' + V } : {}),
       });
-    })().catch((e) => { promesasCarga[clave] = null; throw e; });
-    return promesasCarga[clave];
+    })().catch((e) => { promesasCarga[llave] = null; throw e; });
+    return promesasCarga[llave];
   }
 
   // Con varios modelos: la página se lee con cada uno, la base es la lectura más segura en conjunto (su orientación y sus líneas) y
@@ -222,17 +226,34 @@
       }
       return mejor;
     });
-    return { ...base, lineas, texto: lineas.map((l) => l.texto).filter((x) => x && x.trim()).join('\n') };
+    // Con Dispositor las líneas traen su bloque: el texto sale por párrafos, como lo armó la base
+    const conBloques = window.Dispositor && lineas.some((l) => l.bloque !== undefined);
+    return { ...base, lineas, texto: conBloques ? Dispositor.textoDeLineas(lineas) : lineas.map((l) => l.texto).filter((x) => x && x.trim()).join('\n') };
   }
 
-  async function crear(idiomas) {
+  async function crear(idiomas, opciones) {
+    const estructura = !!(opciones && opciones.estructura);
     if (typeof Worker !== 'function' || typeof WebAssembly !== 'object') {
       throw new Error(enIngles() ? 'This browser cannot run the text recognizer (it needs Web Workers and WebAssembly). Try an up-to-date Chrome, Edge, Firefox or Safari.'
         : 'Este navegador no puede correr el lector de texto (necesita Web Workers y WebAssembly). Probá con Chrome, Edge, Firefox o Safari actualizados.');
     }
-    const claves = modelosPara(idiomas), clave = claves.join('+');
+    const claves = modelosPara(idiomas), clave = claves.join('+') + (estructura ? '+estructura' : '');
     if (motores[clave]) return motores[clave];
-    const lectores = await Promise.all(claves.map(cargarModelo));
+    let lectores;
+    try {
+      lectores = await Promise.all(claves.map((c) => cargarModelo(c, estructura)));
+      if (estructura && !window.Dispositor) await cargarScript(BASE + 'dispositor.js' + V);
+    } catch (e) {
+      if (estructura) {                                // Dispositor no cargó: se lee igual, con el orden de líneas de siempre (sin párrafos ni .md/.docx)
+        for (const c of claves) {                      // y se cierran los lectores con estructura que sí cargaron (no quedan hilos de más en memoria)
+          const p = promesasCarga[c + '+estructura'];
+          promesasCarga[c + '+estructura'] = null;
+          if (p) p.then((l) => l.cerrar(), () => {});
+        }
+        return crear(idiomas, {});
+      }
+      throw e;
+    }
 
     // Gris de la página (≤ LADO_MAXIMO) y factor para volver a los píxeles del canvas original.
     function aGris(canvas) {
@@ -290,12 +311,14 @@
           palabras.push({ texto: m[0], x: ox, y: oy, ancho: t1 - t0, alto: alto * 1.8, angulo });
         }
       }
-      return { texto: r.texto, palabras };
+      // Con estructura, una página sin texto (en blanco) da una lista vacía, no null: null es «no hay estructura» y apaga el Markdown y el Word de todo el documento
+      const bloques = !estructura ? null : r.lineas.some((l) => l.bloque !== undefined) ? Dispositor.bloquesDeLineas(r.lineas) : (r.texto || '').trim() ? [{ clase: 'parrafo', texto: r.texto }] : [];      // si Dispositor falló en esta página, su texto va como un solo párrafo: el .md y el .docx no se apagan para todo el documento
+      return { texto: r.texto, palabras, bloques };
     }
 
     // Varios pedidos simultáneos esperan la misma carga: todos reciben el mismo motor (y la misma fila).
     if (motores[clave]) return motores[clave];
-    motores[clave] = { leerPagina, cerrar() { claves.forEach((c, i) => { lectores[i].cerrar(); promesasCarga[c] = null; }); motores[clave] = null; } };
+    motores[clave] = { leerPagina, cerrar() { claves.forEach((c, i) => { lectores[i].cerrar(); promesasCarga[estructura ? c + '+estructura' : c] = null; }); motores[clave] = null; } };
     return motores[clave];
   }
 

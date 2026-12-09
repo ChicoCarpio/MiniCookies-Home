@@ -8,13 +8,14 @@
  */
 'use strict';
 const parametros = new URLSearchParams(self.location.search);
-const rol = parametros.get('rol'), rutaOrt = parametros.get('ort'), rutaPagina = parametros.get('pag'), rutaModelo = parametros.get('modelo');
+const rol = parametros.get('rol'), rutaOrt = parametros.get('ort'), rutaPagina = parametros.get('pag'), rutaModelo = parametros.get('modelo'), rutaDis = parametros.get('dis');
 importScripts(rutaOrt + 'ort.wasm.min.js', rutaPagina);
+if (rutaDis) importScripts(rutaDis);                        // Dispositor (solo en el detector): la estructura de la página
 ort.env.wasm.wasmPaths = rutaOrt;
 ort.env.wasm.numThreads = 1;
 const N = self.LibrariusPagina._nucleo;
 
-let ctx = null, pagina = null, lineas = null, candidatas = null, dominante = null;
+let ctx = null, pagina = null, lineas = null, candidatas = null, dominante = null, sesionDis = null, sesionSep = null, sesionCl = null;
 
 self.onmessage = async (e) => {
   const m = e.data;
@@ -45,6 +46,18 @@ self.onmessage = async (e) => {
       const g = N.girarPagina(pagina.gris, pagina.w, pagina.h, m.k);
       pagina = { gris: g.gris, w: g.w, h: g.h };
       self.postMessage({ id: m.id, w: g.w, h: g.h });
+    } else if (m.tipo === 'cargarDispositor') {                  // detector: la sesión de Dispositor (se pide solo con el esfuerzo alto)
+      const datos = new Uint8Array(await (await fetch(m.ruta)).arrayBuffer());
+      sesionDis = await ort.InferenceSession.create(datos, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      const sep = new Uint8Array(await (await fetch(m.rutaSeparador)).arrayBuffer());                  // el separador de párrafos (chico)
+      sesionSep = await ort.InferenceSession.create(sep, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      const cls = new Uint8Array(await (await fetch(m.rutaClases)).arrayBuffer());                      // y el de la clase de cada bloque
+      sesionCl = await ort.InferenceSession.create(cls, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      self.postMessage({ id: m.id, mb: (datos.length + sep.length + cls.length) / 1e6 });
+    } else if (m.tipo === 'estructura') {                        // detector: las zonas de la página que tiene (la misma orientación que las líneas) y la estructura de las líneas que se le pasan
+      const D = self.Dispositor;
+      const zonas = await D.zonasDePagina(ort, sesionDis, self.LibrariusPagina._interno.redimensionar, pagina.gris, pagina.w, pagina.h);
+      self.postMessage({ id: m.id, plano: await D.organizarPlano(zonas, m.lineas, D.modelosDeSesiones(ort, sesionSep, sesionCl, pagina.w, pagina.h)) });
     } else if (m.tipo === 'leer') {                              // lector: un recorte
       const r = await N.leerRecorte(ctx.lec, { px: m.px, ancho: m.ancho });
       self.postMessage({ id: m.id, texto: r.texto, seguridad: r.seguridad });

@@ -2,12 +2,13 @@
 // OCR sin interfaz con Librarius, la IA propia de Mini Cookies (ocr-librarius.js): separado de ocr-pdf.html para que lo usen la
 // página y Flujos con el mismo código. Supone ya cargados vendor.js, pdf-lib, ocr-librarius.js y, para PDF, pdfjs.js.
 //
-//   const lector = await Ocr.crearWorker(['spa', 'eng'])          los idiomas (códigos de ocr-pdf.html); rechaza si el navegador no puede
+//   const lector = await Ocr.crearWorker(['spa', 'eng'], { estructura: true })   los idiomas (códigos de ocr-pdf.html); `estructura` suma Dispositor (esfuerzo alto); rechaza si el navegador no puede
 //   const paginas = await Ocr.paginasDeArchivo(archivo, enderezar)    [{ canvas, escala }] (PDF: una por página)
 //   await Ocr.recorrerPaginas(archivo, enderezar, async (pagina) => …)   lo mismo de a una página (suelta cada lienzo al terminar)
 //   const n = await Ocr.contarPaginas(archivo)
 //   const texto = await Ocr.agregarPagina(pdfNuevo, lector, pagina)
 //        reconoce la página, la agrega a pdfNuevo (pdf-lib) con el texto invisible encima y devuelve el texto.
+//        Con estructura (esfuerzo alto) deja además en pdfNuevo._bloques los bloques de cada página ({ clase, texto }), o null si no los hubo.
 //   Ocr.esPdf(archivo)
 (function () {
   // Escala a la que se renderiza cada página de un PDF antes del OCR. pdf.js
@@ -28,9 +29,9 @@
   // El lector es Librarius (ocr-librarius.js): lee los 32 idiomas, y una mezcla de grupos (p. ej. ruso y polaco) con varios modelos a
   // la vez. Rechaza con un mensaje claro si el navegador no puede correrlo (sin hilos de trabajo o sin WebAssembly). Devuelve un objeto
   // con `terminate()` (el nombre viene de cuando el motor era otro: Flujos y la página lo usan así).
-  async function crearWorker(idiomas) {
+  async function crearWorker(idiomas, opciones) {
     if (!window.OcrLibrarius) throw new Error('OcrLibrarius no está cargado');
-    const lector = await OcrLibrarius.crear(idiomas);
+    const lector = await OcrLibrarius.crear(idiomas, opciones);   // { estructura: true } suma Dispositor (párrafos y bloques)
     return { librarius: lector, terminate: async () => lector.cerrar() };
   }
 
@@ -251,6 +252,7 @@
   // con la caja repartida dentro de su línea y la inclinación de la línea. Devuelve el texto reconocido.
   async function agregarPagina(pdfNuevo, worker, { canvas, escala }) {
     const r = await worker.librarius.leerPagina(canvas);
+    (pdfNuevo._bloques = pdfNuevo._bloques || []).push(r.bloques || null);   // con esfuerzo alto: los bloques de la página (para el Markdown y el Word)
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
     const imagenEmbebida = await pdfNuevo.embedJpg(new Uint8Array(await blob.arrayBuffer()));
     // El punto PDF de la página final es 1/escala respecto al canvas: la imagen queda a mayor densidad que el tamaño de despliegue
