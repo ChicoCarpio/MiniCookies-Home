@@ -73,6 +73,8 @@
   // ------------------------------------------------------------------ reglas de párrafo (solo geometría)
   // Trozos de una misma fila (fórmulas, exponentes, huecos chicos) se funden en una línea. Devuelve { cajas: Map(id -> caja), mapa: Map(índice original -> id) }.
   // Texto corto que es un número o una etiqueta (548, 1., (A.16), [3], «Fig. 44», «Tableau 3»): hasta 12 caracteres, al menos un dígito, a lo sumo 8 letras y un espacio (igual que hibrido.etiqueta).
+  // Texto con aspecto de fórmula: signos de operación, letras griegas o símbolos matemáticos (igual que hibrido.mate).
+  const mate = (t) => Array.from(t || '').some((c) => '=+±√∑∫∂∇'.includes(c) || (c >= 'Ͱ' && c <= 'Ͽ') || (c >= '∀' && c <= '⋿'));
   function etiqueta(t) {
     const cs = Array.from((t || '').trim());
     if (cs.length < 1 || cs.length > 12 || cs.filter((c) => c === ' ').length > 1) return false;
@@ -94,6 +96,26 @@
     }
     return sale;
   }
+  // Grupos de líneas que son partes de una misma fórmula aunque el modelo de zonas las haya puesto en zonas distintas (igual que hibrido.pegar_formulas).
+  function pegarFormulas(cajas, textos, ids) {
+    const padre = new Map(ids.map((i) => [i, i]));
+    const raiz = (i) => { while (padre.get(i) !== i) { padre.set(i, padre.get(padre.get(i))); i = padre.get(i); } return i; };
+    const corto = (i) => (textos[i] || '').trim().length <= 3;
+    for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
+      const i = ids[a], j = ids[b], A = cajas[i], B = cajas[j], ha = A[3] - A[1], hb = B[3] - B[1], hh = Math.max(ha, hb), ti = textos[i] || '', tj = textos[j] || '';
+      if (!(corto(i) || corto(j) || mate(ti) || mate(tj))) continue;
+      if (etiqueta(ti) || etiqueta(tj)) continue;
+      const yo = Math.min(A[3], B[3]) - Math.max(A[1], B[1]), dx = Math.max(B[0] - A[2], A[0] - B[2]);
+      const ov = Math.min(A[2], B[2]) - Math.max(A[0], B[0]), gv = Math.max(B[1] - A[3], A[1] - B[3]);
+      const solape = Math.max(0, ov) * Math.max(0, yo);
+      let ok = (yo >= 0.3 * Math.min(ha, hb) && dx >= -0.3 * hh && dx < 0.6 * hh) || solape >= 0.5 * Math.min((A[2] - A[0]) * ha, (B[2] - B[0]) * hb);
+      if (!ok && ov >= 0.5 * Math.min(A[2] - A[0], B[2] - B[0]) && gv >= -0.3 * Math.min(ha, hb) && gv < 0.5 * hh && (A[2] - A[0] <= 12 * hh || B[2] - B[0] <= 12 * hh)) ok = true;
+      if (ok) padre.set(raiz(i), raiz(j));
+    }
+    const g = new Map();
+    for (const i of ids) { const r = raiz(i); if (!g.has(r)) g.set(r, []); g.get(r).push(i); }
+    return Array.from(g.values()).filter((v) => v.length > 1);
+  }
   // La línea vecina de la misma fila a la que se pega la etiqueta `i` (la más cercana, hasta 14 alturas), o null (igual que hibrido.socio_de_etiqueta).
   function socioDeEtiqueta(cajas, textos, i, candidatos, tope) {
     const A = cajas[i], ha = A[3] - A[1];
@@ -101,7 +123,7 @@
     for (const j of candidatos) {
       if (j === i || etiqueta(textos[j])) continue;
       const B = cajas[j], hb = B[3] - B[1];
-      if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.6 * Math.min(ha, hb)) continue;
+      if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.2 * Math.min(ha, hb)) continue;
       const g = B[0] >= A[2] ? B[0] - A[2] : A[0] - B[2];
       if (g < -0.3 * ha || g >= (tope || 14.0) * Math.max(ha, hb)) continue;
       if (mejor === null || g < mejor[0]) mejor = [g, j];
@@ -118,9 +140,27 @@
           if (i === j || !cajas.has(i) || !cajas.has(j)) continue;
           const A = cajas.get(i), B = cajas.get(j), ha = A[3] - A[1], hb = B[3] - B[1];
           const yo = Math.min(A[3], B[3]) - Math.max(A[1], B[1]), dx = B[0] - A[2];
-          if (yo >= 0.6 * Math.min(ha, hb) && dx >= -0.3 * ha && dx < 2.0 * Math.max(ha, hb)) {
+          const solape = Math.max(0, Math.min(A[2], B[2]) - Math.max(A[0], B[0])) * Math.max(0, yo);
+          if ((yo >= 0.6 * Math.min(ha, hb) && dx >= -0.3 * ha && dx < 2.0 * Math.max(ha, hb)) || (yo >= 0.3 * Math.min(ha, hb) && dx >= -0.3 * ha && dx < 0.6 * Math.max(ha, hb) && textos && (mate(miembros.get(i).map((o) => textos[o] || '').join('')) || mate(miembros.get(j).map((o) => textos[o] || '').join('')))) || solape >= 0.5 * Math.min((A[2] - A[0]) * ha, (B[2] - B[0]) * hb)) {
             cajas.set(i, union(A, B)); miembros.get(i).push(...miembros.get(j)); miembros.delete(j); cajas.delete(j); cambio = true;
           }
+        }
+      }
+    }
+    // Fórmulas: numerador y denominador, subíndices y exponentes llegan como trozos cortos apilados (menos de 12 alturas de ancho, casi pegados y encima uno del otro): se juntan.
+    const textoDe = (i) => miembros.get(i).map((o) => ((textos && textos[o]) || '').trim()).join('');
+    const corto = (i) => miembros.get(i).map((o) => ((textos && textos[o]) || '').trim()).join('').length <= 8;
+    for (let seguir = !!textos; seguir;) {
+      seguir = false;
+      for (const i of Array.from(cajas.keys())) for (const j of Array.from(cajas.keys())) {
+        if (i === j || !cajas.has(i) || !cajas.has(j)) continue;
+        const A = cajas.get(i), B = cajas.get(j), ha = A[3] - A[1], hb = B[3] - B[1], hh = Math.max(ha, hb);
+        if (A[2] - A[0] > 12 * hh && B[2] - B[0] > 12 * hh) continue;
+        const ambas = corto(i) && corto(j);
+        if (!((corto(i) || corto(j)) && (ambas || mate(textoDe(i)) || mate(textoDe(j))))) continue;
+        const ov = Math.min(A[2], B[2]) - Math.max(A[0], B[0]), gv = B[1] - A[3];
+        if (ov >= 0.5 * Math.min(A[2] - A[0], B[2] - B[0]) && gv >= -0.3 * Math.min(ha, hb) && gv < (ambas ? 0.8 : 0.5) * hh) {
+          cajas.set(i, union(A, B)); miembros.get(i).push(...miembros.get(j)); miembros.delete(j); cajas.delete(j); seguir = true;
         }
       }
     }
@@ -162,7 +202,7 @@
         for (const j of cajas.keys()) {
           if (j === i) continue;
           const B = cajas.get(j), hb = B[3] - B[1];
-          if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.6 * Math.min(ha, hb)) continue;
+          if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.2 * Math.min(ha, hb)) continue;
           const g = B[0] >= A[2] ? B[0] - A[2] : A[0] - B[2];
           if (g < -0.3 * ha || g >= (enCol.has(i) ? 80.0 : 14.0) * Math.max(ha, hb)) continue;
           if (miembros.get(j).length === 1 && etiqueta(textos[miembros.get(j)[0]])) continue;
@@ -294,7 +334,7 @@
       ts.filter((t) => NUM_FIN.test(t)).length / ts.length, letras.filter((c) => MAYUSCULA.test(c)).length / Math.max(letras.length, 1), cs.filter((c) => DIGITO.test(c)).length / Math.max(cs.length, 1),
       Math.abs((x0 + x1) / 2 - W / 2) < 0.04 * W ? 1 : 0, ids.length === 1 ? 1 : 0, Math.min(largoTexto(t0), 100) / 100, t0.endsWith(':') ? 1 : 0,
       ids.filter((i) => cajas[i][0] - x0 > 0.8 * hm).length / ids.length, ...ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0)),
-      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\s+\S/u.test(t0) ? 1 : 0, ...vecindadFigura(x0, y0, x1, y1, figs || [], hm), ...contextoBloque(x0, y0, x1, y1, otras || [], hm, alto)];
+      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\.?\s+\S/u.test(t0) ? 1 : 0, ...vecindadFigura(x0, y0, x1, y1, figs || [], hm), ...contextoBloque(x0, y0, x1, y1, otras || [], hm, alto)];
   }
 
   // ------------------------------------------------------------------ orden de lectura: corte recursivo X-Y sobre cajas
@@ -336,7 +376,9 @@
     const cajas = lineas.map((l) => l.caja);
     const rots = lineas.map((l, i) => l.rot || centro(cajas[i]));
     const hm = mediana(cajas.map((c) => c[3] - c[1]));
-    const cuerpo = zonas.filter((z) => z.clase !== 'encabezado_pie'), encabezados = zonas.filter((z) => z.clase === 'encabezado_pie');
+    // Una figura o tabla minúscula (menos del 0,25 % de la página) es casi siempre una fórmula o un adorno que el modelo de zonas tomó por figura: no cuenta
+    const chica = (z) => (z.clase === 'imagen' || z.clase === 'tabla') && modelos && modelos.ancho > 0 && (z.caja[2] - z.caja[0]) * (z.caja[3] - z.caja[1]) < 0.0025 * modelos.ancho * modelos.alto;
+    const cuerpo = zonas.filter((z) => z.clase !== 'encabezado_pie' && !chica(z)), encabezados = zonas.filter((z) => z.clase === 'encabezado_pie');
     const menor = (p, lista) => lista.map((z, k) => [z, k]).filter(([z]) => dentro(p, z.caja)).sort((a, b) => area(a[0].caja) - area(b[0].caja))[0];
     const porZona = new Map(), fuera = [], asig = new Map();
     lineas.forEach((l, i) => {
@@ -347,9 +389,13 @@
     });
     // una etiqueta (número, «[27]», «(A.16)») que el modelo de zonas dejó en otra zona que su texto va con su texto: así `fundir` las junta
     const textosL = lineas.map((l) => l.texto || ''), claseDe = (k) => (k >= 0 ? cuerpo[k].clase : 'parrafo'), sinFigura = (k) => claseDe(k) !== 'imagen' && claseDe(k) !== 'tabla';
+    for (const grupo of pegarFormulas(cajas, textosL, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))))) {
+      const mayor = grupo.reduce((m, q) => ((cajas[q][2] - cajas[q][0]) * (cajas[q][3] - cajas[q][1]) > (cajas[m][2] - cajas[m][0]) * (cajas[m][3] - cajas[m][1]) ? q : m));
+      for (const q of grupo) asig.set(q, asig.get(mayor));
+    }
     const enCol = etiquetasEnColumna(cajas, textosL, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))));
     for (const i of Array.from(asig.keys())) {
-      if (!etiqueta(textosL[i]) || !sinFigura(asig.get(i))) continue;
+      if (!etiqueta(textosL[i])) continue;
       const j = socioDeEtiqueta(cajas, textosL, i, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))), enCol.has(i) ? 80.0 : 14.0);
       if (j !== null) asig.set(i, asig.get(j));
     }
