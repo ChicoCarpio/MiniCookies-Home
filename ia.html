@@ -18,14 +18,12 @@ window.i18nPagina = {
     'intro': 'El escáner, el OCR y el lector de códigos funcionan con cinco modelos que diseñamos y entrenamos en Mini Cookies. Se descargan una vez y trabajan dentro de tu navegador, en tu computadora o en tu teléfono.',
     'custos-desc': 'Encuentra las cuatro esquinas de la hoja en una foto para enderezarla y recortarla.',
     'custos-uso': 'Escáner de documentos →',
-    'versus-desc': 'Encuentra cada línea de texto de una página y hacia dónde está inclinada.',
-    'versus-uso': 'OCR de PDF e imágenes →',
-    'librarius-desc': 'Lee cada línea que encontró Versus, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.',
-    'librarius-uso': 'OCR de PDF e imágenes →',
-    'vestigator-desc': 'Busca un código QR chico, borroso o torcido dentro de una foto.',
-    'vestigator-uso': 'Lector de códigos, esfuerzo alto →',
-    'restitutor-desc': 'Limpia el QR que encontró Vestigator para que se pueda leer.',
-    'restitutor-uso': 'Lector de códigos, esfuerzo alto →',
+    'ocr-titulo': 'Versus y Librarius',
+    'ocr-desc': 'Versus encuentra cada línea de texto de la página y Librarius la lee, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.',
+    'ocr-uso': 'OCR de PDF e imágenes →',
+    'qr-titulo': 'Vestigator y Restitutor',
+    'qr-desc': 'Vestigator busca un código QR chico, borroso o torcido dentro de una foto y Restitutor lo limpia para que se pueda leer.',
+    'qr-uso': 'Lector de códigos, esfuerzo alto →',
     'h-local': 'Por qué corren en tu equipo',
     'local-p1': 'Un modelo que corre en el navegador no necesita recibir tu documento: la foto de un contrato o de una cédula se procesa en el mismo dispositivo donde está. Por eso los modelos son chicos, de 2 a 5 MB cada uno, y quedan guardados en el navegador después de la primera vez.',
     'fig-custos': 'Custos marca las esquinas de la hoja en el escáner.',
@@ -51,14 +49,12 @@ window.i18nPagina = {
     'intro': 'The scanner, the OCR and the code reader run on five models we designed and trained at Mini Cookies. They download once and work inside your browser, on your computer or your phone.',
     'custos-desc': 'Finds the four corners of the sheet in a photo so it can be straightened and cropped.',
     'custos-uso': 'Document scanner →',
-    'versus-desc': 'Finds each line of text on a page and which way it is tilted.',
-    'versus-uso': 'OCR for PDFs and images →',
-    'librarius-desc': 'Reads each line Versus found, in 32 languages: Latin and Cyrillic alphabets, Chinese, Japanese and Korean.',
-    'librarius-uso': 'OCR for PDFs and images →',
-    'vestigator-desc': 'Looks for a small, blurry or skewed QR code inside a photo.',
-    'vestigator-uso': 'Code reader, high effort →',
-    'restitutor-desc': 'Cleans up the QR code Vestigator found so it can be read.',
-    'restitutor-uso': 'Code reader, high effort →',
+    'ocr-titulo': 'Versus and Librarius',
+    'ocr-desc': 'Versus finds each line of text on the page and Librarius reads it, in 32 languages: Latin and Cyrillic alphabets, Chinese, Japanese and Korean.',
+    'ocr-uso': 'OCR for PDFs and images →',
+    'qr-titulo': 'Vestigator and Restitutor',
+    'qr-desc': 'Vestigator looks for a small, blurry or skewed QR code inside a photo and Restitutor cleans it up so it can be read.',
+    'qr-uso': 'Code reader, high effort →',
     'h-local': 'Why they run on your device',
     'local-p1': 'A model that runs in the browser does not need to receive your document: a photo of a contract or an ID card is processed on the same device where it is. That is why the models are small, 2 to 5 MB each, and stay stored in the browser after the first time.',
     'fig-custos': 'Custos marks the corners of the sheet in the scanner.',
@@ -115,28 +111,16 @@ window.i18nPagina.es['img-librarius-o'] = '/guias/img/librarius-2.oscuro.es.webp
       <div class="conteo" data-i18n="custos-uso">Escáner de documentos →</div>
     </a>
     <a class="tarjeta-categoria" href="herramientas/ocr-pdf.html">
-      <div class="icono">📏</div>
-      <h2>Versus</h2>
-      <p data-i18n="versus-desc">Encuentra cada línea de texto de una página y hacia dónde está inclinada.</p>
-      <div class="conteo" data-i18n="versus-uso">OCR de PDF e imágenes →</div>
-    </a>
-    <a class="tarjeta-categoria" href="herramientas/ocr-pdf.html">
       <div class="icono">🔎</div>
-      <h2>Librarius</h2>
-      <p data-i18n="librarius-desc">Lee cada línea que encontró Versus, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.</p>
-      <div class="conteo" data-i18n="librarius-uso">OCR de PDF e imágenes →</div>
+      <h2 data-i18n="ocr-titulo">Versus y Librarius</h2>
+      <p data-i18n="ocr-desc">Versus encuentra cada línea de texto de la página y Librarius la lee, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.</p>
+      <div class="conteo" data-i18n="ocr-uso">OCR de PDF e imágenes →</div>
     </a>
     <a class="tarjeta-categoria" href="herramientas/lector-codigos.html">
       <div class="icono">🎯</div>
-      <h2>Vestigator</h2>
-      <p data-i18n="vestigator-desc">Busca un código QR chico, borroso o torcido dentro de una foto.</p>
-      <div class="conteo" data-i18n="vestigator-uso">Lector de códigos, esfuerzo alto →</div>
-    </a>
-    <a class="tarjeta-categoria" href="herramientas/lector-codigos.html">
-      <div class="icono">✨</div>
-      <h2>Restitutor</h2>
-      <p data-i18n="restitutor-desc">Limpia el QR que encontró Vestigator para que se pueda leer.</p>
-      <div class="conteo" data-i18n="restitutor-uso">Lector de códigos, esfuerzo alto →</div>
+      <h2 data-i18n="qr-titulo">Vestigator y Restitutor</h2>
+      <p data-i18n="qr-desc">Vestigator busca un código QR chico, borroso o torcido dentro de una foto y Restitutor lo limpia para que se pueda leer.</p>
+      <div class="conteo" data-i18n="qr-uso">Lector de códigos, esfuerzo alto →</div>
     </a>
   </div>
 
