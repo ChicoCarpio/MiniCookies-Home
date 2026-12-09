@@ -15,6 +15,19 @@
 /menus/terminos.html   /terminos    301
 /menus/creditos.html   /creditos    301
 /menus/contacto.html   /contacto    301
+# Las mismas sin .html: así las guardó Google (Pages publica sin la extensión).
+/menus/index         /            301
+/menus/pdf           /pdf         301
+/menus/word          /word        301
+/menus/excel-csv     /excel-csv   301
+/menus/powerpoint    /powerpoint  301
+/menus/epub          /epub        301
+/menus/markdown      /markdown    301
+/menus/texto         /texto       301
+/menus/privacidad    /privacidad  301
+/menus/terminos      /terminos    301
+/menus/creditos      /creditos    301
+/menus/contacto      /contacto    301
 
 # Herramientas seguras (2026-10-12): viven en seguro.minicookies.net, un origen aparte sin anuncios
 # (ver destinos.mjs y CLAUDE.md). Las direcciones que ya estaban publicadas en www pasan a ese sitio.
