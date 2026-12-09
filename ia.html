@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="titulo-pagina">Inteligencia artificial propia: escáner, OCR y lector de QR — Mini Cookies</title>
+<meta name="description" data-i18n-attr="content:meta-descripcion" content="Cinco modelos de IA entrenados por Mini Cookies que corren en tu navegador: encuentran la hoja en una foto, leen texto en 32 idiomas y rescatan códigos QR borrosos. Gratis y sin registro.">
+<link rel="icon" type="image/png" href="marca-logo/minicookies_galleta.png">
+<link rel="stylesheet" href="assets/css/estilos.css">
+<link rel="stylesheet" href="assets/css/fondo-decorativo.css">
+<script>(function(){try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>
+window.i18nPagina = {
+  es: {
+    'titulo-pagina': 'Inteligencia artificial propia: escáner, OCR y lector de QR — Mini Cookies',
+    'meta-descripcion': 'Cinco modelos de IA entrenados por Mini Cookies que corren en tu navegador: encuentran la hoja en una foto, leen texto en 32 idiomas y rescatan códigos QR borrosos. Gratis y sin registro.',
+    'hero-titulo': 'Inteligencia artificial propia',
+    'intro': 'El escáner, el OCR y el lector de códigos funcionan con cinco modelos que diseñamos y entrenamos en Mini Cookies. Se descargan una vez y trabajan dentro de tu navegador, en tu computadora o en tu teléfono.',
+    'custos-desc': 'Encuentra las cuatro esquinas de la hoja en una foto para enderezarla y recortarla.',
+    'custos-uso': 'Escáner de documentos →',
+    'versus-desc': 'Encuentra cada línea de texto de una página y hacia dónde está inclinada.',
+    'versus-uso': 'OCR de PDF e imágenes →',
+    'librarius-desc': 'Lee cada línea que encontró Versus, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.',
+    'librarius-uso': 'OCR de PDF e imágenes →',
+    'vestigator-desc': 'Busca un código QR chico, borroso o torcido dentro de una foto.',
+    'vestigator-uso': 'Lector de códigos, esfuerzo alto →',
+    'restitutor-desc': 'Limpia el QR que encontró Vestigator para que se pueda leer.',
+    'restitutor-uso': 'Lector de códigos, esfuerzo alto →',
+    'h-local': 'Por qué corren en tu equipo',
+    'local-p1': 'Un modelo que corre en el navegador no necesita recibir tu documento: la foto de un contrato o de una cédula se procesa en el mismo dispositivo donde está. Por eso los modelos son chicos, de 2 a 5 MB cada uno, y quedan guardados en el navegador después de la primera vez.',
+    'fig-custos': 'Custos marca las esquinas de la hoja en el escáner.',
+    'fig-librarius': 'Una página reconocida con Versus y Librarius, lista para descargar como PDF buscable o como texto.',
+    'h-entrenados': 'Cómo se hicieron',
+    'entrenados-p1a': 'Los entrenamos con material de dominio público o con licencia abierta y con fotos propias; las atribuciones están en ',
+    'entrenados-p1-link': 'Créditos',
+    'entrenados-p1b': '. Cada archivo de modelo lleva dentro su autor, su versión y su licencia. Se pueden usar por medio de las herramientas del sitio, también con fines comerciales; lo que permite y lo que no está en los ',
+    'entrenados-p1-link2': 'Términos de uso',
+    'entrenados-p1c': '.',
+    'h-mas': 'Para saber más',
+    'mas-1': 'Qué hace cada modelo, dónde corre y qué licencia tiene',
+    'mas-2': 'Librarius: cómo lee el OCR cada línea y cómo elegir los idiomas',
+    'mas-3': 'Custos: cómo encuentra la hoja el escáner',
+    'mas-4': 'Versus: cómo encuentra las líneas de una página',
+    'boton-escaner': 'Probar el escáner',
+    'boton-ocr': 'Probar el OCR'
+  },
+  en: {
+    'titulo-pagina': 'Our own artificial intelligence: scanner, OCR and QR reader — Mini Cookies',
+    'meta-descripcion': 'Five AI models trained by Mini Cookies that run in your browser: they find the sheet in a photo, read text in 32 languages and rescue blurry QR codes. Free, no sign-up.',
+    'hero-titulo': 'Our own artificial intelligence',
+    'intro': 'The scanner, the OCR and the code reader run on five models we designed and trained at Mini Cookies. They download once and work inside your browser, on your computer or your phone.',
+    'custos-desc': 'Finds the four corners of the sheet in a photo so it can be straightened and cropped.',
+    'custos-uso': 'Document scanner →',
+    'versus-desc': 'Finds each line of text on a page and which way it is tilted.',
+    'versus-uso': 'OCR for PDFs and images →',
+    'librarius-desc': 'Reads each line Versus found, in 32 languages: Latin and Cyrillic alphabets, Chinese, Japanese and Korean.',
+    'librarius-uso': 'OCR for PDFs and images →',
+    'vestigator-desc': 'Looks for a small, blurry or skewed QR code inside a photo.',
+    'vestigator-uso': 'Code reader, high effort →',
+    'restitutor-desc': 'Cleans up the QR code Vestigator found so it can be read.',
+    'restitutor-uso': 'Code reader, high effort →',
+    'h-local': 'Why they run on your device',
+    'local-p1': 'A model that runs in the browser does not need to receive your document: a photo of a contract or an ID card is processed on the same device where it is. That is why the models are small, 2 to 5 MB each, and stay stored in the browser after the first time.',
+    'fig-custos': 'Custos marks the corners of the sheet in the scanner.',
+    'fig-librarius': 'A page recognized by Versus and Librarius, ready to download as a searchable PDF or as text.',
+    'h-entrenados': 'How they were made',
+    'entrenados-p1a': 'We trained them on public-domain or openly licensed material and on our own photos; the attributions are in ',
+    'entrenados-p1-link': 'Credits',
+    'entrenados-p1b': '. Each model file carries its author, version and license inside. You can use them through the site’s tools, commercial use included; what is and is not allowed is in the ',
+    'entrenados-p1-link2': 'Terms of use',
+    'entrenados-p1c': '.',
+    'h-mas': 'Learn more',
+    'mas-1': 'What each model does, where it runs and what license it has',
+    'mas-2': 'Librarius: how the OCR reads each line and how to pick the languages',
+    'mas-3': 'Custos: how the scanner finds the sheet',
+    'mas-4': 'Versus: how the lines of a page are found',
+    'boton-escaner': 'Try the scanner',
+    'boton-ocr': 'Try the OCR',
+    'img-custos': '/guias/img/custos-1.en.webp',
+    'img-custos-o': '/guias/img/custos-1.oscuro.en.webp',
+    'img-librarius': '/guias/img/librarius-2.en.webp',
+    'img-librarius-o': '/guias/img/librarius-2.oscuro.en.webp'
+  }
+};
+window.i18nPagina.es['img-custos'] = '/guias/img/custos-1.es.webp';
+window.i18nPagina.es['img-custos-o'] = '/guias/img/custos-1.oscuro.es.webp';
+window.i18nPagina.es['img-librarius'] = '/guias/img/librarius-2.es.webp';
+window.i18nPagina.es['img-librarius-o'] = '/guias/img/librarius-2.oscuro.es.webp';
+</script>
+</head>
+<body>
+
+<div id="fondoDecorativo"></div>
+
+<header class="sitio">
+  <div class="marca"><a href="index.html"><img src="marca-logo/mini-cookies-logo-horizontal.png" alt="Mini Cookies" class="logo-marca"><div class="texto-marca" aria-hidden="true">Mini<span>Cookies</span></div></a></div>
+  <nav class="sitio">
+    <a href="todas.html" data-i18n="nav-todas">Todas las herramientas</a>
+    <a href="privacidad.html" data-i18n="nav-privacidad">Privacidad</a>
+    <a href="terminos.html" data-i18n="nav-terminos">Términos de uso</a>
+    <button class="boton-tema" id="botonIdioma" title="Switch to English">EN</button>
+    <button class="boton-tema" id="botonTema" aria-label="Cambiar a modo oscuro" data-i18n-attr="aria-label:tema-aria;title:tema-title" title="Cambiar tema">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <h1 data-i18n="hero-titulo">Inteligencia artificial propia</h1>
+  <p data-i18n="intro">El escáner, el OCR y el lector de códigos funcionan con cinco modelos que diseñamos y entrenamos en Mini Cookies. Se descargan una vez y trabajan dentro de tu navegador, en tu computadora o en tu teléfono.</p>
+
+  <div class="grid-categorias">
+    <a class="tarjeta-categoria" href="herramientas/escanear-documento.html">
+      <div class="icono">📐</div>
+      <h2>Custos</h2>
+      <p data-i18n="custos-desc">Encuentra las cuatro esquinas de la hoja en una foto para enderezarla y recortarla.</p>
+      <div class="conteo" data-i18n="custos-uso">Escáner de documentos →</div>
+    </a>
+    <a class="tarjeta-categoria" href="herramientas/ocr-pdf.html">
+      <div class="icono">📏</div>
+      <h2>Versus</h2>
+      <p data-i18n="versus-desc">Encuentra cada línea de texto de una página y hacia dónde está inclinada.</p>
+      <div class="conteo" data-i18n="versus-uso">OCR de PDF e imágenes →</div>
+    </a>
+    <a class="tarjeta-categoria" href="herramientas/ocr-pdf.html">
+      <div class="icono">🔎</div>
+      <h2>Librarius</h2>
+      <p data-i18n="librarius-desc">Lee cada línea que encontró Versus, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.</p>
+      <div class="conteo" data-i18n="librarius-uso">OCR de PDF e imágenes →</div>
+    </a>
+    <a class="tarjeta-categoria" href="herramientas/lector-codigos.html">
+      <div class="icono">🎯</div>
+      <h2>Vestigator</h2>
+      <p data-i18n="vestigator-desc">Busca un código QR chico, borroso o torcido dentro de una foto.</p>
+      <div class="conteo" data-i18n="vestigator-uso">Lector de códigos, esfuerzo alto →</div>
+    </a>
+    <a class="tarjeta-categoria" href="herramientas/lector-codigos.html">
+      <div class="icono">✨</div>
+      <h2>Restitutor</h2>
+      <p data-i18n="restitutor-desc">Limpia el QR que encontró Vestigator para que se pueda leer.</p>
+      <div class="conteo" data-i18n="restitutor-uso">Lector de códigos, esfuerzo alto →</div>
+    </a>
+  </div>
+
+  <div class="panel-herramienta articulo" style="margin-top:28px;">
+    <h3 style="margin-top:0;" data-i18n="h-local">Por qué corren en tu equipo</h3>
+    <p data-i18n="local-p1">Un modelo que corre en el navegador no necesita recibir tu documento: la foto de un contrato o de una cédula se procesa en el mismo dispositivo donde está. Por eso los modelos son chicos, de 2 a 5 MB cada uno, y quedan guardados en el navegador después de la primera vez.</p>
+
+    <div class="columnas">
+      <figure class="guia-figura">
+        <img class="img-clara" src="/guias/img/custos-1.es.webp" alt="Custos marca las esquinas de la hoja en el escáner." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:fig-custos;src:img-custos">
+        <img class="img-oscura" src="/guias/img/custos-1.oscuro.es.webp" alt="Custos marca las esquinas de la hoja en el escáner." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:fig-custos;src:img-custos-o">
+        <figcaption data-i18n="fig-custos">Custos marca las esquinas de la hoja en el escáner.</figcaption>
+      </figure>
+      <figure class="guia-figura">
+        <img class="img-clara" src="/guias/img/librarius-2.es.webp" alt="Una página reconocida con Versus y Librarius, lista para descargar como PDF buscable o como texto." width="520" height="698" loading="lazy" decoding="async" data-i18n-attr="alt:fig-librarius;src:img-librarius">
+        <img class="img-oscura" src="/guias/img/librarius-2.oscuro.es.webp" alt="Una página reconocida con Versus y Librarius, lista para descargar como PDF buscable o como texto." width="520" height="698" loading="lazy" decoding="async" data-i18n-attr="alt:fig-librarius;src:img-librarius-o">
+        <figcaption data-i18n="fig-librarius">Una página reconocida con Versus y Librarius, lista para descargar como PDF buscable o como texto.</figcaption>
+      </figure>
+    </div>
+
+    <h3 data-i18n="h-entrenados">Cómo se hicieron</h3>
+    <p><span data-i18n="entrenados-p1a">Los entrenamos con material de dominio público o con licencia abierta y con fotos propias; las atribuciones están en </span><a href="creditos.html" data-i18n="entrenados-p1-link">Créditos</a><span data-i18n="entrenados-p1b">. Cada archivo de modelo lleva dentro su autor, su versión y su licencia. Se pueden usar por medio de las herramientas del sitio, también con fines comerciales; lo que permite y lo que no está en los </span><a href="terminos.html" data-i18n="entrenados-p1-link2">Términos de uso</a><span data-i18n="entrenados-p1c">.</span></p>
+
+    <h3 data-i18n="h-mas">Para saber más</h3>
+    <ul>
+      <li><a href="guias/ia-propia-de-mini-cookies.html" data-i18n="mas-1">Qué hace cada modelo, dónde corre y qué licencia tiene</a></li>
+      <li><a href="guias/librarius-lector-de-texto.html" data-i18n="mas-2">Librarius: cómo lee el OCR cada línea y cómo elegir los idiomas</a></li>
+      <li><a href="guias/custos-esquinas-de-documentos.html" data-i18n="mas-3">Custos: cómo encuentra la hoja el escáner</a></li>
+      <li><a href="guias/versus-detector-de-lineas.html" data-i18n="mas-4">Versus: cómo encuentra las líneas de una página</a></li>
+    </ul>
+
+    <p style="display:flex; flex-wrap:wrap; gap:12px; margin-top:20px;">
+      <a class="boton" href="herramientas/escanear-documento.html" data-i18n="boton-escaner">Probar el escáner</a>
+      <a class="boton secundario" href="herramientas/ocr-pdf.html" data-i18n="boton-ocr">Probar el OCR</a>
+    </p>
+  </div>
+</main>
+
+<footer class="sitio">
+  <p data-i18n="footer-tagline">Mini Cookies — gratis, sin registro, sin subir tus archivos a ningún lado.</p>
+  <p><a href="todas.html" data-i18n="footer-todas">Todas las herramientas</a> · <a href="privacidad.html" data-i18n="footer-privacidad">Política de privacidad</a> · <a href="terminos.html" data-i18n="footer-terminos">Términos de uso</a> · <a href="creditos.html" data-i18n="footer-creditos">Créditos</a> · <a href="acerca.html" data-i18n="footer-acerca">Acerca de</a> · <a href="guias/index.html" data-i18n="footer-guias">Guías</a> · <a href="contacto.html" data-i18n="footer-contacto">Contacto</a></p>
+</footer>
+
+<script src="assets/js/tema.js"></script>
+<script src="assets/js/fondo-decorativo.js"></script>
+<script src="assets/js/idioma.js"></script>
+</body>
+</html>
