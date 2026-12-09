@@ -20,6 +20,7 @@
 
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { categoriaPrincipal } from './catalogo.mjs';
 
 import { SITIO_ACTUAL, ES_SEGURO } from './destinos.mjs';
@@ -210,8 +211,46 @@ export function inyectarSeo(html, rel, indice, conIngles, esIngles = false) {
  * robots.txt y sitemap.xml. Sin esto el sitio depende de que alguien enlace
  * cada página para que un buscador llegue a ella.
  */
+/**
+ * Fecha del último commit de cada archivo del repo (AAAA-MM-DD), para el
+ * <lastmod> del sitemap. Google solo confía en lastmod si es verdad: poner la
+ * fecha del build en todas las páginas le enseña a ignorarlo. Si no hay
+ * historial completo (clon superficial o sin git), devuelve null y el
+ * sitemap sale sin lastmod, que es mejor que una fecha falsa.
+ */
+function fechasDeGit() {
+  try {
+    const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+    if (git('rev-parse', '--is-shallow-repository').trim() !== 'false') return null;
+    const fechas = new Map();
+    let fecha = null;
+    // Del commit más nuevo al más viejo: la primera vez que aparece un archivo es su último cambio.
+    for (const linea of git('log', '--format=@%cs', '--name-only', '--no-renames').split('\n')) {
+      if (linea.startsWith('@')) fecha = linea.slice(1);
+      else if (linea && !fechas.has(linea)) fechas.set(linea, fecha);
+    }
+    return fechas;
+  } catch {
+    return null;
+  }
+}
+
 export function generarRobotsYSitemap(salida, rutas) {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const fechas = fechasDeGit();
+  // La página en inglés sale del mismo archivo que la española; la portada del
+  // sitio seguro es seguro-index.html. Los menús (portada, categorías,
+  // todas.html) se arman con catalogo.json: cuenta su fecha si es más nueva.
+  const lastmod = (r) => {
+    if (!fechas) return null;
+    let fuente = r.replace(/^en\//, '');
+    if (ES_SEGURO && fuente === 'index.html') fuente = 'seguro-index.html';
+    let f = fechas.get(fuente) ?? null;
+    if (f && !fuente.includes('/')) {
+      const cat = fechas.get('catalogo.json');
+      if (cat && cat > f) f = cat;
+    }
+    return f;
+  };
   const prioridad = (r) => (r === 'index.html' ? '1.0' : r.includes('/') ? '0.7' : '0.8');
 
   const urls = rutas
@@ -219,8 +258,7 @@ export function generarRobotsYSitemap(salida, rutas) {
     .sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)))
     .map((r) => `  <url>
     <loc>${escXml(urlDe(r))}</loc>
-    <lastmod>${hoy}</lastmod>
-    <priority>${prioridad(r)}</priority>
+${lastmod(r) ? `    <lastmod>${lastmod(r)}</lastmod>\n` : ''}    <priority>${prioridad(r)}</priority>
   </url>`)
     .join('\n');
 
