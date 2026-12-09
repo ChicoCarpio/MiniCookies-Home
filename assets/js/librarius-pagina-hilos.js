@@ -52,11 +52,17 @@
     const N = global.LibrariusPagina._nucleo;
     const hilos = op.hilos || Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
     const opciones = Object.assign({}, N.DEFECTOS, op.opciones);
-    const direccion = (rol, modelo) => `${op.rutaHilo}?rol=${rol}&ort=${encodeURIComponent(op.rutaOrt)}&pag=${encodeURIComponent(op.rutaPagina)}&modelo=${encodeURIComponent(modelo)}&v=4`;
+    const direccion = (rol, modelo) => `${op.rutaHilo}?rol=${rol}&ort=${encodeURIComponent(op.rutaOrt)}&pag=${encodeURIComponent(op.rutaPagina)}&modelo=${encodeURIComponent(modelo)}${rol === 'detector' && op.modeloDispositor ? '&dis=' + encodeURIComponent(op.rutaDispositor) : ''}&v=4`;
     const t0 = performance.now();
     const detector = new Trabajador(direccion('detector', op.modeloVersus));
     const trabajadores = Array.from({ length: hilos }, () => new Trabajador(direccion('lector', op.modeloLibrarius)));
-    await Promise.all([detector.pedir({ tipo: 'cargar', opciones, alfabeto: op.alfabeto }), ...trabajadores.map((t) => t.pedir({ tipo: 'cargar', opciones, alfabeto: op.alfabeto }))]);
+    try {
+      await Promise.all([detector.pedir({ tipo: 'cargar', opciones, alfabeto: op.alfabeto }), ...trabajadores.map((t) => t.pedir({ tipo: 'cargar', opciones, alfabeto: op.alfabeto }))]);
+      if (op.modeloDispositor) await detector.pedir({ tipo: 'cargarDispositor', ruta: op.modeloDispositor, rutaSeparador: op.modeloSeparador, rutaClases: op.modeloClases });      // solo con el esfuerzo alto
+    } catch (e) {                     // no quedan hilos colgados (cada uno con su modelo en memoria) de una carga que falló: quien llama vuelve a crear otros
+      detector.w.terminate(); trabajadores.forEach((t) => t.w.terminate());
+      throw e;
+    }
     const cargaMs = performance.now() - t0;
     const lectores = new Lectores(trabajadores);
     const TROZO = 16;
@@ -102,8 +108,18 @@
       }
       tiempos.grandes = (tiempos.grandes || 0) + performance.now() - t;
       const giro = N.giroDeLineas(lineas);
-      const orden = N.ordenarLineas(lineas, giro).map((i) => lineas[i]);
-      return { texto: orden.map((l) => l.texto).filter((x) => x.trim()).join('\n'), lineas: orden, giro: giro * 180 / Math.PI, invertida: invertir };
+      let orden = N.ordenarLineas(lineas, giro).map((i) => lineas[i]);
+      let texto = orden.map((l) => l.texto).filter((x) => x.trim()).join('\n'), bloques = null;
+      if (op.modeloDispositor) {                                  // Dispositor: zonas de la página -> párrafos y orden por bloques; si falla, queda el orden de siempre
+        try {
+          t = performance.now();
+          const planas = orden.map((l) => ({ centro: l.centro, u: l.u, largo: l.largo, alto: l.alto, texto: l.texto }));
+          const o = global.Dispositor.aplicar(orden, (await detector.pedir({ tipo: 'estructura', lineas: planas })).plano);
+          if (o.lineas.length) { orden = o.lineas; texto = o.texto; bloques = o.bloques; }
+          tiempos.estructura = (tiempos.estructura || 0) + performance.now() - t;
+        } catch (e) { tiempos.estructuraError = String(e && e.message || e); }
+      }
+      return { texto, lineas: orden, bloques, giro: giro * 180 / Math.PI, invertida: invertir };
     }
 
     // Una página por vez: el detector guarda la página y las líneas que está leyendo; dos lecturas simultáneas se pisarían.

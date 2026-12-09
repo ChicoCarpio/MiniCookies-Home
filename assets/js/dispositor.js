@@ -1,0 +1,401 @@
+/*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
+// Dispositor: la estructura de una página con IA propia de Mini Cookies (Dispositor Phone V1, tres modelos chicos en ONNX con onnxruntime-web): el modelo de zonas marca las ZONAS de la
+// página (título, párrafo, lista, tabla, imagen, pie de foto, encabezado o pie de página); el separador de párrafos decide, para cada par de líneas seguidas de una columna, si la
+// segunda abre un bloque nuevo; y el clasificador de bloques corrige la clase de cada bloque (título, párrafo, lista, pie de foto) cuando está seguro. Con eso las líneas que lee
+// Librarius quedan agrupadas en bloques y en orden de lectura. Si los modelos no están o fallan, quien llama sigue con el orden de líneas de siempre.
+//
+//   const zonas = await Dispositor.zonasDePagina(ort, sesion, LibrariusPagina._interno.redimensionar, gris, w, h)   -> [{ clase, caja: [x0, y0, x1, y1] }]  (píxeles de la página)
+//   const modelos = Dispositor.modelosDeSesiones(ort, sesionSeparador, sesionClases, w, h)   -> { cortes, clases, ancho, alto } (las sesiones se pueden omitir)
+//   const r = await Dispositor.estructurar(zonas, lineas, modelos)   (lineas: [{ caja, texto? }] en píxeles de la página) -> { bloques: [{ clase, caja, lineas: [índices en orden] }], fuera: [índices] }
+//        `bloques` viene en orden de lectura; `fuera` son las líneas de encabezado y pie de página (no entran en el orden). Sin `modelos`, cada zona queda como un solo bloque.
+//   Dispositor.organizar(zonas, lineasDeLibrarius, modelos)   -> { lineas (en orden), bloques, texto }: lo anterior sobre las líneas que lee Librarius (las marca con `bloque` y `claseBloque`)
+//   Dispositor.organizarPlano / Dispositor.aplicar: lo mismo en dos pasos (datos simples entre hilos: el detector calcula el plano y la página lo aplica)
+//   Dispositor.aMarkdown(paginas) / Dispositor.aDocx(paginas)   (paginas: una lista de bloques { clase, texto } por página) -> texto Markdown / documento para EscritorDocx
+//   Dispositor.cajaDeLinea({ centro, u, largo, alto })   -> [x0, y0, x1, y1] de una línea de Librarius (orientada)
+// Medido en páginas reales anotadas a mano (investigacion-estructura-ia), con las líneas que dan Versus y Librarius y validación cruzada: ver 08 de esa carpeta.
+(function (global) {
+  'use strict';
+  const CLASES = ['titulo', 'parrafo', 'lista', 'tabla', 'imagen', 'pie_de_foto', 'encabezado_pie'];
+  const LADO = 768;                                 // lado largo de la página que ve el modelo
+  const SIN_PARTIR = new Set(['titulo', 'imagen', 'tabla', 'pie_de_foto']);
+
+  const mediana = (v) => { const s = Array.from(v).sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
+  const centro = (c) => [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2];
+  const dentro = (p, c) => p[0] >= c[0] && p[0] <= c[2] && p[1] >= c[1] && p[1] <= c[3];
+  const area = (c) => (c[2] - c[0]) * (c[3] - c[1]);
+  const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+
+  function cajaDeLinea(l) {
+    const ux = Math.abs(l.u[0]), uy = Math.abs(l.u[1]);
+    const mx = (l.largo * ux + l.alto * uy) / 2, my = (l.largo * uy + l.alto * ux) / 2;
+    return [l.centro[0] - mx, l.centro[1] - my, l.centro[0] + mx, l.centro[1] + my];
+  }
+
+  // ------------------------------------------------------------------ el modelo
+  // Los mapas salen a la mitad de resolución: 7 canales de logits (uno por clase, independientes). Cada clase se separa en componentes de 4 vecinos.
+  function decodificar(mapa, mw, mhTotal, mcw, mh, e) {
+    const zonas = [], pila = new Int32Array(mcw * mh);
+    for (let c = 0; c < CLASES.length; c++) {
+      const base = c * mw * mhTotal;
+      const visto = new Uint8Array(mcw * mh);
+      for (let inicio = 0; inicio < mcw * mh; inicio++) {
+        const x0 = inicio % mcw, y0 = (inicio - x0) / mcw;
+        if (visto[inicio] || !(mapa[base + y0 * mw + x0] >= 0)) continue;
+        let tope = 0, n = 0, minx = x0, maxx = x0, miny = y0, maxy = y0;
+        pila[tope++] = inicio; visto[inicio] = 1;
+        while (tope) {
+          const p = pila[--tope], x = p % mcw, y = (p - x) / mcw;
+          n++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
+          if (x > 0 && !visto[p - 1] && mapa[base + y * mw + x - 1] >= 0) { visto[p - 1] = 1; pila[tope++] = p - 1; }
+          if (x < mcw - 1 && !visto[p + 1] && mapa[base + y * mw + x + 1] >= 0) { visto[p + 1] = 1; pila[tope++] = p + 1; }
+          if (y > 0 && !visto[p - mcw] && mapa[base + (y - 1) * mw + x] >= 0) { visto[p - mcw] = 1; pila[tope++] = p - mcw; }
+          if (y < mh - 1 && !visto[p + mcw] && mapa[base + (y + 1) * mw + x] >= 0) { visto[p + mcw] = 1; pila[tope++] = p + mcw; }
+        }
+        if (n < 6) continue;
+        // +1 píxel del mapa por lado: se deshace el encogido con que se entrenó cada caja
+        zonas.push({ clase: CLASES[c], caja: [(minx - 1) * 2 / e, (miny - 1) * 2 / e, (maxx + 2) * 2 / e, (maxy + 2) * 2 / e] });
+      }
+    }
+    return zonas;
+  }
+
+  async function zonasDePagina(ort, sesion, redimensionar, gris, w, h) {
+    const e = LADO / Math.max(w, h);
+    const pw = Math.max(32, Math.round(w * e)), ph = Math.max(32, Math.round(h * e));
+    const pequena = redimensionar(gris, w, h, pw, ph, false);
+    const aw = pw + ((32 - (pw % 32)) % 32), ah = ph + ((32 - (ph % 32)) % 32);
+    const entrada = new Float32Array(aw * ah).fill(1);
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) entrada[y * aw + x] = pequena[y * pw + x] / 255;
+    const salida = await sesion.run({ pagina: new ort.Tensor('float32', entrada, [1, 1, ah, aw]) });
+    return decodificar(salida.mapa.data, aw / 2, ah / 2, (pw + 1) >> 1, (ph + 1) >> 1, e);
+  }
+
+  // ------------------------------------------------------------------ reglas de párrafo (solo geometría)
+  // Trozos de una misma fila (fórmulas, exponentes, huecos chicos) se funden en una línea. Devuelve { cajas: Map(id -> caja), mapa: Map(índice original -> id) }.
+  function fundir(cajasLineas, ids) {
+    const cajas = new Map(ids.map((i) => [i, cajasLineas[i].slice()])), miembros = new Map(ids.map((i) => [i, [i]]));
+    let cambio = true;
+    while (cambio) {
+      cambio = false;
+      for (const i of Array.from(cajas.keys())) {
+        for (const j of Array.from(cajas.keys())) {
+          if (i === j || !cajas.has(i) || !cajas.has(j)) continue;
+          const A = cajas.get(i), B = cajas.get(j), ha = A[3] - A[1], hb = B[3] - B[1];
+          const yo = Math.min(A[3], B[3]) - Math.max(A[1], B[1]), dx = B[0] - A[2];
+          if (yo >= 0.6 * Math.min(ha, hb) && dx >= -0.3 * ha && dx < 2.0 * Math.max(ha, hb)) {
+            cajas.set(i, union(A, B)); miembros.get(i).push(...miembros.get(j)); miembros.delete(j); cajas.delete(j); cambio = true;
+          }
+        }
+      }
+    }
+    const mapa = new Map();
+    for (const [i, ms] of miembros) for (const o of ms) mapa.set(o, i);
+    return { cajas, mapa };
+  }
+
+  // ------------------------------------------------------------------ separador de párrafos aprendido
+  // Para cada par de líneas seguidas de una columna, un clasificador chico (Dispositor Phone V1, archivo `dispositor-phone-v1-separador.onnx`) dice si la segunda abre
+  // un bloque nuevo. Los rasgos son de geometría (en alturas de línea y relativos a la columna) y del texto que lee Librarius; los mismos que usa el entrenamiento
+  // (investigacion-estructura-ia/ia/dispositor/separador.py): si cambia uno, cambia el modelo.
+  // Las expresiones de Python son Unicode: \d es cualquier dígito decimal (también los de ancho completo «１» que lee Librarius Phone O), \b mira letras y números de
+  // cualquier escritura y re.I junta «i» con «İ» y «ı». Aquí van escritas para dar lo mismo: \p{Nd}, (?![\p{L}\p{N}_]) en lugar de \b (y «fig.» sale de «fig» + [\s.:]*)
+  // y [iİı]. Lo mismo con str.isdigit (DIGITO: también ² ₂ ①…) y str.isupper (\p{Uppercase}).
+  const MARCA = /^\s*(?:[•·▪‣○●■◦*–—-]\s|\(?\p{Nd}{1,3}[.)]\s|\(?[a-zA-Z][.)]\s|\(?[ivxIVX]{1,5}[.)]\s)/u;
+  const PIE = /^\s*(?:f[iİı]g(?:ura|ure)?|tabla|table(?:au|lle)?|tabela|tabelle|cuadro|quadro|gr[aá]f[iİı]co|abb(?:[iİı]ldung)?|chart)(?![\p{L}\p{N}_])[\s.:]*\p{Nd}/iu;
+  const FIN = /[.!?:;»”"')\]]\s*$/;
+  const NUM_FIN = /\p{Nd}+(?:\s*[-–,]\s*\p{Nd}+)*\s*$/u;
+  const DIGITO = /[\p{Nd}\u{B2}-\u{B3}\u{B9}\u{1369}-\u{1371}\u{19DA}\u{2070}\u{2074}-\u{2079}\u{2080}-\u{2089}\u{2460}-\u{2468}\u{2474}-\u{247C}\u{2488}-\u{2490}\u{24EA}\u{24F5}-\u{24FD}\u{24FF}\u{2776}-\u{277E}\u{2780}-\u{2788}\u{278A}-\u{2792}\u{10A40}-\u{10A43}\u{10E60}-\u{10E68}\u{11052}-\u{1105A}\u{1F100}-\u{1F10A}]/u;
+  const MAYUSCULA = /^\p{Uppercase}$/u;
+  const NUM_PAGINA = /^[\p{Nd}IVXLCivxlc.\-–—\s]{1,8}$/u;           // un número de página suelto (arábigo o romano)
+  const N_RASGOS = 28, ZONAS_SEPARADOR = ['titulo', 'parrafo', 'lista', 'tabla', 'imagen', 'pie_de_foto', 'sin'];
+  const largoTexto = (t) => Array.from(t).length;
+
+  // Apila las líneas `ids` por columna: cada una se une con la de abajo más cercana (misma columna, altura parecida). Devuelve listas de índices, de arriba hacia abajo.
+  function pilas(cajas, ids, hm) {
+    ids = ids.slice().sort((a, b) => cajas[a][1] - cajas[b][1] || cajas[a][0] - cajas[b][0]);
+    const padre = new Map(ids.map((i) => [i, i]));
+    const raiz = (i) => { while (padre.get(i) !== i) { padre.set(i, padre.get(padre.get(i))); i = padre.get(i); } return i; };
+    for (const a of ids) {
+      const A = cajas[a], ha = A[3] - A[1];
+      let mejor = null, dmin = null;
+      for (const b of ids) {
+        const B = cajas[b];
+        if (b === a || B[1] < A[3] - 0.5 * ha) continue;
+        const hb = B[3] - B[1], ov = Math.min(A[2], B[2]) - Math.max(A[0], B[0]);
+        if (ov < 0.4 * Math.min(A[2] - A[0], B[2] - B[0]) && Math.abs(A[0] - B[0]) >= 2.5 * hm) continue;
+        const r = hb / Math.max(ha, 1e-6);
+        if (r < 0.5 || r > 2.0) continue;
+        const d = B[1] - A[3];
+        if (d > 1.7 * ha) continue;
+        if (dmin === null || d < dmin) { mejor = b; dmin = d; }
+      }
+      if (mejor !== null) padre.set(raiz(mejor), raiz(a));
+    }
+    const out = new Map();
+    for (const i of ids) { const r = raiz(i); if (!out.has(r)) out.set(r, []); out.get(r).push(i); }
+    return Array.from(out.values()).map((v) => v.sort((a, b) => cajas[a][1] - cajas[b][1]));
+  }
+
+  // Rasgos de los pares (ls[k-1], ls[k]) de una pila: una lista de N_RASGOS números por par.
+  function rasgosPila(cajas, textos, ls, claseZona, hm) {
+    const izq = Math.min(...ls.map((i) => cajas[i][0])), der = Math.max(...ls.map((i) => cajas[i][2])), ancho = Math.max(der - izq, 1.0);
+    const just = ls.filter((i) => cajas[i][2] >= der - 1.2 * hm).length / ls.length;
+    const huecos = []; for (let k = 0; k < ls.length - 1; k++) huecos.push(cajas[ls[k + 1]][1] - cajas[ls[k]][3]);
+    const tip = huecos.length ? mediana(huecos) : 0;
+    const zc = ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0));
+    const filas = [];
+    for (let k = 1; k < ls.length; k++) {
+      const p = cajas[ls[k - 1]], l = cajas[ls[k]], tp = (textos[ls[k - 1]] || '').trim(), tl = (textos[ls[k]] || '').trim();
+      const hp = Math.max(p[3] - p[1], 1.0), hl = Math.max(l[3] - l[1], 1.0), primera = Array.from(tl)[0] || '';
+      filas.push([
+        (l[0] - izq) / hm, (p[0] - izq) / hm, (der - p[2]) / hm, (der - l[2]) / hm,
+        (l[1] - p[3]) / hl, ((l[1] - p[3]) - tip) / hl, hl / hp, just, (p[2] - p[0]) / ancho, (l[2] - l[0]) / ancho,
+        FIN.test(tp) ? 1 : 0, tp.endsWith('-') ? 1 : 0, MAYUSCULA.test(primera) ? 1 : 0, primera && DIGITO.test(primera) ? 1 : 0, MARCA.test(tl) ? 1 : 0, PIE.test(tl) ? 1 : 0,
+        NUM_FIN.test(tp) ? 1 : 0, Math.min(largoTexto(tp), 120) / 120, Math.min(largoTexto(tl), 120) / 120, k / ls.length, ls.length / 40, ...zc]);
+    }
+    return filas;
+  }
+
+  // ------------------------------------------------------------------ clase de cada bloque aprendida
+  // Un segundo clasificador chico (`dispositor-phone-v1-clases.onnx`) decide si un bloque es párrafo, título, elemento de lista o pie de foto a partir de su texto, su geometría y
+  // la zona que marcó el modelo; solo cambia la clase de la zona con confianza (0,8; un título de la zona, 0,95). Mismos rasgos que clases_bloque.py del entrenamiento.
+  const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 30, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
+  function rasgosBloque(cajas, textos, ids, claseZona, hm, W, H) {
+    ids = ids.slice().sort((a, b) => cajas[a][1] - cajas[b][1] || cajas[a][0] - cajas[b][0]);
+    const ts = ids.map((i) => (textos[i] || '').trim());
+    const x0 = Math.min(...ids.map((i) => cajas[i][0])), y0 = Math.min(...ids.map((i) => cajas[i][1])), x1 = Math.max(...ids.map((i) => cajas[i][2])), y1 = Math.max(...ids.map((i) => cajas[i][3]));
+    const t0 = ts[0], tl = ts[ts.length - 1], todo = ts.join(' '), cs = Array.from(todo);
+    const alto = ids.reduce((a, i) => a + (cajas[i][3] - cajas[i][1]), 0) / ids.length;
+    const letras = cs.filter((c) => /\p{L}/u.test(c));
+    const primera = Array.from(t0)[0] || '';
+    return [
+      ids.length / 10, Math.min(cs.length, 400) / 400, (x1 - x0) / W, (y1 - y0) / H, x0 / W, y0 / H, (W - x1) / W, alto / hm,
+      MARCA.test(t0) ? 1 : 0, PIE.test(t0) ? 1 : 0, MAYUSCULA.test(primera) ? 1 : 0, FIN.test(tl) ? 1 : 0, NUM_FIN.test(tl) ? 1 : 0,
+      ts.filter((t) => NUM_FIN.test(t)).length / ts.length, letras.filter((c) => MAYUSCULA.test(c)).length / Math.max(letras.length, 1), cs.filter((c) => DIGITO.test(c)).length / Math.max(cs.length, 1),
+      Math.abs((x0 + x1) / 2 - W / 2) < 0.04 * W ? 1 : 0, ids.length === 1 ? 1 : 0, Math.min(largoTexto(t0), 100) / 100, t0.endsWith(':') ? 1 : 0,
+      ids.filter((i) => cajas[i][0] - x0 > 0.8 * hm).length / ids.length, ...ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0)),
+      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\s+\S/u.test(t0) ? 1 : 0];
+  }
+
+  // ------------------------------------------------------------------ orden de lectura: corte recursivo X-Y sobre cajas
+  function xycut(items) {
+    if (items.length <= 1) return items.map((it) => it.id);
+    const hs = mediana(items.map((it) => it.caja[3] - it.caja[1])) || 1;
+    const mejor = (a, b) => {
+      const s = items.slice().sort((p, q) => p.caja[a] - q.caja[a]);
+      let fin = s[0].caja[b], hueco = 0, corte = null;
+      for (let k = 1; k < s.length; k++) { const g = s[k].caja[a] - fin; if (g > hueco) { hueco = g; corte = k; } fin = Math.max(fin, s[k].caja[b]); }
+      return { hueco, corte, s };
+    };
+    const y = mejor(1, 3), x = mejor(0, 2);
+    if (Math.max(y.hueco, x.hueco) < 0.3 * hs) {
+      return items.slice().sort((p, q) => Math.round(p.caja[1] / hs) - Math.round(q.caja[1] / hs) || p.caja[0] - q.caja[0]).map((it) => it.id);
+    }
+    const c = (y.hueco >= 0.9 * x.hueco && y.hueco >= 0.3 * hs) ? y : x;
+    return xycut(c.s.slice(0, c.corte)).concat(xycut(c.s.slice(c.corte)));
+  }
+
+  // Líneas de un bloque en orden de lectura: por filas (centros a la misma altura en el marco de la página enderezado) y, dentro de cada fila, de izquierda a derecha.
+  // Una página que sale algo inclinada parte una línea en trozos con alturas distintas: ordenar solo por la altura los mezcla.
+  function ordenarFilas(ids, rots, alto) {
+    const s = ids.slice().sort((a, b) => rots[a][1] - rots[b][1]), filas = [];
+    for (const i of s) {
+      const f = filas[filas.length - 1];
+      if (f && Math.abs(rots[i][1] - f.cy / f.ids.length) < 0.5 * alto(i)) { f.ids.push(i); f.cy += rots[i][1]; } else filas.push({ ids: [i], cy: rots[i][1] });
+    }
+    return [].concat(...filas.map((f) => f.ids.sort((a, b) => rots[a][0] - rots[b][0])));
+  }
+
+  // ------------------------------------------------------------------ juntar zonas y líneas
+  // `lineas[i].rot` (opcional): el centro de la línea en el marco enderezado, para ordenar dentro de un bloque.
+  // `modelos` (opcional): { cortes, clases, ancho, alto }. `cortes(filas)` recibe los rasgos de los pares (lista de listas de N_RASGOS) y devuelve un logit por par (> 0 = la segunda
+  // línea abre un bloque); sin ella no se parte nada dentro de una zona (queda lo que dice el modelo). `clases(filas)` recibe los rasgos de los bloques (N_RASGOS_BLOQUE) y devuelve
+  // 4 probabilidades por bloque (parrafo, titulo, lista, pie_de_foto); necesita `ancho` y `alto` de la página.
+  async function estructurar(zonas, lineas, modelos) {
+    const cortes = modelos && modelos.cortes, clases = modelos && modelos.clases;
+    const cajas = lineas.map((l) => l.caja);
+    const rots = lineas.map((l, i) => l.rot || centro(cajas[i]));
+    const hm = mediana(cajas.map((c) => c[3] - c[1]));
+    const cuerpo = zonas.filter((z) => z.clase !== 'encabezado_pie'), encabezados = zonas.filter((z) => z.clase === 'encabezado_pie');
+    const menor = (p, lista) => lista.map((z, k) => [z, k]).filter(([z]) => dentro(p, z.caja)).sort((a, b) => area(a[0].caja) - area(b[0].caja))[0];
+    const porZona = new Map(), fuera = [];
+    lineas.forEach((l, i) => {
+      const p = centro(cajas[i]), z = menor(p, cuerpo);
+      if (z) { if (!porZona.has(z[1])) porZona.set(z[1], []); porZona.get(z[1]).push(i); return; }
+      if (menor(p, encabezados)) { fuera.push(i); return; }
+      if (!porZona.has(-1)) porZona.set(-1, []); porZona.get(-1).push(i);          // sin zona: se tratan como un párrafo
+    });
+    // pilas de cada zona (con los trozos de una fila fundidos) y rasgos de todos los pares de la página, para una sola llamada al clasificador
+    const zonasArmadas = [], filas = [];
+    for (const [k, ids] of porZona) {
+      const clase = k < 0 ? 'parrafo' : cuerpo[k].clase;
+      if (SIN_PARTIR.has(clase)) { zonasArmadas.push({ clase, pilas: [[ids]] }); continue; }
+      const { cajas: fund, mapa } = fundir(cajas, ids);
+      const miem = new Map();
+      for (const [o, f] of mapa) { if (!miem.has(f)) miem.set(f, []); miem.get(f).push(o); }
+      const cf = {}, tf = {};
+      for (const [f, c] of fund) { cf[f] = c; tf[f] = miem.get(f).slice().sort((a, b) => cajas[a][0] - cajas[b][0]).map((o) => lineas[o].texto || '').join(' '); }
+      const armadas = [];
+      for (const pila of pilas(cf, Array.from(fund.keys()), hm)) {
+        const grupos = pila.map((f) => miem.get(f));
+        if (pila.length > 1) for (const fila of rasgosPila(cf, tf, pila, clase, hm)) filas.push(fila);
+        armadas.push(grupos);
+      }
+      zonasArmadas.push({ clase, pilas: armadas });
+    }
+    const logits = filas.length && cortes ? await cortes(filas) : null;
+    let n = 0;
+    const grupos = [];
+    for (const z of zonasArmadas) {
+      for (const pila of z.pilas) {
+        let actual = [];
+        pila.forEach((g, t) => {
+          if (t > 0) { const corte = logits ? logits[n] > 0 : false; n++; if (corte) { grupos.push({ clase: z.clase, ids: actual }); actual = []; } }
+          actual = actual.concat(g);
+        });
+        grupos.push({ clase: z.clase, ids: actual });
+      }
+    }
+    // clase de cada bloque: la de la zona, salvo que el clasificador de bloques esté seguro de otra
+    if (clases && modelos.ancho > 0 && modelos.alto > 0) {
+      const textos = lineas.map((l) => l.texto), idx = [];
+      grupos.forEach((g, k) => { if (g.clase !== 'imagen' && g.clase !== 'tabla') idx.push(k); });
+      if (idx.length) {
+        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto)));
+        idx.forEach((k, j) => {
+          let m = 0; for (let c = 1; c < 4; c++) if (pr[j * 4 + c] > pr[j * 4 + m]) m = c;
+          if (pr[j * 4 + m] >= (grupos[k].clase === 'titulo' ? UMBRAL_TITULO : UMBRAL_CLASE)) grupos[k].clase = CLASES_BLOQUE[m];
+        });
+      }
+    }
+    // un número de página suelto arriba o abajo es encabezado o pie aunque el modelo no lo haya marcado
+    if (modelos && modelos.alto > 0) {
+      for (let k = grupos.length - 1; k >= 0; k--) {
+        const ids = grupos[k].ids;
+        if (ids.length !== 1) continue;
+        const cy = (cajas[ids[0]][1] + cajas[ids[0]][3]) / 2;
+        if (NUM_PAGINA.test((lineas[ids[0]].texto || '').trim()) && (cy < 0.08 * modelos.alto || cy > 0.92 * modelos.alto)) { fuera.push(ids[0]); grupos.splice(k, 1); }
+      }
+    }
+    const armados = grupos.map(({ clase, ids }) => {
+      const o = ordenarFilas(ids, rots, (i) => cajas[i][3] - cajas[i][1]);
+      let caja = cajas[ids[0]]; for (const i of ids.slice(1)) caja = union(caja, cajas[i]);
+      return { clase, caja, lineas: o };
+    });
+    const orden = xycut(armados.map((g, id) => ({ id, caja: g.caja })));
+    return { bloques: orden.map((id) => armados[id]), fuera };
+  }
+
+  // Une las líneas de un párrafo en una sola: si una línea acaba en guion y la siguiente empieza en minúscula es una palabra partida.
+  function unir(textos) {
+    let s = '';
+    for (const t0 of textos) {
+      const t = (t0 || '').trim();
+      if (!t) continue;
+      if (!s) s = t;
+      else if (/\p{L}[-‐‑]$/u.test(s) && /^\p{Ll}/u.test(t)) s = s.slice(0, -1) + t;
+      else s += ' ' + t;
+    }
+    return s;
+  }
+  function textoDe(clase, textos) {
+    return (clase === 'tabla' || clase === 'imagen') ? textos.map((x) => (x || '').trim()).filter(Boolean).join('\n') : unir(textos);
+  }
+  const textoDeBloque = (b, lineas) => textoDe(b.clase, b.lineas.map((i) => lineas[i].texto));
+  const texto = (bloques, lineas) => bloques.map((b) => textoDeBloque(b, lineas)).filter(Boolean).join('\n\n');
+
+  // Estructura de las líneas de Librarius ({ centro, u, largo, alto, texto }) sin tocarlas: { bloques: [{ clase, lineas: [índices de `lineas`] }], ... } en orden de lectura,
+  // con las líneas de encabezado y pie de página al final (una por bloque). Solo cuentan las líneas con texto. Todo son datos simples: el detector lo devuelve entre hilos.
+  async function organizarPlano(zonas, lineas, modelos) {
+    const utiles = []; lineas.forEach((l, i) => { if ((l.texto || '').trim()) utiles.push(i); });
+    const us = utiles.map((i) => lineas[i]);
+    let sx = 0, sy = 0; for (const l of us) { sx += l.largo * l.u[0]; sy += l.largo * l.u[1]; }
+    const giro = Math.atan2(sy, sx), co = Math.cos(-giro), si = Math.sin(-giro);
+    const r = await estructurar(zonas, us.map((l) => ({ caja: cajaDeLinea(l), texto: l.texto, rot: [co * l.centro[0] - si * l.centro[1], si * l.centro[0] + co * l.centro[1]] })), modelos);
+    const bloques = r.bloques.map((b) => ({ clase: b.clase, lineas: b.lineas.map((i) => utiles[i]) }));
+    for (const i of r.fuera) bloques.push({ clase: 'encabezado_pie', lineas: [utiles[i]] });
+    return { bloques };
+  }
+  // Aplica la estructura a las líneas: las marca con `bloque` (número en orden de lectura) y `claseBloque`. Devuelve { lineas (en orden), bloques: [{ clase, lineas }], texto }.
+  function aplicar(lineas, plano) {
+    const ordenadas = [], bloques = [];
+    for (const b of plano.bloques) {
+      const ls = b.lineas.map((i) => lineas[i]);
+      ls.forEach((l) => { l.bloque = bloques.length; l.claseBloque = b.clase; });
+      bloques.push({ clase: b.clase, lineas: ls }); ordenadas.push(...ls);
+    }
+    return { lineas: ordenadas, bloques, texto: textoDeLineas(ordenadas) };
+  }
+  async function organizar(zonas, lineas, modelos) { return aplicar(lineas, await organizarPlano(zonas, lineas, modelos)); }
+  // Los dos clasificadores como funciones `cortes` y `clases` a partir de sus sesiones de onnxruntime (la de clases es opcional).
+  function modelosDeSesiones(ort, separador, clases, ancho, alto) {
+    return {
+      cortes: separador ? cortesDeSesion(ort, separador) : null, ancho, alto,
+      clases: clases ? async (filas) => {
+        const x = new Float32Array(filas.length * N_RASGOS_BLOQUE); filas.forEach((f, i) => x.set(f, i * N_RASGOS_BLOQUE));
+        return (await clases.run({ rasgos: new ort.Tensor('float32', x, [filas.length, N_RASGOS_BLOQUE]) })).clase.data;
+      } : null,
+    };
+  }
+  // El separador como función `cortes` a partir de una sesión de onnxruntime: la entrada «rasgos» (N, 28) y la salida «corte» (N, 1) con logits.
+  function cortesDeSesion(ort, sesion) {
+    return async (filas) => {
+      const x = new Float32Array(filas.length * N_RASGOS); filas.forEach((f, i) => x.set(f, i * N_RASGOS));
+      return (await sesion.run({ rasgos: new ort.Tensor('float32', x, [filas.length, N_RASGOS]) })).corte.data;
+    };
+  }
+  // El texto de líneas ya marcadas con `bloque` y `claseBloque` (seguidas): párrafos separados por una línea en blanco.
+  function bloquesDeLineas(lineas) {
+    const bloques = [];
+    for (const l of lineas) {
+      const u = bloques[bloques.length - 1];
+      if (u && u.id === l.bloque) u.textos.push(l.texto); else bloques.push({ id: l.bloque, clase: l.claseBloque, textos: [l.texto] });
+    }
+    return bloques.map((b) => ({ clase: b.clase, texto: textoDe(b.clase, b.textos) })).filter((b) => b.texto);
+  }
+  const textoDeLineas = (lineas) => bloquesDeLineas(lineas).map((b) => b.texto).join('\n\n');
+
+  // ------------------------------------------------------------------ salidas con estructura
+  // `paginas`: una lista por página de bloques { clase, texto } (los que devuelve OcrLibrarius.leerPagina con estructura). Los encabezados y pies de página no entran.
+  const util = (b) => b.clase !== 'encabezado_pie' && b.texto;
+  // La viñeta que leyó el OCR sobra: la pone la lista del Markdown o del Word.
+  const sinVineta = (t) => t.replace(/^\s*[•·▪◦‣∙●○■□–—*+-]\s+/u, '');
+  // Texto literal en Markdown: los signos de formato y, al principio de cada renglón, lo que abriría una lista («- », «+ », «1. »).
+  const literal = (t) => t.replace(/([\\*_`#>~|[\]<])/g, '\\$1').replace(/^([-+])(?=\s)/gm, '\\$1').replace(/^(\d+)([.)])(?=\s)/gm, '$1\\$2');
+  function aMarkdown(paginas) {
+    const salida = [];
+    for (const bloques of paginas) {
+      const trozos = [];
+      for (const b of (bloques || []).filter(util)) {
+        const t = literal(b.clase === 'lista' ? sinVineta(b.texto) : b.texto);
+        if (b.clase === 'titulo') trozos.push('## ' + t.replace(/\n/g, ' '));
+        else if (b.clase === 'lista') trozos.push('- ' + t.replace(/\n/g, ' '));
+        else if (b.clase === 'pie_de_foto') trozos.push('*' + t.replace(/\n/g, ' ') + '*');
+        else if (b.clase === 'imagen' || b.clase === 'tabla') trozos.push(t.split('\n').map((x) => '> ' + x).join('\n'));
+        else trozos.push(t);
+      }
+      // los elementos de una lista seguidos van juntos, sin línea en blanco entre ellos
+      let md = '';
+      trozos.forEach((t, i) => { md += (i ? (t.startsWith('- ') && trozos[i - 1].startsWith('- ') ? '\n' : '\n\n') : '') + t; });
+      if (md) salida.push(md);
+    }
+    return salida.join('\n\n---\n\n') + '\n';
+  }
+  // Documento para EscritorDocx.aBlob: títulos con estilo de título, listas con viñeta, pies de foto en cursiva y un salto de página entre páginas.
+  function aDocx(paginas) {
+    const hijos = [];
+    const parrafo = (texto, extra) => ({ tipo: 'parrafo', ...extra, hijos: texto.split('\n').flatMap((t, i) => (i ? [{ texto: '\n' }] : []).concat([{ texto: t, ...(extra && extra.run) }])) });
+    paginas.forEach((bloques, p) => {
+      if (p && hijos.length) hijos.push({ tipo: 'parrafo', hijos: [{ salto: 'pagina' }] });
+      for (const b of (bloques || []).filter(util)) {
+        if (b.clase === 'titulo') hijos.push({ tipo: 'parrafo', titulo: 2, hijos: [{ texto: b.texto.replace(/\n/g, ' ') }] });
+        else if (b.clase === 'lista') hijos.push({ tipo: 'parrafo', lista: { vineta: true, nivel: 0 }, hijos: [{ texto: sinVineta(b.texto).replace(/\n/g, ' ') }] });
+        else if (b.clase === 'pie_de_foto') hijos.push({ tipo: 'parrafo', hijos: [{ texto: b.texto.replace(/\n/g, ' '), cursiva: true }] });
+        else hijos.push(parrafo(b.texto));
+      }
+    });
+    return { hijos: hijos.length ? hijos : [{ tipo: 'parrafo', hijos: [{ texto: '' }] }] };
+  }
+
+  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
+})(typeof window !== 'undefined' ? window : globalThis);
