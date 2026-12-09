@@ -1,7 +1,7 @@
 # Licencia de Código Fuente y Modelos de Mini Cookies (LCFM)
 
-Versión 1.1, 2026-11-15 (reemplaza a la versión 1.0, «Licencia de Código Fuente de Mini
-Cookies», de 2026-11-02)
+Versión 1.2, 2026-12-09 (reemplaza a la versión 1.1, de 2026-11-15, que a su vez reemplazó a la
+versión 1.0, «Licencia de Código Fuente de Mini Cookies», de 2026-11-02)
 
 Copyright © 2026 Daniels Torres Solano. Todos los derechos reservados.
 
@@ -15,8 +15,8 @@ Sitio web: https://www.minicookies.net
 > evaluate AI models. You may not copy substantial
 > parts of it, redistribute it, build modified versions for other products, or use it in
 > other products or services (free or paid, public or internal), without written permission
-> from the copyright holder. Mini Cookies' own AI models (Custos, Librarius and Versus, the
-> "Models") may only be used through the tools on the site: you may not copy them for other
+> from the copyright holder. Mini Cookies' own AI models (Custos, Librarius, Versus, Vestigator,
+> Restitutor and any later ones, the "Models") may only be used through the tools on the site: you may not copy them for other
 > uses, redistribute, modify, retrain or use them to train other models (section 13). The site's
 > texts, guides, images and designs may not be used to train AI systems (section 14). Using the
 > tools on https://www.minicookies.net is free for everyone, including
@@ -216,8 +216,9 @@ https://www.minicookies.net/contacto
 
 ## 13. Modelos de inteligencia artificial propios
 
-**13.1 Qué son.** Custos, Librarius y Versus (en adelante, «los Modelos») fueron diseñados y
-entrenados por el titular. El titular los protege como programas de cómputo y producciones
+**13.1 Qué son.** Custos, Librarius, Versus, Vestigator y Restitutor, y los demás modelos de
+inteligencia artificial propios que el titular publique en `assets/modelos/` o en cualquier
+otro lugar (en adelante, «los Modelos»), fueron diseñados y entrenados por el titular. El titular los protege como programas de cómputo y producciones
 intelectuales conforme a la Ley N.º 6683. Además, las
 reglas de esta sección son condiciones de uso del sitio y de sus archivos, y se aplican
 aunque alguna parte de un Modelo no alcanzara protección de derecho de autor.
@@ -270,9 +271,9 @@ forma legible por máquinas en el archivo `robots.txt` del sitio. No impide que 
 buscadores indexen el sitio ni que una persona use un asistente de inteligencia artificial
 para consultar o resumir una página para su propio uso.
 
-Los usos hechos conforme a la versión 1.0 de esta licencia mientras estuvo vigente no se ven
-afectados.
+Los usos hechos conforme a las versiones 1.0 y 1.1 de esta licencia mientras estuvieron
+vigentes no se ven afectados.
 
 ---
 
-Fin de la Licencia de Código Fuente y Modelos de Mini Cookies (LCFM) 1.1
+Fin de la Licencia de Código Fuente y Modelos de Mini Cookies (LCFM) 1.2
