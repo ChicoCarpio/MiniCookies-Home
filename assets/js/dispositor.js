@@ -117,9 +117,21 @@
     return Array.from(g.values()).filter((v) => v.length > 1);
   }
   // La línea vecina de la misma fila a la que se pega la etiqueta `i` (la más cercana, hasta 14 alturas), o null (igual que hibrido.socio_de_etiqueta).
+  function conTextoVecino(cajas, textos, i, candidatos) {
+    const A = cajas[i], ha = A[3] - A[1];
+    for (const q of candidatos) {
+      if (q === i || etiqueta(textos[q])) continue;
+      const B = cajas[q];
+      if (Math.min(A[2], B[2]) - Math.max(A[0], B[0]) < 0.5 * (A[2] - A[0])) continue;
+      const gv = Math.max(B[1] - A[3], A[1] - B[3]);
+      if (gv >= -0.2 * ha && gv < 1.7 * ha) return true;
+    }
+    return false;
+  }
   function socioDeEtiqueta(cajas, textos, i, candidatos, tope) {
     const A = cajas[i], ha = A[3] - A[1];
     let mejor = null;
+    if (conTextoVecino(cajas, textos, i, candidatos)) return null;
     for (const j of candidatos) {
       if (j === i || etiqueta(textos[j])) continue;
       const B = cajas[j], hb = B[3] - B[1];
@@ -197,6 +209,8 @@
       const enCol = etiquetasEnColumna(cajasF, textoDe, Array.from(cajas.keys()));
       for (const i of Array.from(cajas.keys())) {
         if (!cajas.has(i) || miembros.get(i).length !== 1 || !etiqueta(textos[miembros.get(i)[0]])) continue;
+        const cajasAhora = {}, textoAhora = {}; for (const [k, c] of cajas) { cajasAhora[k] = c; textoAhora[k] = miembros.get(k).length === 1 ? textos[miembros.get(k)[0]] : 'x'; }
+        if (conTextoVecino(cajasAhora, textoAhora, i, Array.from(cajas.keys()))) continue;
         const A = cajas.get(i), ha = A[3] - A[1];
         let mejor = null;
         for (const j of cajas.keys()) {
@@ -338,9 +352,10 @@
   }
 
   // ------------------------------------------------------------------ orden de lectura: corte recursivo X-Y sobre cajas
-  function xycut(items) {
+  // `hs`: altura de una línea de texto (los huecos se miden en líneas: con la mediana de los bloques, que son altos, un hueco entre columnas parecía chico)
+  function xycut(items, hs0) {
     if (items.length <= 1) return items.map((it) => it.id);
-    const hs = mediana(items.map((it) => it.caja[3] - it.caja[1])) || 1;
+    const hs = hs0 || mediana(items.map((it) => it.caja[3] - it.caja[1])) || 1;
     const mejor = (a, b) => {
       const s = items.slice().sort((p, q) => p.caja[a] - q.caja[a]);
       let fin = s[0].caja[b], hueco = 0, corte = null;
@@ -351,8 +366,9 @@
     if (Math.max(y.hueco, x.hueco) < 0.3 * hs) {
       return items.slice().sort((p, q) => Math.round(p.caja[1] / hs) - Math.round(q.caja[1] / hs) || p.caja[0] - q.caja[0]).map((it) => it.id);
     }
-    const c = (y.hueco >= 0.9 * x.hueco && y.hueco >= 0.3 * hs) ? y : x;
-    return xycut(c.s.slice(0, c.corte)).concat(xycut(c.s.slice(c.corte)));
+    // Un hueco vertical solo gana si es mucho mayor que el canal entre columnas (si no, se leía por franjas y las columnas salían mezcladas)
+    const c = (y.hueco >= 0.3 * hs && (y.hueco >= 3.0 * x.hueco || x.hueco < 0.3 * hs)) ? y : x;
+    return xycut(c.s.slice(0, c.corte), hs0).concat(xycut(c.s.slice(c.corte), hs0));
   }
 
   // Líneas de un bloque en orden de lectura: por filas (centros a la misma altura en el marco de la página enderezado) y, dentro de cada fila, de izquierda a derecha.
@@ -468,7 +484,7 @@
       armados.sort((x, y) => x.lineas[0] - y.lineas[0]);
       return { bloques: armados, fuera };
     }
-    const orden = xycut(armados.map((g, id) => ({ id, caja: g.caja })));
+    const orden = xycut(armados.map((g, id) => ({ id, caja: g.caja })), hm);
     return { bloques: orden.map((id) => armados[id]), fuera };
   }
 
