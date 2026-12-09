@@ -463,6 +463,8 @@
   const OPCIONES_OCR = [
     { id: 'idiomas', tipo: 'select', defecto: 'spa+eng', etiqueta: { es: 'Idioma del texto', en: 'Text language' }, valores: IDIOMAS_OCR },
     { id: 'enderezar', tipo: 'casilla', defecto: true, etiqueta: { es: 'Enderezar páginas torcidas', en: 'Straighten tilted pages' } },
+    { id: 'esfuerzo', tipo: 'select', defecto: 'normal', etiqueta: { es: 'Esfuerzo', en: 'Effort' },
+      valores: [{ valor: 'normal', es: 'Normal', en: 'Normal' }, { valor: 'alto', es: 'Alto (párrafos y títulos, con IA)', en: 'High (paragraphs and titles, with AI)' }] },   // alto suma Dispositor: el texto sale por párrafos
   ];
   // Varios archivos a la vez (simultaneos): todos comparten el mismo lector de Librarius (ocr-librarius.js pone las páginas en fila y
   // reparte cada una entre sus hilos), así que el tope solo limita cuántos archivos se abren y se dibujan juntos (la memoria).
@@ -472,14 +474,15 @@
     const movil = navigator.userAgentData ? navigator.userAgentData.mobile : /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
     return movil ? 1 : Math.max(1, Math.min(4, Math.floor(nucleos / 2)));
   };
-  const motoresOcr = new Map();   // idiomas -> Promise<lector>, compartido por los dos módulos y por todos los archivos de una ejecución
-  async function conMotorOcr(idiomas, fn) {
-    if (!motoresOcr.has(idiomas)) {
-      const p = Ocr.crearWorker(idiomas.split('+'));
-      motoresOcr.set(idiomas, p);
-      p.catch(() => motoresOcr.delete(idiomas));      // no se reusa uno que no arrancó
+  const motoresOcr = new Map();   // idiomas (+ «+estructura» con esfuerzo alto) -> Promise<lector>, compartido por los dos módulos y por todos los archivos de una ejecución
+  async function conMotorOcr(idiomas, estructura, fn) {
+    const llave = idiomas + (estructura ? '+estructura' : '');
+    if (!motoresOcr.has(llave)) {
+      const p = Ocr.crearWorker(idiomas.split('+'), { estructura });
+      motoresOcr.set(llave, p);
+      p.catch(() => motoresOcr.delete(llave));      // no se reusa uno que no arrancó
     }
-    return fn(await motoresOcr.get(idiomas));
+    return fn(await motoresOcr.get(llave));
   }
   async function cerrarMotoresOcr() {
     const lista = [...motoresOcr.values()];
@@ -487,7 +490,7 @@
     for (const p of lista) { try { await (await p).terminate(); } catch (e) { /* ya cerrado */ } }
   }
   function reconocer(f, o) {
-    return conMotorOcr(o.idiomas, async (worker) => {
+    return conMotorOcr(o.idiomas, o.esfuerzo === 'alto', async (worker) => {
       const pdf = await PDFLib.PDFDocument.create();
       const textos = [];
       // De a una página: las de un PDF largo, todas dibujadas a la vez, no entran en la memoria.
@@ -500,8 +503,8 @@
   const prepararOcr = async () => {
     await PDF_LIB();
     await js('pdfjs.js');
-    await js('ocr-librarius.js?v=9');   // versión: ver ocr-librarius.js
-    await js('ocr.js?v=2');
+    await js('ocr-librarius.js?v=10');   // versión: ver ocr-librarius.js
+    await js('ocr.js?v=3');
   };
   F.registrar({
     id: 'ocr-pdf',

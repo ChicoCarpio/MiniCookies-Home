@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="titulo-pagina">Inteligencia artificial propia: escáner, OCR y lector de QR — Mini Cookies</title>
-<meta name="description" data-i18n-attr="content:meta-descripcion" content="Cinco modelos de IA entrenados por Mini Cookies que corren en tu navegador: encuentran la hoja en una foto, leen texto en 32 idiomas y rescatan códigos QR borrosos. Gratis y sin registro.">
+<meta name="description" data-i18n-attr="content:meta-descripcion" content="Seis modelos de IA entrenados por Mini Cookies que corren en tu navegador: encuentran la hoja en una foto, leen texto en 32 idiomas, reconocen la estructura de la página y rescatan códigos QR borrosos. Gratis y sin registro.">
 <link rel="icon" type="image/png" href="marca-logo/minicookies_galleta.png">
 <link rel="stylesheet" href="assets/css/estilos.css">
 <link rel="stylesheet" href="assets/css/fondo-decorativo.css">
@@ -13,14 +13,17 @@
 window.i18nPagina = {
   es: {
     'titulo-pagina': 'Inteligencia artificial propia: escáner, OCR y lector de QR — Mini Cookies',
-    'meta-descripcion': 'Cinco modelos de IA entrenados por Mini Cookies que corren en tu navegador: encuentran la hoja en una foto, leen texto en 32 idiomas y rescatan códigos QR borrosos. Gratis y sin registro.',
+    'meta-descripcion': 'Seis modelos de IA entrenados por Mini Cookies que corren en tu navegador: encuentran la hoja en una foto, leen texto en 32 idiomas, reconocen la estructura de la página y rescatan códigos QR borrosos. Gratis y sin registro.',
     'hero-titulo': 'Inteligencia artificial propia',
-    'intro': 'El escáner, el OCR y el lector de códigos funcionan con cinco modelos que diseñamos y entrenamos en Mini Cookies. Se descargan una vez y trabajan dentro de tu navegador, en tu computadora o en tu teléfono.',
+    'intro': 'El escáner, el OCR y el lector de códigos funcionan con seis modelos que diseñamos y entrenamos en Mini Cookies. Se descargan una vez y trabajan dentro de tu navegador, en tu computadora o en tu teléfono.',
     'custos-desc': 'Encuentra las cuatro esquinas de la hoja en una foto para enderezarla y recortarla.',
     'custos-uso': 'Escáner de documentos →',
     'ocr-titulo': 'Versus y Librarius',
     'ocr-desc': 'Versus encuentra cada línea de texto de la página y Librarius la lee, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.',
     'ocr-uso': 'OCR de PDF e imágenes →',
+    'dis-titulo': 'Dispositor',
+    'dis-desc': 'Reconoce la estructura de una página (títulos, párrafos, listas, tablas, imágenes y pies de foto) para que el OCR entregue el texto en párrafos y en orden, y también en Markdown y Word.',
+    'dis-uso': 'OCR, esfuerzo alto →',
     'qr-titulo': 'Vestigator y Restitutor',
     'qr-desc': 'Vestigator busca un código QR chico, borroso o torcido dentro de una foto y Restitutor lo limpia para que se pueda leer.',
     'qr-uso': 'Lector de códigos, esfuerzo alto →',
@@ -39,19 +42,23 @@ window.i18nPagina = {
     'mas-2': 'Librarius: cómo lee el OCR cada línea y cómo elegir los idiomas',
     'mas-3': 'Custos: cómo encuentra la hoja el escáner',
     'mas-4': 'Versus: cómo encuentra las líneas de una página',
+    'mas-5': 'Dispositor: cómo el OCR arma párrafos y títulos',
     'boton-escaner': 'Probar el escáner',
     'boton-ocr': 'Probar el OCR'
   },
   en: {
     'titulo-pagina': 'Our own artificial intelligence: scanner, OCR and QR reader — Mini Cookies',
-    'meta-descripcion': 'Five AI models trained by Mini Cookies that run in your browser: they find the sheet in a photo, read text in 32 languages and rescue blurry QR codes. Free, no sign-up.',
+    'meta-descripcion': 'Six AI models trained by Mini Cookies that run in your browser: they find the sheet in a photo, read text in 32 languages, recognize the structure of a page and rescue blurry QR codes. Free, no sign-up.',
     'hero-titulo': 'Our own artificial intelligence',
-    'intro': 'The scanner, the OCR and the code reader run on five models we designed and trained at Mini Cookies. They download once and work inside your browser, on your computer or your phone.',
+    'intro': 'The scanner, the OCR and the code reader run on six models we designed and trained at Mini Cookies. They download once and work inside your browser, on your computer or your phone.',
     'custos-desc': 'Finds the four corners of the sheet in a photo so it can be straightened and cropped.',
     'custos-uso': 'Document scanner →',
     'ocr-titulo': 'Versus and Librarius',
     'ocr-desc': 'Versus finds each line of text on the page and Librarius reads it, in 32 languages: Latin and Cyrillic alphabets, Chinese, Japanese and Korean.',
     'ocr-uso': 'OCR for PDFs and images →',
+    'dis-titulo': 'Dispositor',
+    'dis-desc': 'Recognizes the structure of a page (titles, paragraphs, lists, tables, images and captions) so the OCR returns the text in paragraphs and in order, and also as Markdown and Word.',
+    'dis-uso': 'OCR, high effort →',
     'qr-titulo': 'Vestigator and Restitutor',
     'qr-desc': 'Vestigator looks for a small, blurry or skewed QR code inside a photo and Restitutor cleans it up so it can be read.',
     'qr-uso': 'Code reader, high effort →',
@@ -70,6 +77,7 @@ window.i18nPagina = {
     'mas-2': 'Librarius: how the OCR reads each line and how to pick the languages',
     'mas-3': 'Custos: how the scanner finds the sheet',
     'mas-4': 'Versus: how the lines of a page are found',
+    'mas-5': 'Dispositor: how OCR builds paragraphs and headings',
     'boton-escaner': 'Try the scanner',
     'boton-ocr': 'Try the OCR',
     'img-custos': '/guias/img/custos-1.en.webp',
@@ -101,7 +109,7 @@ window.i18nPagina.es['img-librarius-o'] = '/guias/img/librarius-2.oscuro.es.webp
 
 <main>
   <h1 data-i18n="hero-titulo">Inteligencia artificial propia</h1>
-  <p data-i18n="intro">El escáner, el OCR y el lector de códigos funcionan con cinco modelos que diseñamos y entrenamos en Mini Cookies. Se descargan una vez y trabajan dentro de tu navegador, en tu computadora o en tu teléfono.</p>
+  <p data-i18n="intro">El escáner, el OCR y el lector de códigos funcionan con seis modelos que diseñamos y entrenamos en Mini Cookies. Se descargan una vez y trabajan dentro de tu navegador, en tu computadora o en tu teléfono.</p>
 
   <div class="grid-categorias">
     <a class="tarjeta-categoria" href="herramientas/escanear-documento.html">
@@ -115,6 +123,12 @@ window.i18nPagina.es['img-librarius-o'] = '/guias/img/librarius-2.oscuro.es.webp
       <h2 data-i18n="ocr-titulo">Versus y Librarius</h2>
       <p data-i18n="ocr-desc">Versus encuentra cada línea de texto de la página y Librarius la lee, en 32 idiomas: alfabeto latino, cirílico, chino, japonés y coreano.</p>
       <div class="conteo" data-i18n="ocr-uso">OCR de PDF e imágenes →</div>
+    </a>
+    <a class="tarjeta-categoria" href="herramientas/ocr-pdf.html">
+      <div class="icono">🧩</div>
+      <h2 data-i18n="dis-titulo">Dispositor</h2>
+      <p data-i18n="dis-desc">Reconoce la estructura de una página (títulos, párrafos, listas, tablas, imágenes y pies de foto) para que el OCR entregue el texto en párrafos y en orden, y también en Markdown y Word.</p>
+      <div class="conteo" data-i18n="dis-uso">OCR, esfuerzo alto →</div>
     </a>
     <a class="tarjeta-categoria" href="herramientas/lector-codigos.html">
       <div class="icono">🎯</div>
@@ -150,6 +164,7 @@ window.i18nPagina.es['img-librarius-o'] = '/guias/img/librarius-2.oscuro.es.webp
       <li><a href="guias/librarius-lector-de-texto.html" data-i18n="mas-2">Librarius: cómo lee el OCR cada línea y cómo elegir los idiomas</a></li>
       <li><a href="guias/custos-esquinas-de-documentos.html" data-i18n="mas-3">Custos: cómo encuentra la hoja el escáner</a></li>
       <li><a href="guias/versus-detector-de-lineas.html" data-i18n="mas-4">Versus: cómo encuentra las líneas de una página</a></li>
+      <li><a href="guias/dispositor-estructura-de-pagina.html" data-i18n="mas-5">Dispositor: cómo el OCR arma párrafos y títulos</a></li>
     </ul>
 
     <p style="display:flex; flex-wrap:wrap; gap:12px; margin-top:20px;">
