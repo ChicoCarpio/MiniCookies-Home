@@ -183,7 +183,9 @@
   // ------------------------------------------------------------------ clase de cada bloque aprendida
   // Un segundo clasificador chico (`dispositor-phone-v1-clases.onnx`) decide si un bloque es párrafo, título, elemento de lista o pie de foto a partir de su texto, su geometría y
   // la zona que marcó el modelo; solo cambia la clase de la zona con confianza (0,8; un título de la zona, 0,95). Mismos rasgos que clases_bloque.py del entrenamiento.
-  const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 33, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
+  // El separador corta cuando su probabilidad pasa de 0,9 (en la validación cruzada, con 0,5 partía de más: bloques de una línea)
+  const LOGIT_CORTE = Math.log(0.9 / 0.1);
+  const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 41, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
   // Un pie de foto va pegado a una figura o tabla: (debajo, encima, cercanía 0..1) respecto de las zonas de imagen o tabla que comparten columna con el bloque.
   function vecindadFigura(x0, y0, x1, y1, figs, hm) {
     let debajo = 0, encima = 0, cerca = 0;
@@ -199,7 +201,23 @@
     }
     return [debajo, encima, cerca];
   }
-  function rasgosBloque(cajas, textos, ids, claseZona, hm, W, H, figs) {
+  // Espacio en blanco hasta el bloque más cercano que comparte columna, arriba y abajo (en alturas de línea, tope 6), si hay alguno, y cuánto más altas son sus líneas y cuántas
+  // tiene. Un título tiene más aire alrededor que un párrafo. `otras`: [x0, y0, x1, y1, altoMedioDeLínea, númeroDeLíneas] de los demás bloques de la página.
+  function contextoBloque(x0, y0, x1, y1, otras, hm, alto) {
+    let arriba = 6 * hm, abajo = 6 * hm, hayA = 0, hayB = 0, ra = 1, rb = 1, na = 0, nb = 0;
+    for (const [ox0, oy0, ox1, oy1, oal, onl] of otras) {
+      if (Math.min(x1, ox1) - Math.max(x0, ox0) < 0.3 * Math.min(x1 - x0, ox1 - ox0)) continue;
+      if (oy1 <= y0 + 0.2 * hm) {
+        const d = Math.max(y0 - oy1, 0); hayA = 1;
+        if (d < arriba) { arriba = d; ra = Math.min(alto / Math.max(oal, 1e-6), 4) / 4; na = Math.min(onl, 10) / 10; }
+      } else if (oy0 >= y1 - 0.2 * hm) {
+        const d = Math.max(oy0 - y1, 0); hayB = 1;
+        if (d < abajo) { abajo = d; rb = Math.min(alto / Math.max(oal, 1e-6), 4) / 4; nb = Math.min(onl, 10) / 10; }
+      }
+    }
+    return [Math.min(arriba, 6 * hm) / (6 * hm), Math.min(abajo, 6 * hm) / (6 * hm), hayA, hayB, ra, rb, na, nb];
+  }
+  function rasgosBloque(cajas, textos, ids, claseZona, hm, W, H, figs, otras) {
     ids = ids.slice().sort((a, b) => cajas[a][1] - cajas[b][1] || cajas[a][0] - cajas[b][0]);
     const ts = ids.map((i) => (textos[i] || '').trim());
     const x0 = Math.min(...ids.map((i) => cajas[i][0])), y0 = Math.min(...ids.map((i) => cajas[i][1])), x1 = Math.max(...ids.map((i) => cajas[i][2])), y1 = Math.max(...ids.map((i) => cajas[i][3]));
@@ -213,7 +231,7 @@
       ts.filter((t) => NUM_FIN.test(t)).length / ts.length, letras.filter((c) => MAYUSCULA.test(c)).length / Math.max(letras.length, 1), cs.filter((c) => DIGITO.test(c)).length / Math.max(cs.length, 1),
       Math.abs((x0 + x1) / 2 - W / 2) < 0.04 * W ? 1 : 0, ids.length === 1 ? 1 : 0, Math.min(largoTexto(t0), 100) / 100, t0.endsWith(':') ? 1 : 0,
       ids.filter((i) => cajas[i][0] - x0 > 0.8 * hm).length / ids.length, ...ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0)),
-      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\s+\S/u.test(t0) ? 1 : 0, ...vecindadFigura(x0, y0, x1, y1, figs || [], hm)];
+      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\s+\S/u.test(t0) ? 1 : 0, ...vecindadFigura(x0, y0, x1, y1, figs || [], hm), ...contextoBloque(x0, y0, x1, y1, otras || [], hm, alto)];
   }
 
   // ------------------------------------------------------------------ orden de lectura: corte recursivo X-Y sobre cajas
@@ -289,22 +307,10 @@
       for (const pila of z.pilas) {
         let actual = [];
         pila.forEach((g, t) => {
-          if (t > 0) { const corte = logits ? logits[n] > 0 : false; n++; if (corte) { grupos.push({ clase: z.clase, ids: actual }); actual = []; } }
+          if (t > 0) { const corte = logits ? logits[n] > LOGIT_CORTE : false; n++; if (corte) { grupos.push({ clase: z.clase, ids: actual }); actual = []; } }
           actual = actual.concat(g);
         });
         grupos.push({ clase: z.clase, ids: actual });
-      }
-    }
-    // clase de cada bloque: la de la zona, salvo que el clasificador de bloques esté seguro de otra
-    if (clases && modelos.ancho > 0 && modelos.alto > 0) {
-      const textos = lineas.map((l) => l.texto), idx = [], figuras = cuerpo.filter((z) => z.clase === 'imagen' || z.clase === 'tabla').map((z) => z.caja);
-      grupos.forEach((g, k) => { if (g.clase !== 'imagen' && g.clase !== 'tabla') idx.push(k); });
-      if (idx.length) {
-        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras)));
-        idx.forEach((k, j) => {
-          let m = 0; for (let c = 1; c < 4; c++) if (pr[j * 4 + c] > pr[j * 4 + m]) m = c;
-          if (pr[j * 4 + m] >= (grupos[k].clase === 'titulo' ? UMBRAL_TITULO : UMBRAL_CLASE)) grupos[k].clase = CLASES_BLOQUE[m];
-        });
       }
     }
     // un número de página suelto arriba o abajo es encabezado o pie aunque el modelo no lo haya marcado
@@ -314,6 +320,19 @@
         if (ids.length !== 1) continue;
         const cy = (cajas[ids[0]][1] + cajas[ids[0]][3]) / 2;
         if (NUM_PAGINA.test((lineas[ids[0]].texto || '').trim()) && (cy < 0.08 * modelos.alto || cy > 0.92 * modelos.alto)) { fuera.push(ids[0]); grupos.splice(k, 1); }
+      }
+    }
+    // clase de cada bloque: la de la zona, salvo que el clasificador de bloques esté seguro de otra
+    if (clases && modelos.ancho > 0 && modelos.alto > 0) {
+      const textos = lineas.map((l) => l.texto), idx = [], figuras = cuerpo.filter((z) => z.clase === 'imagen' || z.clase === 'tabla').map((z) => z.caja);
+      grupos.forEach((g, k) => { if (g.clase !== 'imagen' && g.clase !== 'tabla') idx.push(k); });
+      if (idx.length) {
+        const cajasG = grupos.map((g) => { let c = cajas[g.ids[0]]; for (const i of g.ids.slice(1)) c = union(c, cajas[i]); return [c[0], c[1], c[2], c[3], g.ids.reduce((a, i) => a + (cajas[i][3] - cajas[i][1]), 0) / g.ids.length, g.ids.length]; });
+        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras, cajasG.filter((_, j) => j !== k))));
+        idx.forEach((k, j) => {
+          let m = 0; for (let c = 1; c < 4; c++) if (pr[j * 4 + c] > pr[j * 4 + m]) m = c;
+          if (pr[j * 4 + m] >= (grupos[k].clase === 'titulo' ? UMBRAL_TITULO : UMBRAL_CLASE)) grupos[k].clase = CLASES_BLOQUE[m];
+        });
       }
     }
     const armados = grupos.map(({ clase, ids }) => {
