@@ -306,6 +306,16 @@
       let caja = cajas[ids[0]]; for (const i of ids.slice(1)) caja = union(caja, cajas[i]);
       return { clase, caja, lineas: o };
     });
+    // Página de una sola columna (ningún par de bloques lado a lado): el orden de siempre de las líneas ya es bueno y en la prueba independiente no lo superó el de Dispositor
+    // (99,9 % contra 99,8 %): se conserva, y Dispositor solo agrupa. Con columnas, el corte X-Y de los bloques.
+    const ladoALado = (A, B) => Math.min(A[3], B[3]) - Math.max(A[1], B[1]) > 0.3 * Math.min(A[3] - A[1], B[3] - B[1]) && (B[0] >= A[2] || A[0] >= B[2]);
+    let unaColumna = true;
+    for (let i = 0; i < armados.length && unaColumna; i++) for (let j = i + 1; j < armados.length; j++) if (ladoALado(armados[i].caja, armados[j].caja)) { unaColumna = false; break; }
+    if (unaColumna) {
+      for (const g of armados) g.lineas.sort((x, y) => x - y);
+      armados.sort((x, y) => x.lineas[0] - y.lineas[0]);
+      return { bloques: armados, fuera };
+    }
     const orden = xycut(armados.map((g, id) => ({ id, caja: g.caja })));
     return { bloques: orden.map((id) => armados[id]), fuera };
   }
