@@ -482,9 +482,13 @@
       for (let a = 0; a < grupos.length && !cambio; a++) for (let b = 0; b < grupos.length && !cambio; b++) {
         if (a === b || grupos[a].clase !== 'parrafo' || grupos[b].clase !== 'parrafo') continue;
         const ia = grupos[a].ids[grupos[a].ids.length - 1], ib = grupos[b].ids[0], ta = (textos[ia] || '').trim(), tb = (textos[ib] || '').trim();
-        if (!ta || !tb || FIN_BLOQUE.test(ta) || !/^\p{Ll}/u.test(tb)) continue;
+        if (!ta || !tb) continue;
         const A = cajas[ia], B = cajas[ib], h = Math.max(A[3] - A[1], B[3] - B[1]), gv = B[1] - A[3], ov = Math.min(A[2], B[2]) - Math.max(A[0], B[0]);
-        if (gv >= -0.3 * h && gv < 3.0 * h && ov >= 0.6 * Math.min(A[2] - A[0], B[2] - B[0])) { grupos[a].ids = grupos[a].ids.concat(grupos[b].ids); grupos.splice(b, 1); cambio = true; }
+        if (!(gv >= -0.3 * h && gv < 3.0 * h && ov >= 0.6 * Math.min(A[2] - A[0], B[2] - B[0]))) continue;
+        // sin puntuación al final y minúscula: la frase sigue; si no, solo si la última línea llega al margen derecho y la siguiente no tiene sangría (interlineado doble)
+        const todas = grupos[a].ids.concat(grupos[b].ids), izq = Math.min(...todas.map((i) => cajas[i][0])), der = Math.max(...todas.map((i) => cajas[i][2]));
+        if (!((!FIN_BLOQUE.test(ta) && /^\p{Ll}/u.test(tb)) || (A[2] >= der - 1.0 * h && B[0] <= izq + 0.5 * h && gv < 2.2 * h))) continue;
+        { grupos[a].ids = grupos[a].ids.concat(grupos[b].ids); grupos.splice(b, 1); cambio = true; }
       }
     }
   }
