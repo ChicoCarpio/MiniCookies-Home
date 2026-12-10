@@ -472,6 +472,22 @@
   // `modelos` (opcional): { cortes, clases, ancho, alto }. `cortes(filas)` recibe los rasgos de los pares (lista de listas de N_RASGOS) y devuelve un logit por par (> 0 = la segunda
   // línea abre un bloque); sin ella no se parte nada dentro de una zona (queda lo que dice el modelo). `clases(filas)` recibe los rasgos de los bloques (N_RASGOS_BLOQUE) y devuelve
   // 4 probabilidades por bloque (parrafo, titulo, lista, pie_de_foto); necesita `ancho` y `alto` de la página.
+  // Un párrafo que el modelo de zonas (o el separador, con interlineado amplio) partió en varios bloques: el de arriba no termina en puntuación y el de abajo empieza en minúscula,
+  // en la misma columna y casi pegados. Solo bloques de zona «parrafo»; igual que hibrido.unir_continuaciones.
+  const FIN_BLOQUE = /[.!?:;»”"')\]]\s*$/;
+  function unirContinuaciones(grupos, cajas, textos) {
+    let cambio = true;
+    while (cambio) {
+      cambio = false;
+      for (let a = 0; a < grupos.length && !cambio; a++) for (let b = 0; b < grupos.length && !cambio; b++) {
+        if (a === b || grupos[a].clase !== 'parrafo' || grupos[b].clase !== 'parrafo') continue;
+        const ia = grupos[a].ids[grupos[a].ids.length - 1], ib = grupos[b].ids[0], ta = (textos[ia] || '').trim(), tb = (textos[ib] || '').trim();
+        if (!ta || !tb || FIN_BLOQUE.test(ta) || !/^\p{Ll}/u.test(tb)) continue;
+        const A = cajas[ia], B = cajas[ib], h = Math.max(A[3] - A[1], B[3] - B[1]), gv = B[1] - A[3], ov = Math.min(A[2], B[2]) - Math.max(A[0], B[0]);
+        if (gv >= -0.3 * h && gv < 3.0 * h && ov >= 0.6 * Math.min(A[2] - A[0], B[2] - B[0])) { grupos[a].ids = grupos[a].ids.concat(grupos[b].ids); grupos.splice(b, 1); cambio = true; }
+      }
+    }
+  }
   async function estructurar(zonas, lineas, modelos) {
     const cortes = modelos && modelos.cortes, clases = modelos && modelos.clases;
     const cajas = lineas.map((l) => l.caja);
@@ -547,6 +563,7 @@
         if (NUM_PAGINA.test((lineas[ids[0]].texto || '').trim()) && (cy < 0.08 * modelos.alto || cy > 0.92 * modelos.alto)) { fuera.push(ids[0]); grupos.splice(k, 1); }
       }
     }
+    unirContinuaciones(grupos, cajas, textosL);
     // clase de cada bloque: la de la zona, salvo que el clasificador de bloques esté seguro de otra
     if (clases && modelos.ancho > 0 && modelos.alto > 0) {
       const textos = lineas.map((l) => l.texto), idx = [], figuras = cuerpo.filter((z) => z.clase === 'imagen' || z.clase === 'tabla').map((z) => z.caja);
