@@ -116,6 +116,33 @@
     for (const i of ids) { const r = raiz(i); if (!g.has(r)) g.set(r, []); g.get(r).push(i); }
     return Array.from(g.values()).filter((v) => v.length > 1);
   }
+  // Glosarios y listas de definiciones: una columna de siglas (palabra corta con mayúscula, al menos 5 alineadas a la izquierda) y, en la misma fila de cada una, una definición
+  // cuyo borde izquierdo es siempre el mismo. Solo si TODAS las siglas de la columna tienen definición. Devuelve pares [sigla, definición] (igual que hibrido.glosarios).
+  const SIGLA = /^[A-ZÁÉÍÓÚÑ][\p{L}\p{N}_&./-]{1,9}$/u;
+  function glosarios(cajas, textos, ids) {
+    const S = ids.filter((i) => SIGLA.test((textos[i] || '').trim()) && !etiqueta(textos[i]));
+    if (S.length < 5) return [];
+    const hm = mediana(ids.map((i) => cajas[i][3] - cajas[i][1])), x0 = mediana(S.map((i) => cajas[i][0]));
+    const col = S.filter((i) => Math.abs(cajas[i][0] - x0) <= 0.5 * hm);
+    if (col.length < 5) return [];
+    const pares = [];
+    for (const i of col) {
+      const A = cajas[i], ha = A[3] - A[1];
+      let mejor = null;
+      for (const j of ids) {
+        if (j === i || col.includes(j)) continue;
+        const Bc = cajas[j], hb = Bc[3] - Bc[1];
+        if (Math.min(A[3], Bc[3]) - Math.max(A[1], Bc[1]) < 0.5 * Math.min(ha, hb)) continue;
+        const g = Bc[0] - A[2];
+        if (g < 0 || g >= 8.0 * Math.max(ha, hb)) continue;
+        if (mejor === null || g < mejor[0]) mejor = [g, j];
+      }
+      pares.push([i, mejor ? mejor[1] : null]);
+    }
+    const xs = pares.filter((q) => q[1] !== null).map((q) => cajas[q[1]][0]);
+    if (pares.some((q) => q[1] === null) || Math.max(...xs) - Math.min(...xs) > 0.5 * hm) return [];
+    return pares;
+  }
   // Una zona «tabla» sin celdas: al menos 6 líneas dentro y menos del 20 % comparte fila con otra (bibliografías que el modelo de zonas toma por tablas; igual que hibrido.tabla_falsa).
   function tablaFalsa(caja, cajas) {
     const d = cajas.filter((l) => caja[0] <= (l[0] + l[2]) / 2 && (l[0] + l[2]) / 2 <= caja[2] && caja[1] <= (l[1] + l[3]) / 2 && (l[1] + l[3]) / 2 <= caja[3]);
@@ -521,7 +548,7 @@
       const j = socioDeEtiqueta(cajas, textosL, i, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))), enCol.has(i) ? 80.0 : 14.0);
       if (j !== null) asig.set(i, asig.get(j));
     }
-    const ecs = ecuaciones(cajas, textosL, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))));
+    const idsSinFigura = Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))), ecs = ecuaciones(cajas, textosL, idsSinFigura).concat(glosarios(cajas, textosL, idsSinFigura));
     for (const grupo of ecs) {
       const mayor = grupo.reduce((m, q) => ((cajas[q][2] - cajas[q][0]) * (cajas[q][3] - cajas[q][1]) > (cajas[m][2] - cajas[m][0]) * (cajas[m][3] - cajas[m][1]) ? q : m));
       for (const q of grupo) asig.set(q, asig.get(mayor));
@@ -762,5 +789,5 @@
     return { hijos: hijos.length ? hijos : [{ tipo: 'parrafo', hijos: [{ texto: '' }] }] };
   }
 
-  global.Dispositor = { CLASES, tintaDeLineas, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, celdasDeTabla, tintaDeBloque, ecuaciones, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
+  global.Dispositor = { CLASES, tintaDeLineas, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, glosarios, celdasDeTabla, tintaDeBloque, ecuaciones, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
 })(typeof window !== 'undefined' ? window : globalThis);
