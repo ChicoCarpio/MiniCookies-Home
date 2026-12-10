@@ -485,6 +485,10 @@ table.tabla-creditos { width: 100%; border-collapse: collapse; font-size: 0.9rem
 table.tabla-creditos thead tr { text-align: left; border-bottom: 1px solid var(--gris-borde); }
 table.tabla-creditos th, table.tabla-creditos td { padding: 0.5rem; }
 table.tabla-creditos th:first-child, table.tabla-creditos td:first-child { padding-left: 0; }
+details.lista-entrenamiento { margin-top: 0.4rem; font-size: 0.85rem; }
+details.lista-entrenamiento summary { cursor: pointer; color: var(--texto-suave); }
+details.lista-entrenamiento ul { margin: 0.4rem 0 0; padding-left: 1.1rem; max-height: 16rem; overflow-y: auto; }
+details.lista-entrenamiento li { margin-bottom: 0.25rem; overflow-wrap: anywhere; }
 
 /* Tabla de datos de una planilla (visor, buscar y reemplazar, Excel → PDF…):
    se desplaza dentro de su contenedor sin arrastrar la página, con el
