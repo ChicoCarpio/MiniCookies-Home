@@ -116,6 +116,21 @@
     for (const i of ids) { const r = raiz(i); if (!g.has(r)) g.set(r, []); g.get(r).push(i); }
     return Array.from(g.values()).filter((v) => v.length > 1);
   }
+  // Una zona «tabla» sin celdas: al menos 6 líneas dentro y menos del 20 % comparte fila con otra (bibliografías que el modelo de zonas toma por tablas; igual que hibrido.tabla_falsa).
+  function tablaFalsa(caja, cajas) {
+    const d = cajas.filter((l) => caja[0] <= (l[0] + l[2]) / 2 && (l[0] + l[2]) / 2 <= caja[2] && caja[1] <= (l[1] + l[3]) / 2 && (l[1] + l[3]) / 2 <= caja[3]);
+    if (d.length < 6) return false;
+    let comparten = 0;
+    for (let a = 0; a < d.length; a++) {
+      const A = d[a], ha = A[3] - A[1];
+      for (let b = 0; b < d.length; b++) {
+        if (a === b) continue;
+        const B = d[b], hb = B[3] - B[1];
+        if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) >= 0.5 * Math.min(ha, hb) && (B[0] >= A[2] || A[0] >= B[2])) { comparten++; break; }
+      }
+    }
+    return comparten < 0.2 * d.length;
+  }
   // Ecuaciones numeradas: el número «(A.4)» a la derecha de una fila de fórmula y todas las partes de esa fórmula (numerador, denominador, «k =») que cabalgan sobre su fila.
   // Devuelve grupos de índices para que `fundir` los junte en un solo bloque (igual que hibrido.ecuaciones).
   const NUM_ECUACION = /^\(\s*[A-Za-z]{0,3}\.?\d+(?:[.\-]\d+)*\s*[a-z]?\s*\)$/;
@@ -438,7 +453,7 @@
     const hm = mediana(cajas.map((c) => c[3] - c[1]));
     // Una figura o tabla minúscula (menos del 0,25 % de la página) es casi siempre una fórmula o un adorno que el modelo de zonas tomó por figura: no cuenta
     const chica = (z) => (z.clase === 'imagen' || z.clase === 'tabla') && modelos && modelos.ancho > 0 && (z.caja[2] - z.caja[0]) * (z.caja[3] - z.caja[1]) < 0.0025 * modelos.ancho * modelos.alto;
-    const cuerpo = zonas.filter((z) => z.clase !== 'encabezado_pie' && !chica(z)), encabezados = zonas.filter((z) => z.clase === 'encabezado_pie');
+    const cuerpo = zonas.filter((z) => z.clase !== 'encabezado_pie' && !chica(z) && !(z.clase === 'tabla' && tablaFalsa(z.caja, cajas))), encabezados = zonas.filter((z) => z.clase === 'encabezado_pie');
     const menor = (p, lista) => lista.map((z, k) => [z, k]).filter(([z]) => dentro(p, z.caja)).sort((a, b) => area(a[0].caja) - area(b[0].caja))[0];
     const porZona = new Map(), fuera = [], asig = new Map();
     lineas.forEach((l, i) => {
