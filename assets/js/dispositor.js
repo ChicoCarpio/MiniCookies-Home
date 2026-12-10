@@ -605,6 +605,8 @@
         idx.forEach((k, j) => {
           let m = 0; for (let c = 1; c < 4; c++) if (pr[j * 4 + c] > pr[j * 4 + m]) m = c;
           if (pr[j * 4 + m] >= (grupos[k].clase === 'titulo' ? UMBRAL_TITULO : UMBRAL_CLASE)) grupos[k].clase = CLASES_BLOQUE[m];
+          // un pie de foto de más de 8 líneas es un párrafo que empieza con «Figura 1…», no un pie
+          if (grupos[k].clase === 'pie_de_foto' && grupos[k].ids.length > 8) grupos[k].clase = 'parrafo';
         });
       }
     }
