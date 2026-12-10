@@ -486,6 +486,7 @@
       if (ctx.dis && global.Dispositor) {                                        // zonas de la página -> párrafos y orden por bloques; si falla, queda el orden de siempre
         try {
           const D = global.Dispositor, zonas = await D.zonasDePagina(ctx.dis.ort, ctx.dis.sesion, redimensionar, gris, w, h);
+          D.tintaDeLineas(gris, w, h, ordenadas);
           const o = await D.organizar(zonas, ordenadas, D.modelosDeSesiones(ctx.dis.ort, ctx.dis.separador, ctx.dis.clases, w, h));
           if (o.lineas.length) { ordenadas = o.lineas; texto = o.texto; bloques = o.bloques; }
         } catch (e) { tiempos.estructuraError = String(e && e.message || e); }
