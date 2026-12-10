@@ -676,25 +676,35 @@
       else filas.push({ items: [x], y0: x.c[1], y1: x.c[3] });
     }
     if (filas.length < 3) return null;
+    // Columnas: franjas verticales sin texto. Una línea muy ancha (más del 40 % de la tabla: un encabezado «Contaminantes» sobre varias columnas) uniría todas las columnas en una
+    // sola; si la mayoría de las líneas son angostas, las franjas salen solo de ellas y las anchas son celdas combinadas.
+    const ancho = caja[2] - caja[0], angostas = it.filter((x) => x.c[2] - x.c[0] <= 0.4 * ancho), modo = angostas.length >= 0.6 * it.length && angostas.length < it.length;
     const franjas = [];
-    for (const x of it.slice().sort((a, b) => a.c[0] - b.c[0])) {
+    for (const x of (modo ? angostas : it).slice().sort((a, b) => a.c[0] - b.c[0])) {
       const u = franjas[franjas.length - 1];
       if (u && x.c[0] <= u[1] + 0.5 * hm) u[1] = Math.max(u[1], x.c[2]); else franjas.push([x.c[0], x.c[2]]);
     }
     if (franjas.length < 2 || franjas.length > 12) return null;
     const col = (x) => franjas.findIndex((f) => (x.c[0] + x.c[2]) / 2 >= f[0] && (x.c[0] + x.c[2]) / 2 <= f[1]);
-    const celdas = [];
+    const cubre = (x) => franjas.map((f, k) => [k, Math.min(f[1], x.c[2]) - Math.max(f[0], x.c[0]) > 0.3 * (f[1] - f[0])]).filter((v) => v[1]).map((v) => v[0]);
+    const celdas = [], spans = [];
+    let hayCombinadas = false;
     for (const f of filas) {
-      const fila = franjas.map(() => []);
-      for (const x of f.items.slice().sort((a, b) => a.c[0] - b.c[0])) { const k = col(x); if (k < 0) return null; fila[k].push(x.t); }
-      celdas.push(fila.map((v) => v.join(' ')));
+      const fila = franjas.map(() => []), sp = franjas.map(() => 1);
+      for (const x of f.items.slice().sort((a, b) => a.c[0] - b.c[0])) {
+        const ancha = modo && x.c[2] - x.c[0] > 0.4 * ancho, ks = ancha ? cubre(x) : [col(x)];
+        if (!ks.length || ks[0] < 0) return null;
+        fila[ks[0]].push(x.t);
+        if (ks.length > 1) { sp[ks[0]] = ks.length; for (const k of ks.slice(1)) sp[k] = 0; hayCombinadas = true; }
+      }
+      celdas.push(fila.map((v) => v.join(' '))); spans.push(sp);
     }
     if (celdas.filter((f) => f.filter(Boolean).length >= 2).length < 0.7 * celdas.length) return null;
-    return celdas;
+    return { celdas, spans: hayCombinadas ? spans : null };
   }
   // Tabla de Markdown (GFM): la primera fila hace de encabezado.
   const tablaMd = (celdas) => {
-    const fila = (f) => '| ' + f.map((c) => literal(c).replace(/\n/g, ' ').replace(/\|/g, '\|')).join(' | ') + ' |';
+    const fila = (f) => '| ' + f.map((c) => literal(c).replace(/\n/g, ' ')).join(' | ') + ' |';
     return [fila(celdas[0]), '| ' + celdas[0].map(() => '---').join(' | ') + ' |', ...celdas.slice(1).map(fila)].join('\n');
   };
   // El texto de líneas ya marcadas con `bloque` y `claseBloque` (seguidas): párrafos separados por una línea en blanco.
@@ -704,7 +714,7 @@
       const u = bloques[bloques.length - 1];
       if (u && u.id === l.bloque) { u.textos.push(l.texto); u.ls.push(l); } else bloques.push({ id: l.bloque, clase: l.claseBloque, textos: [l.texto], ls: [l] });
     }
-    return bloques.map((b) => { const r = { clase: b.clase, texto: textoDe(b.clase, b.textos) }; const c = b.clase === 'tabla' ? celdasDeTabla(b.ls, lineas) : null; if (c) r.celdas = c; return r; }).filter((b) => b.texto);
+    return bloques.map((b) => { const r = { clase: b.clase, texto: textoDe(b.clase, b.textos) }; const c = b.clase === 'tabla' ? celdasDeTabla(b.ls, lineas) : null; if (c) { r.celdas = c.celdas; if (c.spans) r.spans = c.spans; } return r; }).filter((b) => b.texto);
   }
   const textoDeLineas = (lineas) => bloquesDeLineas(lineas).map((b) => b.texto).join('\n\n');
 
@@ -744,7 +754,7 @@
       for (const b of (bloques || []).filter(util)) {
         if (b.clase === 'titulo') hijos.push({ tipo: 'parrafo', titulo: 2, hijos: [{ texto: b.texto.replace(/\n/g, ' ') }] });
         else if (b.clase === 'lista') hijos.push({ tipo: 'parrafo', lista: { vineta: true, nivel: 0 }, hijos: [{ texto: sinVineta(b.texto).replace(/\n/g, ' ') }] });
-        else if (b.celdas) hijos.push({ tipo: 'tabla', anchoPct: 100, filas: b.celdas.map((f) => ({ celdas: f.map((c) => ({ hijos: [{ tipo: 'parrafo', hijos: [{ texto: c }] }] })) })) });
+        else if (b.celdas) hijos.push({ tipo: 'tabla', anchoPct: 100, filas: b.celdas.map((f, r) => ({ celdas: f.map((c, k) => ({ c, k })).filter(({ k }) => !b.spans || b.spans[r][k] !== 0).map(({ c, k }) => ({ ...(b.spans && b.spans[r][k] > 1 ? { span: b.spans[r][k] } : {}), hijos: [{ tipo: 'parrafo', hijos: [{ texto: c }] }] })) })) });
         else if (b.clase === 'pie_de_foto') hijos.push({ tipo: 'parrafo', hijos: [{ texto: b.texto.replace(/\n/g, ' '), cursiva: true }] });
         else hijos.push(parrafo(b.texto));
       }
