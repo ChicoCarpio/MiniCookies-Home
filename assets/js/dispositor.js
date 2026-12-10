@@ -306,7 +306,7 @@
   const DIGITO = /[\p{Nd}\u{B2}-\u{B3}\u{B9}\u{1369}-\u{1371}\u{19DA}\u{2070}\u{2074}-\u{2079}\u{2080}-\u{2089}\u{2460}-\u{2468}\u{2474}-\u{247C}\u{2488}-\u{2490}\u{24EA}\u{24F5}-\u{24FD}\u{24FF}\u{2776}-\u{277E}\u{2780}-\u{2788}\u{278A}-\u{2792}\u{10A40}-\u{10A43}\u{10E60}-\u{10E68}\u{11052}-\u{1105A}\u{1F100}-\u{1F10A}]/u;
   const MAYUSCULA = /^\p{Uppercase}$/u;
   const NUM_PAGINA = /^[\p{Nd}IVXLCivxlc.\-–—\s]{1,8}$/u;           // un número de página suelto (arábigo o romano)
-  const N_RASGOS = 30, ZONAS_SEPARADOR = ['titulo', 'parrafo', 'lista', 'tabla', 'imagen', 'pie_de_foto', 'sin'];
+  const N_RASGOS = 31, ZONAS_SEPARADOR = ['titulo', 'parrafo', 'lista', 'tabla', 'imagen', 'pie_de_foto', 'sin'];
   const largoTexto = (t) => Array.from(t).length;
 
   // Apila las líneas `ids` por columna: cada una se une con la de abajo más cercana (misma columna, altura parecida). Devuelve listas de índices, de arriba hacia abajo.
@@ -343,15 +343,17 @@
     const tip = huecos.length ? mediana(huecos) : 0;
     const zc = ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0));
     const E = etq || new Set(), fracEtq = ls.filter((i) => E.has(i)).length / ls.length;
+    const pieEn = ls.map((i) => PIE.test((textos[i] || '').trim()));
     const filas = [];
     for (let k = 1; k < ls.length; k++) {
+      let kp = -1; for (let q = k - 1; q >= 0; q--) if (pieEn[q]) { kp = q; break; }
       const p = cajas[ls[k - 1]], l = cajas[ls[k]], tp = (textos[ls[k - 1]] || '').trim(), tl = (textos[ls[k]] || '').trim();
       const hp = Math.max(p[3] - p[1], 1.0), hl = Math.max(l[3] - l[1], 1.0), primera = Array.from(tl)[0] || '';
       filas.push([
         (l[0] - izq) / hm, (p[0] - izq) / hm, (der - p[2]) / hm, (der - l[2]) / hm,
         (l[1] - p[3]) / hl, ((l[1] - p[3]) - tip) / hl, hl / hp, just, (p[2] - p[0]) / ancho, (l[2] - l[0]) / ancho,
         FIN.test(tp) ? 1 : 0, tp.endsWith('-') ? 1 : 0, MAYUSCULA.test(primera) ? 1 : 0, primera && DIGITO.test(primera) ? 1 : 0, MARCA.test(tl) ? 1 : 0, PIE.test(tl) ? 1 : 0,
-        NUM_FIN.test(tp) ? 1 : 0, Math.min(largoTexto(tp), 120) / 120, Math.min(largoTexto(tl), 120) / 120, k / ls.length, ls.length / 40, ...zc, E.has(ls[k]) ? 1 : 0, fracEtq]);
+        NUM_FIN.test(tp) ? 1 : 0, Math.min(largoTexto(tp), 120) / 120, Math.min(largoTexto(tl), 120) / 120, k / ls.length, ls.length / 40, ...zc, E.has(ls[k]) ? 1 : 0, fracEtq, kp < 0 ? 0 : 1 / (k - kp)]);
     }
     return filas;
   }
@@ -359,8 +361,8 @@
   // ------------------------------------------------------------------ clase de cada bloque aprendida
   // Un segundo clasificador chico (`dispositor-phone-v1-clases.onnx`) decide si un bloque es párrafo, título, elemento de lista o pie de foto a partir de su texto, su geometría y
   // la zona que marcó el modelo; solo cambia la clase de la zona con confianza (0,8; un título de la zona, 0,95). Mismos rasgos que clases_bloque.py del entrenamiento.
-  // El separador corta cuando su probabilidad pasa de 0,9 (en la validación cruzada, con 0,5 partía de más: bloques de una línea)
-  const LOGIT_CORTE = Math.log(0.9 / 0.1);
+  // El separador corta cuando su probabilidad pasa de 0,8 (en la validación cruzada, con 0,5 partía de más: bloques de una línea)
+  const LOGIT_CORTE = Math.log(0.8 / 0.2);
   const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 41, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
   // Un pie de foto va pegado a una figura o tabla: (debajo, encima, cercanía 0..1) respecto de las zonas de imagen o tabla que comparten columna con el bloque.
   function vecindadFigura(x0, y0, x1, y1, figs, hm) {
