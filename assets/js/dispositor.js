@@ -363,7 +363,7 @@
   // la zona que marcó el modelo; solo cambia la clase de la zona con confianza (0,8; un título de la zona, 0,95). Mismos rasgos que clases_bloque.py del entrenamiento.
   // El separador corta cuando su probabilidad pasa de 0,8 (en la validación cruzada, con 0,5 partía de más: bloques de una línea)
   const LOGIT_CORTE = Math.log(0.8 / 0.2);
-  const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 41, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
+  const CLASES_BLOQUE = ['parrafo', 'titulo', 'lista', 'pie_de_foto'], N_RASGOS_BLOQUE = 43, UMBRAL_CLASE = 0.8, UMBRAL_TITULO = 0.95;
   // Un pie de foto va pegado a una figura o tabla: (debajo, encima, cercanía 0..1) respecto de las zonas de imagen o tabla que comparten columna con el bloque.
   function vecindadFigura(x0, y0, x1, y1, figs, hm) {
     let debajo = 0, encima = 0, cerca = 0;
@@ -395,7 +395,31 @@
     }
     return [Math.min(arriba, 6 * hm) / (6 * hm), Math.min(abajo, 6 * hm) / (6 * hm), hayA, hayB, ra, rb, na, nb];
   }
-  function rasgosBloque(cajas, textos, ids, claseZona, hm, W, H, figs, otras) {
+  // Tinta por línea: media de (fondo - gris) / fondo dentro de la caja de la línea, con el fondo = percentil 90 de la caja (como `tinta_de_lineas` del entrenamiento).
+  // Una letra en negrita o de trazo grueso da más tinta que una normal. `gris`: Uint8 de la página (w x h); `lineas`: las de Librarius. Pone `tinta` en cada una.
+  const redondeaPar = (v) => { const f = Math.floor(v), d = v - f; return d < 0.5 ? f : d > 0.5 ? f + 1 : (f % 2 === 0 ? f : f + 1); };
+  function tintaDeLineas(gris, w, h, lineas) {
+    for (const l of lineas) {
+      const c = cajaDeLinea(l), x0 = redondeaPar(c[0]), y0 = redondeaPar(c[1]), x1 = redondeaPar(c[2]), y1 = redondeaPar(c[3]);
+      const xa = Math.max(x0, 0), xb = Math.min(Math.max(x1, x0 + 1), w), ya = Math.max(y0, 0), yb = Math.min(Math.max(y1, y0 + 1), h);
+      const n = (xb - xa) * (yb - ya);
+      if (!(n > 0)) { l.tinta = 0; continue; }
+      const hist = new Uint32Array(256);
+      for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) hist[gris[y * w + x]]++;
+      const pos = 0.9 * (n - 1), lo = Math.floor(pos), hi = Math.ceil(pos);
+      const valorEn = (r) => { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > r) return v; } return 255; };
+      const bg = Math.max(valorEn(lo) + (pos - lo) * (valorEn(hi) - valorEn(lo)), 1);
+      let suma = 0; for (let v = 0; v < 256; v++) if (hist[v] && v < bg) suma += hist[v] * (bg - v);
+      l.tinta = suma / n / bg;
+    }
+  }
+  // Tinta del bloque respecto de la de toda la página: mediana y máximo de sus líneas entre la mediana de la página (mismos números que clases_bloque._tinta). Sin tinta: neutro.
+  function tintaDeBloque(tinta, ids) {
+    if (!tinta) return [1, 1];
+    const mp = mediana(tinta) || 1e-6, b = ids.map((i) => tinta[i]);
+    return [Math.min(mediana(b) / mp, 3.0), Math.min(Math.max(...b) / mp, 3.0)];
+  }
+  function rasgosBloque(cajas, textos, ids, claseZona, hm, W, H, figs, otras, tinta) {
     ids = ids.slice().sort((a, b) => cajas[a][1] - cajas[b][1] || cajas[a][0] - cajas[b][0]);
     const ts = ids.map((i) => (textos[i] || '').trim());
     const x0 = Math.min(...ids.map((i) => cajas[i][0])), y0 = Math.min(...ids.map((i) => cajas[i][1])), x1 = Math.max(...ids.map((i) => cajas[i][2])), y1 = Math.max(...ids.map((i) => cajas[i][3]));
@@ -409,7 +433,7 @@
       ts.filter((t) => NUM_FIN.test(t)).length / ts.length, letras.filter((c) => MAYUSCULA.test(c)).length / Math.max(letras.length, 1), cs.filter((c) => DIGITO.test(c)).length / Math.max(cs.length, 1),
       Math.abs((x0 + x1) / 2 - W / 2) < 0.04 * W ? 1 : 0, ids.length === 1 ? 1 : 0, Math.min(largoTexto(t0), 100) / 100, t0.endsWith(':') ? 1 : 0,
       ids.filter((i) => cajas[i][0] - x0 > 0.8 * hm).length / ids.length, ...ZONAS_SEPARADOR.map((c) => (claseZona === c ? 1 : 0)),
-      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\.?\s+\S/u.test(t0) ? 1 : 0, ...vecindadFigura(x0, y0, x1, y1, figs || [], hm), ...contextoBloque(x0, y0, x1, y1, otras || [], hm, alto)];
+      t0.startsWith('(') ? 1 : 0, /^\s*\p{Nd}+(\.\p{Nd}+)*\.?\s+\S/u.test(t0) ? 1 : 0, ...vecindadFigura(x0, y0, x1, y1, figs || [], hm), ...contextoBloque(x0, y0, x1, y1, otras || [], hm, alto), ...tintaDeBloque(tinta, ids)];
   }
 
   // ------------------------------------------------------------------ orden de lectura: corte recursivo X-Y sobre cajas
@@ -451,6 +475,7 @@
   async function estructurar(zonas, lineas, modelos) {
     const cortes = modelos && modelos.cortes, clases = modelos && modelos.clases;
     const cajas = lineas.map((l) => l.caja);
+    const tintas = lineas.some((l) => l.tinta === undefined) ? null : lineas.map((l) => l.tinta);
     const rots = lineas.map((l, i) => l.rot || centro(cajas[i]));
     const hm = mediana(cajas.map((c) => c[3] - c[1]));
     // Una figura o tabla minúscula (menos del 0,25 % de la página) es casi siempre una fórmula o un adorno que el modelo de zonas tomó por figura: no cuenta
@@ -528,7 +553,7 @@
       grupos.forEach((g, k) => { if (g.clase !== 'imagen' && g.clase !== 'tabla') idx.push(k); });
       if (idx.length) {
         const cajasG = grupos.map((g) => { let c = cajas[g.ids[0]]; for (const i of g.ids.slice(1)) c = union(c, cajas[i]); return [c[0], c[1], c[2], c[3], g.ids.reduce((a, i) => a + (cajas[i][3] - cajas[i][1]), 0) / g.ids.length, g.ids.length]; });
-        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras, cajasG.filter((_, j) => j !== k))));
+        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras, cajasG.filter((_, j) => j !== k), tintas)));
         idx.forEach((k, j) => {
           let m = 0; for (let c = 1; c < 4; c++) if (pr[j * 4 + c] > pr[j * 4 + m]) m = c;
           if (pr[j * 4 + m] >= (grupos[k].clase === 'titulo' ? UMBRAL_TITULO : UMBRAL_CLASE)) grupos[k].clase = CLASES_BLOQUE[m];
@@ -579,7 +604,7 @@
     const us = utiles.map((i) => lineas[i]);
     let sx = 0, sy = 0; for (const l of us) { sx += l.largo * l.u[0]; sy += l.largo * l.u[1]; }
     const giro = Math.atan2(sy, sx), co = Math.cos(-giro), si = Math.sin(-giro);
-    const r = await estructurar(zonas, us.map((l) => ({ caja: cajaDeLinea(l), texto: l.texto, rot: [co * l.centro[0] - si * l.centro[1], si * l.centro[0] + co * l.centro[1]] })), modelos);
+    const r = await estructurar(zonas, us.map((l) => ({ caja: cajaDeLinea(l), texto: l.texto, tinta: l.tinta, rot: [co * l.centro[0] - si * l.centro[1], si * l.centro[0] + co * l.centro[1]] })), modelos);
     const bloques = r.bloques.map((b) => ({ clase: b.clase, lineas: b.lineas.map((i) => utiles[i]) }));
     for (const i of r.fuera) bloques.push({ clase: 'encabezado_pie', lineas: [utiles[i]] });
     return { bloques };
@@ -706,5 +731,5 @@
     return { hijos: hijos.length ? hijos : [{ tipo: 'parrafo', hijos: [{ texto: '' }] }] };
   }
 
-  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, celdasDeTabla, ecuaciones, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
+  global.Dispositor = { CLASES, tintaDeLineas, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, celdasDeTabla, tintaDeBloque, ecuaciones, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
 })(typeof window !== 'undefined' ? window : globalThis);
