@@ -612,14 +612,53 @@
       return (await sesion.run({ rasgos: new ort.Tensor('float32', x, [filas.length, N_RASGOS]) })).corte.data;
     };
   }
+  // Celdas de una tabla a partir de las cajas de sus líneas: filas = líneas que cabalgan en vertical; columnas = franjas verticales sin texto entre ellas.
+  // Prudente: si no sale una rejilla clara (menos de 2 columnas o 3 filas, o menos del 70 % de las filas con 2 celdas o más) devuelve null y la tabla se queda como texto
+  // línea por línea. Mejor no armar una tabla que armarla con filas y columnas cambiadas.
+  function celdasDeTabla(lineas, todas) {
+    const it = lineas.map((l) => ({ t: (l.texto || '').trim(), c: cajaDeLinea(l) })).filter((x) => x.t);
+    if (it.length < 6) return null;
+    // Una línea de otro bloque dentro de la caja de la tabla (p. ej. un «10» que quedó como etiqueta de otro texto): la tabla saldría con celdas vacías o con texto repetido
+    const caja = it.map((x) => x.c).reduce((u, c) => [Math.min(u[0], c[0]), Math.min(u[1], c[1]), Math.max(u[2], c[2]), Math.max(u[3], c[3])]);
+    if ((todas || []).some((l) => !lineas.includes(l) && (l.texto || '').trim() && l.claseBloque !== 'encabezado_pie' && dentro(centro(cajaDeLinea(l)), caja))) return null;
+    const hm = mediana(it.map((x) => x.c[3] - x.c[1]));
+    const orden = it.slice().sort((a, b) => (a.c[1] + a.c[3]) - (b.c[1] + b.c[3]));
+    const filas = [];
+    for (const x of orden) {
+      const f = filas[filas.length - 1], h = x.c[3] - x.c[1];
+      if (f && Math.min(f.y1, x.c[3]) - Math.max(f.y0, x.c[1]) >= 0.5 * Math.min(h, f.y1 - f.y0)) { f.items.push(x); f.y0 = Math.min(f.y0, x.c[1]); f.y1 = Math.max(f.y1, x.c[3]); }
+      else filas.push({ items: [x], y0: x.c[1], y1: x.c[3] });
+    }
+    if (filas.length < 3) return null;
+    const franjas = [];
+    for (const x of it.slice().sort((a, b) => a.c[0] - b.c[0])) {
+      const u = franjas[franjas.length - 1];
+      if (u && x.c[0] <= u[1] + 0.5 * hm) u[1] = Math.max(u[1], x.c[2]); else franjas.push([x.c[0], x.c[2]]);
+    }
+    if (franjas.length < 2 || franjas.length > 12) return null;
+    const col = (x) => franjas.findIndex((f) => (x.c[0] + x.c[2]) / 2 >= f[0] && (x.c[0] + x.c[2]) / 2 <= f[1]);
+    const celdas = [];
+    for (const f of filas) {
+      const fila = franjas.map(() => []);
+      for (const x of f.items.slice().sort((a, b) => a.c[0] - b.c[0])) { const k = col(x); if (k < 0) return null; fila[k].push(x.t); }
+      celdas.push(fila.map((v) => v.join(' ')));
+    }
+    if (celdas.filter((f) => f.filter(Boolean).length >= 2).length < 0.7 * celdas.length) return null;
+    return celdas;
+  }
+  // Tabla de Markdown (GFM): la primera fila hace de encabezado.
+  const tablaMd = (celdas) => {
+    const fila = (f) => '| ' + f.map((c) => literal(c).replace(/\n/g, ' ').replace(/\|/g, '\|')).join(' | ') + ' |';
+    return [fila(celdas[0]), '| ' + celdas[0].map(() => '---').join(' | ') + ' |', ...celdas.slice(1).map(fila)].join('\n');
+  };
   // El texto de líneas ya marcadas con `bloque` y `claseBloque` (seguidas): párrafos separados por una línea en blanco.
   function bloquesDeLineas(lineas) {
     const bloques = [];
     for (const l of lineas) {
       const u = bloques[bloques.length - 1];
-      if (u && u.id === l.bloque) u.textos.push(l.texto); else bloques.push({ id: l.bloque, clase: l.claseBloque, textos: [l.texto] });
+      if (u && u.id === l.bloque) { u.textos.push(l.texto); u.ls.push(l); } else bloques.push({ id: l.bloque, clase: l.claseBloque, textos: [l.texto], ls: [l] });
     }
-    return bloques.map((b) => ({ clase: b.clase, texto: textoDe(b.clase, b.textos) })).filter((b) => b.texto);
+    return bloques.map((b) => { const r = { clase: b.clase, texto: textoDe(b.clase, b.textos) }; const c = b.clase === 'tabla' ? celdasDeTabla(b.ls, lineas) : null; if (c) r.celdas = c; return r; }).filter((b) => b.texto);
   }
   const textoDeLineas = (lineas) => bloquesDeLineas(lineas).map((b) => b.texto).join('\n\n');
 
@@ -639,6 +678,7 @@
         if (b.clase === 'titulo') trozos.push('## ' + t.replace(/\n/g, ' '));
         else if (b.clase === 'lista') trozos.push('- ' + t.replace(/\n/g, ' '));
         else if (b.clase === 'pie_de_foto') trozos.push('*' + t.replace(/\n/g, ' ') + '*');
+        else if (b.celdas) trozos.push(tablaMd(b.celdas));
         else if (b.clase === 'imagen' || b.clase === 'tabla') trozos.push(t.split('\n').map((x) => '> ' + x).join('\n'));
         else trozos.push(t);
       }
@@ -658,6 +698,7 @@
       for (const b of (bloques || []).filter(util)) {
         if (b.clase === 'titulo') hijos.push({ tipo: 'parrafo', titulo: 2, hijos: [{ texto: b.texto.replace(/\n/g, ' ') }] });
         else if (b.clase === 'lista') hijos.push({ tipo: 'parrafo', lista: { vineta: true, nivel: 0 }, hijos: [{ texto: sinVineta(b.texto).replace(/\n/g, ' ') }] });
+        else if (b.celdas) hijos.push({ tipo: 'tabla', anchoPct: 100, filas: b.celdas.map((f) => ({ celdas: f.map((c) => ({ hijos: [{ tipo: 'parrafo', hijos: [{ texto: c }] }] })) })) });
         else if (b.clase === 'pie_de_foto') hijos.push({ tipo: 'parrafo', hijos: [{ texto: b.texto.replace(/\n/g, ' '), cursiva: true }] });
         else hijos.push(parrafo(b.texto));
       }
@@ -665,5 +706,5 @@
     return { hijos: hijos.length ? hijos : [{ tipo: 'parrafo', hijos: [{ texto: '' }] }] };
   }
 
-  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, ecuaciones, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
+  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, celdasDeTabla, ecuaciones, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
 })(typeof window !== 'undefined' ? window : globalThis);
