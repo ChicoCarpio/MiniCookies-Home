@@ -182,7 +182,7 @@
     }
     return mejor === null ? null : mejor[1];
   }
-  function fundir(cajasLineas, ids, textos, uniones) {
+  function fundir(cajasLineas, ids, textos, uniones, enColPagina) {
     const cajas = new Map(ids.map((i) => [i, cajasLineas[i].slice()])), miembros = new Map(ids.map((i) => [i, [i]]));
     for (const g0 of (uniones || [])) {                 // ecuaciones numeradas: se juntan de antemano, con su número
       const g = g0.filter((q) => cajas.has(q));
@@ -262,7 +262,7 @@
           const B = cajas.get(j), hb = B[3] - B[1];
           if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.2 * Math.min(ha, hb)) continue;
           const g = B[0] >= A[2] ? B[0] - A[2] : A[0] - B[2];
-          if (g < -0.3 * ha || g >= (enCol.has(i) ? 80.0 : 14.0) * Math.max(ha, hb)) continue;
+          if (g < -0.3 * ha || g >= (enCol.has(i) || (enColPagina && enColPagina.has(i)) ? 80.0 : 14.0) * Math.max(ha, hb)) continue;
           if (miembros.get(j).length === 1 && etiqueta(textos[miembros.get(j)[0]])) continue;
           if (mejor === null || g < mejor[0]) mejor = [g, j];
         }
@@ -470,7 +470,7 @@
     for (const [k, ids] of porZona) {
       const clase = k < 0 ? 'parrafo' : cuerpo[k].clase;
       if (SIN_PARTIR.has(clase)) { zonasArmadas.push({ clase, pilas: [[ids]] }); continue; }
-      const { cajas: fund, mapa, etq } = fundir(cajas, ids, lineas.map((l) => l.texto || ''), ecs);
+      const { cajas: fund, mapa, etq } = fundir(cajas, ids, lineas.map((l) => l.texto || ''), ecs, enCol);
       const miem = new Map();
       for (const [o, f] of mapa) { if (!miem.has(f)) miem.set(f, []); miem.get(f).push(o); }
       const cf = {}, tf = {};
