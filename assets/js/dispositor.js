@@ -116,6 +116,46 @@
     for (const i of ids) { const r = raiz(i); if (!g.has(r)) g.set(r, []); g.get(r).push(i); }
     return Array.from(g.values()).filter((v) => v.length > 1);
   }
+  // Ecuaciones numeradas: el número «(A.4)» a la derecha de una fila de fórmula y todas las partes de esa fórmula (numerador, denominador, «k =») que cabalgan sobre su fila.
+  // Devuelve grupos de índices para que `fundir` los junte en un solo bloque (igual que hibrido.ecuaciones).
+  const NUM_ECUACION = /^\(\s*[A-Za-z]{0,3}\.?\d+(?:[.\-]\d+)*\s*[a-z]?\s*\)$/;
+  function ecuaciones(cajas, textos, ids) {
+    const grupos = [], usados = new Set();
+    const parte = (j) => { const t = textos[j] || ''; return (mate(t) || t.trim().length <= 3) && !etiqueta(t); };
+    for (const a of ids) {
+      if (!NUM_ECUACION.test((textos[a] || '').trim())) continue;
+      const A = cajas[a], ha = A[3] - A[1];
+      const sem = [];
+      for (const j of ids) {
+        if (j === a || usados.has(j)) continue;
+        const B = cajas[j], hb = B[3] - B[1], hh = Math.max(ha, hb);
+        if (B[2] > A[0] + 0.3 * ha || B[2] - B[0] > 30 * hh || A[0] - B[2] > 40 * hh) continue;
+        if (Math.min(A[3], B[3]) - Math.max(A[1], B[1]) < 0.3 * Math.min(ha, hb)) continue;
+        if (parte(j)) sem.push(j);
+      }
+      if (!sem.some((j) => mate(textos[j] || ''))) continue;
+      const g = new Set(sem);
+      const caja = () => { const v = Array.from(g).map((j) => cajas[j]); return [Math.min(...v.map((c) => c[0])), Math.min(...v.map((c) => c[1])), Math.max(...v.map((c) => c[2])), Math.max(...v.map((c) => c[3]))]; };
+      const hm = sem.map((j) => cajas[j][3] - cajas[j][1]).sort((x, y) => x - y)[Math.floor(sem.length / 2)];
+      for (let crecio = true; crecio;) {
+        crecio = false;
+        const C = caja();
+        for (const j of ids) {
+          if (g.has(j) || j === a || usados.has(j)) continue;
+          const B = cajas[j], hb = B[3] - B[1];
+          if (B[2] - B[0] > 30 * Math.max(hm, hb) || !parte(j)) continue;
+          const hx = Math.max(B[0] - C[2], C[0] - B[2]), gv = Math.max(B[1] - C[3], C[1] - B[3]);
+          if (hx < 2.5 * hm && gv < 0.8 * hm) { g.add(j); crecio = true; }
+        }
+      }
+      const C = caja();
+      if (C[3] - C[1] > 8 * hm) continue;
+      g.add(a);
+      for (const j of g) usados.add(j);
+      grupos.push(Array.from(g).sort((x, y) => x - y));
+    }
+    return grupos;
+  }
   // La línea vecina de la misma fila a la que se pega la etiqueta `i` (la más cercana, hasta 14 alturas), o null (igual que hibrido.socio_de_etiqueta).
   function conTextoVecino(cajas, textos, i, candidatos) {
     const A = cajas[i], ha = A[3] - A[1];
@@ -142,8 +182,12 @@
     }
     return mejor === null ? null : mejor[1];
   }
-  function fundir(cajasLineas, ids, textos) {
+  function fundir(cajasLineas, ids, textos, uniones) {
     const cajas = new Map(ids.map((i) => [i, cajasLineas[i].slice()])), miembros = new Map(ids.map((i) => [i, [i]]));
+    for (const g0 of (uniones || [])) {                 // ecuaciones numeradas: se juntan de antemano, con su número
+      const g = g0.filter((q) => cajas.has(q));
+      for (const q of g.slice(1)) { cajas.set(g[0], union(cajas.get(g[0]), cajas.get(q))); miembros.get(g[0]).push(...miembros.get(q)); miembros.delete(q); cajas.delete(q); }
+    }
     let cambio = true;
     while (cambio) {
       cambio = false;
@@ -415,13 +459,18 @@
       const j = socioDeEtiqueta(cajas, textosL, i, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))), enCol.has(i) ? 80.0 : 14.0);
       if (j !== null) asig.set(i, asig.get(j));
     }
+    const ecs = ecuaciones(cajas, textosL, Array.from(asig.keys()).filter((q) => sinFigura(asig.get(q))));
+    for (const grupo of ecs) {
+      const mayor = grupo.reduce((m, q) => ((cajas[q][2] - cajas[q][0]) * (cajas[q][3] - cajas[q][1]) > (cajas[m][2] - cajas[m][0]) * (cajas[m][3] - cajas[m][1]) ? q : m));
+      for (const q of grupo) asig.set(q, asig.get(mayor));
+    }
     for (const [i, k] of asig) { if (!porZona.has(k)) porZona.set(k, []); porZona.get(k).push(i); }
     // pilas de cada zona (con los trozos de una fila fundidos) y rasgos de todos los pares de la página, para una sola llamada al clasificador
     const zonasArmadas = [], filas = [];
     for (const [k, ids] of porZona) {
       const clase = k < 0 ? 'parrafo' : cuerpo[k].clase;
       if (SIN_PARTIR.has(clase)) { zonasArmadas.push({ clase, pilas: [[ids]] }); continue; }
-      const { cajas: fund, mapa, etq } = fundir(cajas, ids, lineas.map((l) => l.texto || ''));
+      const { cajas: fund, mapa, etq } = fundir(cajas, ids, lineas.map((l) => l.texto || ''), ecs);
       const miem = new Map();
       for (const [o, f] of mapa) { if (!miem.has(f)) miem.set(f, []); miem.get(f).push(o); }
       const cf = {}, tf = {};
@@ -599,5 +648,5 @@
     return { hijos: hijos.length ? hijos : [{ tipo: 'parrafo', hijos: [{ texto: '' }] }] };
   }
 
-  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
+  global.Dispositor = { CLASES, zonasDePagina, estructurar, organizar, organizarPlano, aplicar, cortesDeSesion, modelosDeSesiones, texto, textoDeLineas, bloquesDeLineas, textoDeBloque, cajaDeLinea, aMarkdown, aDocx, _interno: { etiqueta, ecuaciones, decodificar, fundir, pilas, rasgosPila, rasgosBloque, xycut, unir, N_RASGOS, N_RASGOS_BLOQUE, NUM_PAGINA } };
 })(typeof window !== 'undefined' ? window : globalThis);
