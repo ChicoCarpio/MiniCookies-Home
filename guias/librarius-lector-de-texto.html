@@ -24,62 +24,79 @@ window.i18nPagina = {
     'b4-4': 'La línea se lleva a 24 píxeles de alto (32 en Librarius Phone O V2), y el lector la convierte en texto.',
     'b4-5': 'Las líneas se ordenan por columnas, después por bloques y al final por filas. Por eso el .txt sigue el orden en que se lee la página, no el orden en que Versus encontró las líneas.',
     'b5': 'Si falta una línea entera, lo más probable es que Versus no la haya encontrado. Hay una guía sobre el detector de líneas que explica qué lo hace fallar.',
-    'b6': 'Qué idiomas lee',
-    'b7': 'La herramienta tiene 32 idiomas, agrupados en cuatro familias de escritura. Cada familia tiene su modelo. Los tres modelos extra también leen las letras de los seis idiomas principales y los signos nuevos.',
-    'b8-c1': 'Familia',
-    'b8-c2': 'Idiomas',
-    'b8-c3': 'Modelo',
-    'b8-f1c1': 'Latinos principales',
-    'b8-f1c2': 'Español, inglés, portugués, francés, alemán e italiano',
-    'b8-f1c3': 'Librarius Phone V4',
-    'b8-f2c1': 'Otros latinos',
-    'b8-f2c2': 'Neerlandés, sueco, danés, noruego, finés, polaco, checo, eslovaco, húngaro, rumano, turco, catalán, croata, esloveno, lituano, letón y estonio',
-    'b8-f2c3': 'Librarius Phone E V2',
-    'b8-f3c1': 'Cirílicos',
-    'b8-f3c2': 'Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio',
-    'b8-f3c3': 'Librarius Phone C V2',
-    'b8-f4c1': 'Orientales',
-    'b8-f4c2': 'Chino simplificado, japonés y coreano',
-    'b8-f4c3': 'Librarius Phone O V2',
-    'b9': 'Marcá solo lo que aparece en el documento. Cada familia que marcás suma un modelo a la lectura, y la primera vez que se usa, el navegador lo descarga.',
-    'b10': 'Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento.',
-    'b10-src': '/guias/img/librarius-1.es.webp',
-    'b10-srco': '/guias/img/librarius-1.oscuro.es.webp',
-    'b11': 'Mezclar idiomas',
-    'b12': 'Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V4, que es el mejor en esos seis.',
-    'b13': 'Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.',
-    'b14': 'En Flujos, el módulo de OCR tiene un menú «Idioma del texto» con opciones fijas: un solo idioma, o español e inglés juntos. Para un documento mixto, usá <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>.',
-    'b15': 'Qué sale en el PDF y en el .txt',
-    'b16': 'El PDF conserva la imagen de cada página y pone encima un texto invisible, palabra por palabra. Las cajas de las palabras son aproximadas, porque se reparten según la cantidad de letras de cada línea. Sirven para buscar y copiar, pero la selección con el mouse puede quedar un poco corrida. El .txt sale en párrafos solo con «Alto», porque ahí lo arma Dispositor, que tiene su propia guía.',
-    'b17': 'Hay dos casos con límites. El chino, el japonés y el coreano salen en el .txt, pero no en el PDF, porque el sitio no tiene una fuente que los dibuje. Y los signos que la fuente no tiene, como ✗ o ☐, quedan en el .txt y se omiten de la capa del PDF.',
-    'b18': 'Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt.',
-    'b18-src': '/guias/img/librarius-2.es.webp',
-    'b18-srco': '/guias/img/librarius-2.oscuro.es.webp',
-    'b19': 'Cómo mejorar el resultado',
-    'b20': 'La casilla «Enderezar automáticamente páginas/fotos torcidas (recomendado)» endereza toda la página antes de leerla, y también cambia la imagen que queda en el PDF. Librarius corta cada línea según su ángulo, así que la casilla no es lo único que compensa una inclinación.',
-    'b21-1': 'Marcá los idiomas del documento y no más. Cada familia de más es otra lectura completa de la página.',
-    'b21-2': 'Si una imagen suelta tiene menos de 1800 píxeles de ancho, la herramienta la agranda antes de leerla; las páginas de un PDF no. Agrandar no agrega detalle: una letra borrosa sigue borrosa.',
-    'b21-3': 'Escaneá a 200 o 300 ppp y con el texto derecho, como indica la herramienta.',
-    'b22': 'Qué tan bien lee',
-    'b23': 'Medimos la tasa de error por carácter (cuanto menor, mejor) con el OCR del sitio, en 40 páginas escaneadas reales de Wikisource. Con la versión actual, Librarius Phone V4 con Versus Phone V3 tuvo 5,76 % de error en las páginas originales, contra 5,99 % de la versión anterior. El mayor cambio está en el texto impreso sobre una foto, que bajó de 25,48 % a 15,65 %. Con letra invertida (60 páginas), una columna de letra clara sobre fondo oscuro bajó de 10,69 % a 6,37 %, pero una página oscura entera empeoró un poco, de 3,54 % a 3,72 %.',
-    'b24': 'Por familia, con el detector de líneas actual: Librarius Phone E V2 tuvo 5,05 % de error en 402 páginas, Phone O V2 4,33 % en 42 y Phone C V2 8,32 % en 111. Phone C V2 es la cifra más alta de las tres, y empeoró con el detector nuevo (antes, 7,98 %). La versión anterior de Phone E confundía la s larga (ſ) de los libros antiguos; Phone E V2 la lee mucho mejor, y ahí está su mayor avance. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.',
-    'b25': 'Límites',
-    'b26-1': 'Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.',
-    'b26-2': 'En algunas líneas escritas solo en mayúsculas, el modelo confunde mayúsculas y minúsculas.',
-    'b26-3': 'Esloveno, finés y turco salen peor en las pruebas.',
-    'b26-4': 'El texto sobre una foto con mucho detalle, como una pared de ladrillos o un follaje, todavía sale con bastante error.',
-    'b26-5': 'Las páginas se leen de a una, así que un documento largo tarda.',
-    'b27': 'Preguntas frecuentes',
-    'b28': '<strong>¿Por qué una línea sale con letras de otro alfabeto?</strong> Una causa es que el idioma de esa línea no esté marcado. Sin su modelo, la línea se lee con las letras que sí conoce el modelo elegido, y sale algo que se les parece. Marcá la familia y volvé a correr el OCR.',
-    'b29': '<strong>¿Puedo leer un idioma que no está en la lista?</strong> No. La herramienta solo lee los 32 idiomas de la lista.',
-    'b30': '<strong>¿Cuánto tarda una página?</strong> Depende de la página y de cuántas familias marques. Se leen de a una, y la primera vez el navegador tiene que descargar cada modelo.',
-    'b31': 'Resumen',
-    'b32': 'Librarius lee cada línea que Versus encuentra, con el modelo de la familia de su idioma. Marcá solo los idiomas que aparecen, dejá la casilla de enderezado si sacaste fotos y revisá cifras y nombres. Si falta una línea entera, lo más probable es que Versus no la haya encontrado.',
+    'visual-mezcla': 'Página ↔ mapa de tinta',
+    'visual-pasos': 'Pasos del diagrama',
+    'visual-original': 'Original',
+    'visual-invertida': 'Invertida para leerla',
+    'visual-franja': 'Franja',
+    'visual-blanco': 'blanco',
+    'visual-tocar': 'Tocá una franja de la línea',
+    'visual-crudo': 'Lo más probable en cada franja',
+    'visual-texto': 'Texto',
+    'visual-seguridad': 'Seguridad',
+    'visual-al-derecho': 'Al derecho',
+    'visual-de-cabeza': 'De cabeza',
+    'visual-gana': 'Se queda con esta',
+    'b6-1': '<strong>Recorta la línea.</strong> Cada línea se corta siguiendo su ángulo y se escala a 24 píxeles de alto, así llega derecha al lector. Si la letra es clara sobre fondo oscuro, como en el recuadro de la página de ejemplo de Versus, la línea se invierte antes de leerla.',
+    'b6-2': '<strong>La lee franja por franja.</strong> La red recorre la línea de izquierda a derecha en franjas de 4 píxeles. En cada una calcula qué tan probable es cada signo, incluido un «blanco» que significa que ahí no hay una letra nueva. Tocá una franja para ver sus tres candidatos.',
+    'b6-3': '<strong>Junta y limpia.</strong> De cada franja queda el signo más probable. Las repeticiones seguidas se juntan y los blancos se quitan: lo que queda es el texto. El color de cada letra muestra qué tan segura estaba la red.',
+    'b6-4': '<strong>¿Al derecho o de cabeza?</strong> Cuando la página puede estar al revés, se lee la misma línea girada 180 grados. De cabeza sale un texto sin sentido y con menos seguridad, así que gana la lectura al derecho.',
+    'b7': 'Qué idiomas lee',
+    'b8': 'La herramienta tiene 32 idiomas, agrupados en cuatro familias de escritura. Cada familia tiene su modelo. Los tres modelos extra también leen las letras de los seis idiomas principales y los signos nuevos.',
+    'b9-c1': 'Familia',
+    'b9-c2': 'Idiomas',
+    'b9-c3': 'Modelo',
+    'b9-f1c1': 'Latinos principales',
+    'b9-f1c2': 'Español, inglés, portugués, francés, alemán e italiano',
+    'b9-f1c3': 'Librarius Phone V4',
+    'b9-f2c1': 'Otros latinos',
+    'b9-f2c2': 'Neerlandés, sueco, danés, noruego, finés, polaco, checo, eslovaco, húngaro, rumano, turco, catalán, croata, esloveno, lituano, letón y estonio',
+    'b9-f2c3': 'Librarius Phone E V2',
+    'b9-f3c1': 'Cirílicos',
+    'b9-f3c2': 'Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio',
+    'b9-f3c3': 'Librarius Phone C V2',
+    'b9-f4c1': 'Orientales',
+    'b9-f4c2': 'Chino simplificado, japonés y coreano',
+    'b9-f4c3': 'Librarius Phone O V2',
+    'b10': 'Marcá solo lo que aparece en el documento. Cada familia que marcás suma un modelo a la lectura, y la primera vez que se usa, el navegador lo descarga.',
+    'b11': 'Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento.',
+    'b11-src': '/guias/img/librarius-1.es.webp',
+    'b11-srco': '/guias/img/librarius-1.oscuro.es.webp',
+    'b12': 'Mezclar idiomas',
+    'b13': 'Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V4, que es el mejor en esos seis.',
+    'b14': 'Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.',
+    'b15': 'En Flujos, el módulo de OCR tiene un menú «Idioma del texto» con opciones fijas: un solo idioma, o español e inglés juntos. Para un documento mixto, usá <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>.',
+    'b16': 'Qué sale en el PDF y en el .txt',
+    'b17': 'El PDF conserva la imagen de cada página y pone encima un texto invisible, palabra por palabra. Las cajas de las palabras son aproximadas, porque se reparten según la cantidad de letras de cada línea. Sirven para buscar y copiar, pero la selección con el mouse puede quedar un poco corrida. El .txt sale en párrafos solo con «Alto», porque ahí lo arma Dispositor, que tiene su propia guía.',
+    'b18': 'Hay dos casos con límites. El chino, el japonés y el coreano salen en el .txt, pero no en el PDF, porque el sitio no tiene una fuente que los dibuje. Y los signos que la fuente no tiene, como ✗ o ☐, quedan en el .txt y se omiten de la capa del PDF.',
+    'b19': 'Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt.',
+    'b19-src': '/guias/img/librarius-2.es.webp',
+    'b19-srco': '/guias/img/librarius-2.oscuro.es.webp',
+    'b20': 'Cómo mejorar el resultado',
+    'b21': 'La casilla «Enderezar automáticamente páginas/fotos torcidas (recomendado)» endereza toda la página antes de leerla, y también cambia la imagen que queda en el PDF. Librarius corta cada línea según su ángulo, así que la casilla no es lo único que compensa una inclinación.',
+    'b22-1': 'Marcá los idiomas del documento y no más. Cada familia de más es otra lectura completa de la página.',
+    'b22-2': 'Si una imagen suelta tiene menos de 1800 píxeles de ancho, la herramienta la agranda antes de leerla; las páginas de un PDF no. Agrandar no agrega detalle: una letra borrosa sigue borrosa.',
+    'b22-3': 'Escaneá a 200 o 300 ppp y con el texto derecho, como indica la herramienta.',
+    'b23': 'Qué tan bien lee',
+    'b24': 'Medimos la tasa de error por carácter (cuanto menor, mejor) con el OCR del sitio, en 40 páginas escaneadas reales de Wikisource. Con la versión actual, Librarius Phone V4 con Versus Phone V3 tuvo 5,76 % de error en las páginas originales, contra 5,99 % de la versión anterior. El mayor cambio está en el texto impreso sobre una foto, que bajó de 25,48 % a 15,65 %. Con letra invertida (60 páginas), una columna de letra clara sobre fondo oscuro bajó de 10,69 % a 6,37 %, pero una página oscura entera empeoró un poco, de 3,54 % a 3,72 %.',
+    'b25': 'Por familia, con el detector de líneas actual: Librarius Phone E V2 tuvo 5,05 % de error en 402 páginas, Phone O V2 4,33 % en 42 y Phone C V2 8,32 % en 111. Phone C V2 es la cifra más alta de las tres, y empeoró con el detector nuevo (antes, 7,98 %). La versión anterior de Phone E confundía la s larga (ſ) de los libros antiguos; Phone E V2 la lee mucho mejor, y ahí está su mayor avance. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.',
+    'b26': 'Límites',
+    'b27-1': 'Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.',
+    'b27-2': 'En algunas líneas escritas solo en mayúsculas, el modelo confunde mayúsculas y minúsculas.',
+    'b27-3': 'Esloveno, finés y turco salen peor en las pruebas.',
+    'b27-4': 'El texto sobre una foto con mucho detalle, como una pared de ladrillos o un follaje, todavía sale con bastante error.',
+    'b27-5': 'Las páginas se leen de a una, así que un documento largo tarda.',
+    'b28': 'Preguntas frecuentes',
+    'b29': '<strong>¿Por qué una línea sale con letras de otro alfabeto?</strong> Una causa es que el idioma de esa línea no esté marcado. Sin su modelo, la línea se lee con las letras que sí conoce el modelo elegido, y sale algo que se les parece. Marcá la familia y volvé a correr el OCR.',
+    'b30': '<strong>¿Puedo leer un idioma que no está en la lista?</strong> No. La herramienta solo lee los 32 idiomas de la lista.',
+    'b31': '<strong>¿Cuánto tarda una página?</strong> Depende de la página y de cuántas familias marques. Se leen de a una, y la primera vez el navegador tiene que descargar cada modelo.',
+    'b32': 'Resumen',
+    'b33': 'Librarius lee cada línea que Versus encuentra, con el modelo de la familia de su idioma. Marcá solo los idiomas que aparecen, dejá la casilla de enderezado si sacaste fotos y revisá cifras y nombres. Si falta una línea entera, lo más probable es que Versus no la haya encontrado.',
     'rel1': 'OCR de PDF e imágenes escaneadas',
     'rel2': 'Flujos: encadená herramientas',
     'rel3': 'PDF ↔ Texto',
     'rel4': 'Escáner de documentos',
-    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-09">9 de diciembre de 2026</time>'
+    'firma': '<span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-11">11 de diciembre de 2026</time>'
   },
   en: {
     'titulo-pagina': 'Librarius: how OCR reads each line of a page and how to pick the languages — Mini Cookies',
@@ -94,62 +111,79 @@ window.i18nPagina = {
     'b4-4': 'The line is scaled to 24 pixels high (32 in Librarius Phone O V2), and the reader turns it into text.',
     'b4-5': 'The lines are ordered by columns, then by blocks and finally by rows. That is why the .txt follows the order in which the page is read, not the order in which Versus found the lines.',
     'b5': 'If a whole line is missing, Versus most likely didn\'t find it. There is a guide on the line detector that explains what makes it fail.',
-    'b6': 'Which languages it reads',
-    'b7': 'The tool has 32 languages, grouped into four writing families. Each family has its own model. The three extra models also read the letters of the six main languages and the new signs.',
-    'b8-c1': 'Family',
-    'b8-c2': 'Languages',
-    'b8-c3': 'Model',
-    'b8-f1c1': 'Main Latin',
-    'b8-f1c2': 'Spanish, English, Portuguese, French, German and Italian',
-    'b8-f1c3': 'Librarius Phone V4',
-    'b8-f2c1': 'Other Latin',
-    'b8-f2c2': 'Dutch, Swedish, Danish, Norwegian, Finnish, Polish, Czech, Slovak, Hungarian, Romanian, Turkish, Catalan, Croatian, Slovenian, Lithuanian, Latvian and Estonian',
-    'b8-f2c3': 'Librarius Phone E V2',
-    'b8-f3c1': 'Cyrillic',
-    'b8-f3c2': 'Russian, Ukrainian, Belarusian, Bulgarian, Serbian and Macedonian',
-    'b8-f3c3': 'Librarius Phone C V2',
-    'b8-f4c1': 'East Asian',
-    'b8-f4c2': 'Simplified Chinese, Japanese and Korean',
-    'b8-f4c3': 'Librarius Phone O V2',
-    'b9': 'Tick only what appears in the document. Each family you tick adds a model to the reading, and the first time it is used, the browser downloads it.',
-    'b10': 'The languages you can check before recognizing the text. It works best to check only the ones that appear in the document.',
-    'b10-src': '/guias/img/librarius-1.en.webp',
-    'b10-srco': '/guias/img/librarius-1.oscuro.en.webp',
-    'b11': 'Mixing languages',
-    'b12': 'If the document mixes families, tick all of them. With Spanish and Russian, for example, the page is read with both models, and each line keeps the reading that its model was most sure of. If one of the six main languages is mixed with another family, Librarius Phone V4 also reads, because it is the best at those six.',
-    'b13': 'The more families you tick, the longer the reading takes, because each model goes over the whole page.',
-    'b14': 'In Flows, the OCR module has a “Text language” menu with fixed options: one language, or Spanish and English together. For a mixed document, use <a href="../herramientas/ocr-pdf.html">OCR for scanned PDFs and images</a>.',
-    'b15': 'What comes out in the PDF and the .txt',
-    'b16': 'The PDF keeps the image of each page and puts an invisible text layer on top, word by word. The word boxes are approximate, because they are spread according to the number of letters in each line. They are good for searching and copying, but a selection made with the mouse can be slightly off. The .txt comes out in paragraphs only with “High”, because Dispositor builds them, and it has its own guide.',
-    'b17': 'Two cases have limits. Chinese, Japanese and Korean appear in the .txt but not in the PDF, because the site has no font that draws them. And signs that the font doesn\'t have, such as ✗ or ☐, stay in the .txt and are left out of the PDF text layer.',
-    'b18': 'When it finishes, the tool offers the PDF with searchable text and the plain text as a .txt.',
-    'b18-src': '/guias/img/librarius-2.en.webp',
-    'b18-srco': '/guias/img/librarius-2.oscuro.en.webp',
-    'b19': 'How to get a better result',
-    'b20': 'The “Automatically straighten tilted pages/photos (recommended)” box straightens the whole page before reading it, and it also changes the image that ends up in the PDF. Librarius cuts each line along its own angle, so the box is not the only thing that corrects a tilt.',
-    'b21-1': 'Tick the languages in the document and no more. Each extra family is another full reading of the page.',
-    'b21-2': 'If a standalone image is less than 1800 pixels wide, the tool enlarges it before reading; PDF pages are not enlarged. Enlarging adds no detail: a blurry letter stays blurry.',
-    'b21-3': 'Scan at 200 or 300 dpi with the text upright, as the tool suggests.',
-    'b22': 'How well it reads',
-    'b23': 'We measured the character error rate (lower is better) with the site\'s OCR, on 40 real scanned pages from Wikisource. With the current version, Librarius Phone V4 with Versus Phone V3 had 5.76 % error on the original pages, against 5.99 % for the previous version. The biggest change is in printed text over a photo, which went down from 25.48 % to 15.65 %. With inverted text (60 pages), a column of light text on a dark background went down from 10.69 % to 6.37 %, but a fully dark page got a little worse, from 3.54 % to 3.72 %.',
-    'b24': 'By family, with the current line detector: Librarius Phone E V2 had 5.05 % error on 402 pages, Phone O V2 4.33 % on 42 and Phone C V2 8.32 % on 111. Phone C V2 has the highest figure of the three, and it got worse with the new detector (it was 7.98 % before). The previous version of Phone E misread the long s (ſ) of old books; Phone E V2 reads it much better, and that is where its biggest gain is. Its weakest languages are Slovenian, Finnish and Turkish. 42 pages for the East Asian group is a small sample: take it as a signal, not a guarantee.',
-    'b25': 'Limits',
-    'b26-1': 'It only reads printed text. Handwriting is not recognized reliably.',
-    'b26-2': 'In some lines written only in capitals, the model confuses upper and lower case.',
-    'b26-3': 'Slovenian, Finnish and Turkish do worse in the tests.',
-    'b26-4': 'Text over a very detailed photo, such as a brick wall or foliage, still comes out with a fair number of errors.',
-    'b26-5': 'Pages are read one at a time, so a long document takes a while.',
-    'b27': 'Frequently asked questions',
-    'b28': '<strong>Why does a line come out with letters from another alphabet?</strong> One cause is that the language of that line wasn\'t ticked. Without its model, the line is read with the letters the chosen model does know, and what comes out looks like them. Tick the family and run OCR again.',
-    'b29': '<strong>Can I read a language that isn\'t on the list?</strong> No. The tool only reads the 32 languages in the list.',
-    'b30': '<strong>How long does a page take?</strong> It depends on the page and on how many families you tick. Pages are read one at a time, and the first time the browser has to download each model.',
-    'b31': 'Summary',
-    'b32': 'Librarius reads each line that Versus finds, with the model for that line\'s language family. Tick only the languages that appear, keep the straightening box on if you took photos, and check numbers and names. If a whole line is missing, Versus most likely didn\'t find it.',
+    'visual-mezcla': 'Page ↔ ink map',
+    'visual-pasos': 'Diagram steps',
+    'visual-original': 'Original',
+    'visual-invertida': 'Inverted for reading',
+    'visual-franja': 'Strip',
+    'visual-blanco': 'blank',
+    'visual-tocar': 'Tap a strip of the line',
+    'visual-crudo': 'Most likely sign in each strip',
+    'visual-texto': 'Text',
+    'visual-seguridad': 'Confidence',
+    'visual-al-derecho': 'Upright',
+    'visual-de-cabeza': 'Upside down',
+    'visual-gana': 'This one wins',
+    'b6-1': '<strong>It cuts out the line.</strong> Each line is cut along its own angle and scaled to 24 pixels high, so it reaches the reader straight. If the letters are light on a dark background, like the box on the Versus example page, the line is inverted before it is read.',
+    'b6-2': '<strong>It reads it strip by strip.</strong> The network goes along the line from left to right in strips 4 pixels wide. For each one it works out how likely every sign is, including a “blank” that means no new letter starts there. Tap a strip to see its three candidates.',
+    'b6-3': '<strong>It merges and cleans up.</strong> From each strip the most likely sign is kept. Repeats in a row are merged and blanks are removed: what is left is the text. The colour of each letter shows how sure the network was.',
+    'b6-4': '<strong>Upright or upside down?</strong> When the page might be upside down, the same line is read turned 180 degrees. Upside down it gives nonsense with lower confidence, so the upright reading wins.',
+    'b7': 'Which languages it reads',
+    'b8': 'The tool has 32 languages, grouped into four writing families. Each family has its own model. The three extra models also read the letters of the six main languages and the new signs.',
+    'b9-c1': 'Family',
+    'b9-c2': 'Languages',
+    'b9-c3': 'Model',
+    'b9-f1c1': 'Main Latin',
+    'b9-f1c2': 'Spanish, English, Portuguese, French, German and Italian',
+    'b9-f1c3': 'Librarius Phone V4',
+    'b9-f2c1': 'Other Latin',
+    'b9-f2c2': 'Dutch, Swedish, Danish, Norwegian, Finnish, Polish, Czech, Slovak, Hungarian, Romanian, Turkish, Catalan, Croatian, Slovenian, Lithuanian, Latvian and Estonian',
+    'b9-f2c3': 'Librarius Phone E V2',
+    'b9-f3c1': 'Cyrillic',
+    'b9-f3c2': 'Russian, Ukrainian, Belarusian, Bulgarian, Serbian and Macedonian',
+    'b9-f3c3': 'Librarius Phone C V2',
+    'b9-f4c1': 'East Asian',
+    'b9-f4c2': 'Simplified Chinese, Japanese and Korean',
+    'b9-f4c3': 'Librarius Phone O V2',
+    'b10': 'Tick only what appears in the document. Each family you tick adds a model to the reading, and the first time it is used, the browser downloads it.',
+    'b11': 'The languages you can check before recognizing the text. It works best to check only the ones that appear in the document.',
+    'b11-src': '/guias/img/librarius-1.en.webp',
+    'b11-srco': '/guias/img/librarius-1.oscuro.en.webp',
+    'b12': 'Mixing languages',
+    'b13': 'If the document mixes families, tick all of them. With Spanish and Russian, for example, the page is read with both models, and each line keeps the reading that its model was most sure of. If one of the six main languages is mixed with another family, Librarius Phone V4 also reads, because it is the best at those six.',
+    'b14': 'The more families you tick, the longer the reading takes, because each model goes over the whole page.',
+    'b15': 'In Flows, the OCR module has a “Text language” menu with fixed options: one language, or Spanish and English together. For a mixed document, use <a href="../herramientas/ocr-pdf.html">OCR for scanned PDFs and images</a>.',
+    'b16': 'What comes out in the PDF and the .txt',
+    'b17': 'The PDF keeps the image of each page and puts an invisible text layer on top, word by word. The word boxes are approximate, because they are spread according to the number of letters in each line. They are good for searching and copying, but a selection made with the mouse can be slightly off. The .txt comes out in paragraphs only with “High”, because Dispositor builds them, and it has its own guide.',
+    'b18': 'Two cases have limits. Chinese, Japanese and Korean appear in the .txt but not in the PDF, because the site has no font that draws them. And signs that the font doesn\'t have, such as ✗ or ☐, stay in the .txt and are left out of the PDF text layer.',
+    'b19': 'When it finishes, the tool offers the PDF with searchable text and the plain text as a .txt.',
+    'b19-src': '/guias/img/librarius-2.en.webp',
+    'b19-srco': '/guias/img/librarius-2.oscuro.en.webp',
+    'b20': 'How to get a better result',
+    'b21': 'The “Automatically straighten tilted pages/photos (recommended)” box straightens the whole page before reading it, and it also changes the image that ends up in the PDF. Librarius cuts each line along its own angle, so the box is not the only thing that corrects a tilt.',
+    'b22-1': 'Tick the languages in the document and no more. Each extra family is another full reading of the page.',
+    'b22-2': 'If a standalone image is less than 1800 pixels wide, the tool enlarges it before reading; PDF pages are not enlarged. Enlarging adds no detail: a blurry letter stays blurry.',
+    'b22-3': 'Scan at 200 or 300 dpi with the text upright, as the tool suggests.',
+    'b23': 'How well it reads',
+    'b24': 'We measured the character error rate (lower is better) with the site\'s OCR, on 40 real scanned pages from Wikisource. With the current version, Librarius Phone V4 with Versus Phone V3 had 5.76 % error on the original pages, against 5.99 % for the previous version. The biggest change is in printed text over a photo, which went down from 25.48 % to 15.65 %. With inverted text (60 pages), a column of light text on a dark background went down from 10.69 % to 6.37 %, but a fully dark page got a little worse, from 3.54 % to 3.72 %.',
+    'b25': 'By family, with the current line detector: Librarius Phone E V2 had 5.05 % error on 402 pages, Phone O V2 4.33 % on 42 and Phone C V2 8.32 % on 111. Phone C V2 has the highest figure of the three, and it got worse with the new detector (it was 7.98 % before). The previous version of Phone E misread the long s (ſ) of old books; Phone E V2 reads it much better, and that is where its biggest gain is. Its weakest languages are Slovenian, Finnish and Turkish. 42 pages for the East Asian group is a small sample: take it as a signal, not a guarantee.',
+    'b26': 'Limits',
+    'b27-1': 'It only reads printed text. Handwriting is not recognized reliably.',
+    'b27-2': 'In some lines written only in capitals, the model confuses upper and lower case.',
+    'b27-3': 'Slovenian, Finnish and Turkish do worse in the tests.',
+    'b27-4': 'Text over a very detailed photo, such as a brick wall or foliage, still comes out with a fair number of errors.',
+    'b27-5': 'Pages are read one at a time, so a long document takes a while.',
+    'b28': 'Frequently asked questions',
+    'b29': '<strong>Why does a line come out with letters from another alphabet?</strong> One cause is that the language of that line wasn\'t ticked. Without its model, the line is read with the letters the chosen model does know, and what comes out looks like them. Tick the family and run OCR again.',
+    'b30': '<strong>Can I read a language that isn\'t on the list?</strong> No. The tool only reads the 32 languages in the list.',
+    'b31': '<strong>How long does a page take?</strong> It depends on the page and on how many families you tick. Pages are read one at a time, and the first time the browser has to download each model.',
+    'b32': 'Summary',
+    'b33': 'Librarius reads each line that Versus finds, with the model for that line\'s language family. Tick only the languages that appear, keep the straightening box on if you took photos, and check numbers and names. If a whole line is missing, Versus most likely didn\'t find it.',
     'rel1': 'OCR for scanned PDFs and images',
     'rel2': 'Flows: chain tools together',
     'rel3': 'PDF ↔ Text',
     'rel4': 'Document scanner',
-    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-11-16">November 16, 2026</time> · Updated <time datetime="2026-12-09">December 9, 2026</time>'
+    'firma': '<span class="etiqueta-guia">Explainer</span> By Daniels Torres Solano · Published <time datetime="2026-11-16">November 16, 2026</time> · Updated <time datetime="2026-12-11">December 11, 2026</time>'
   }
 };
 </script>
@@ -173,7 +207,7 @@ window.i18nPagina = {
   <article class="guia-uso articulo">
     <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
     <h1 data-i18n="h1">Librarius: cómo lee el OCR cada línea de una página y cómo elegir los idiomas</h1>
-    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-09">9 de diciembre de 2026</time></p>
+    <p class="guia-firma" data-i18n-html="firma"><span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-11">11 de diciembre de 2026</time></p>
     <p data-i18n-html="b1">Pasaste un escaneo por el OCR y salió «1O.000» donde decía «10.000», o una línea en ruso se llenó de letras que no son rusas. La causa suele estar en dos cosas que sí podés controlar: los idiomas que marcaste y la calidad de la foto. Para saber cuál falló en <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>, conviene entender cómo lee Librarius una página.</p>
     <h2 data-i18n="b2">Cómo lee una página</h2>
     <p data-i18n-html="b3">Librarius no lee la página de una vez. Antes, Versus recorre la página para encontrar cada línea, y después el lector pasa cada línea por separado. El orden es este:</p>
@@ -185,59 +219,69 @@ window.i18nPagina = {
       <li data-i18n-html="b4-5">Las líneas se ordenan por columnas, después por bloques y al final por filas. Por eso el .txt sigue el orden en que se lee la página, no el orden en que Versus encontró las líneas.</li>
     </ol>
     <p data-i18n-html="b5">Si falta una línea entera, lo más probable es que Versus no la haya encontrado. Hay una guía sobre el detector de líneas que explica qué lo hace fallar.</p>
-    <h2 data-i18n="b6">Qué idiomas lee</h2>
-    <p data-i18n-html="b7">La herramienta tiene 32 idiomas, agrupados en cuatro familias de escritura. Cada familia tiene su modelo. Los tres modelos extra también leen las letras de los seis idiomas principales y los signos nuevos.</p>
+    <figure class="guia-visual" data-visual="librarius">
+      <ol class="visual-pasos" aria-label="Pasos del diagrama" data-i18n-attr="aria-label:visual-pasos">
+        <li data-i18n-html="b6-1"><strong>Recorta la línea.</strong> Cada línea se corta siguiendo su ángulo y se escala a 24 píxeles de alto, así llega derecha al lector. Si la letra es clara sobre fondo oscuro, como en el recuadro de la página de ejemplo de Versus, la línea se invierte antes de leerla.</li>
+        <li data-i18n-html="b6-2"><strong>La lee franja por franja.</strong> La red recorre la línea de izquierda a derecha en franjas de 4 píxeles. En cada una calcula qué tan probable es cada signo, incluido un «blanco» que significa que ahí no hay una letra nueva. Tocá una franja para ver sus tres candidatos.</li>
+        <li data-i18n-html="b6-3"><strong>Junta y limpia.</strong> De cada franja queda el signo más probable. Las repeticiones seguidas se juntan y los blancos se quitan: lo que queda es el texto. El color de cada letra muestra qué tan segura estaba la red.</li>
+        <li data-i18n-html="b6-4"><strong>¿Al derecho o de cabeza?</strong> Cuando la página puede estar al revés, se lee la misma línea girada 180 grados. De cabeza sale un texto sin sentido y con menos seguridad, así que gana la lectura al derecho.</li>
+      </ol>
+      <label class="visual-control" hidden><span data-i18n="visual-mezcla">Página ↔ mapa de tinta</span> <input type="range" min="0" max="100" value="85"></label>
+      <div class="visual-escena"></div>
+    </figure>
+    <h2 data-i18n="b7">Qué idiomas lee</h2>
+    <p data-i18n-html="b8">La herramienta tiene 32 idiomas, agrupados en cuatro familias de escritura. Cada familia tiene su modelo. Los tres modelos extra también leen las letras de los seis idiomas principales y los signos nuevos.</p>
     <div class="tabla-ancha"><table>
-      <thead><tr><th data-i18n-html="b8-c1">Familia</th><th data-i18n-html="b8-c2">Idiomas</th><th data-i18n-html="b8-c3">Modelo</th></tr></thead>
+      <thead><tr><th data-i18n-html="b9-c1">Familia</th><th data-i18n-html="b9-c2">Idiomas</th><th data-i18n-html="b9-c3">Modelo</th></tr></thead>
       <tbody>
-        <tr><td data-i18n-html="b8-f1c1">Latinos principales</td><td data-i18n-html="b8-f1c2">Español, inglés, portugués, francés, alemán e italiano</td><td data-i18n-html="b8-f1c3">Librarius Phone V4</td></tr>
-        <tr><td data-i18n-html="b8-f2c1">Otros latinos</td><td data-i18n-html="b8-f2c2">Neerlandés, sueco, danés, noruego, finés, polaco, checo, eslovaco, húngaro, rumano, turco, catalán, croata, esloveno, lituano, letón y estonio</td><td data-i18n-html="b8-f2c3">Librarius Phone E V2</td></tr>
-        <tr><td data-i18n-html="b8-f3c1">Cirílicos</td><td data-i18n-html="b8-f3c2">Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio</td><td data-i18n-html="b8-f3c3">Librarius Phone C V2</td></tr>
-        <tr><td data-i18n-html="b8-f4c1">Orientales</td><td data-i18n-html="b8-f4c2">Chino simplificado, japonés y coreano</td><td data-i18n-html="b8-f4c3">Librarius Phone O V2</td></tr>
+        <tr><td data-i18n-html="b9-f1c1">Latinos principales</td><td data-i18n-html="b9-f1c2">Español, inglés, portugués, francés, alemán e italiano</td><td data-i18n-html="b9-f1c3">Librarius Phone V4</td></tr>
+        <tr><td data-i18n-html="b9-f2c1">Otros latinos</td><td data-i18n-html="b9-f2c2">Neerlandés, sueco, danés, noruego, finés, polaco, checo, eslovaco, húngaro, rumano, turco, catalán, croata, esloveno, lituano, letón y estonio</td><td data-i18n-html="b9-f2c3">Librarius Phone E V2</td></tr>
+        <tr><td data-i18n-html="b9-f3c1">Cirílicos</td><td data-i18n-html="b9-f3c2">Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio</td><td data-i18n-html="b9-f3c3">Librarius Phone C V2</td></tr>
+        <tr><td data-i18n-html="b9-f4c1">Orientales</td><td data-i18n-html="b9-f4c2">Chino simplificado, japonés y coreano</td><td data-i18n-html="b9-f4c3">Librarius Phone O V2</td></tr>
       </tbody>
     </table></div>
-    <p data-i18n-html="b9">Marcá solo lo que aparece en el documento. Cada familia que marcás suma un modelo a la lectura, y la primera vez que se usa, el navegador lo descarga.</p>
+    <p data-i18n-html="b10">Marcá solo lo que aparece en el documento. Cada familia que marcás suma un modelo a la lectura, y la primera vez que se usa, el navegador lo descarga.</p>
     <figure class="guia-figura">
-      <img class="img-clara" src="/guias/img/librarius-1.es.webp" alt="Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento." width="462" height="277" loading="lazy" decoding="async" data-i18n-attr="alt:b10;src:b10-src">
-      <img class="img-oscura" src="/guias/img/librarius-1.oscuro.es.webp" alt="Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento." width="462" height="277" loading="lazy" decoding="async" data-i18n-attr="alt:b10;src:b10-srco">
-      <figcaption data-i18n="b10">Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento.</figcaption>
+      <img class="img-clara" src="/guias/img/librarius-1.es.webp" alt="Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento." width="462" height="277" loading="lazy" decoding="async" data-i18n-attr="alt:b11;src:b11-src">
+      <img class="img-oscura" src="/guias/img/librarius-1.oscuro.es.webp" alt="Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento." width="462" height="277" loading="lazy" decoding="async" data-i18n-attr="alt:b11;src:b11-srco">
+      <figcaption data-i18n="b11">Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento.</figcaption>
     </figure>
-    <h2 data-i18n="b11">Mezclar idiomas</h2>
-    <p data-i18n-html="b12">Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V4, que es el mejor en esos seis.</p>
-    <p data-i18n-html="b13">Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.</p>
-    <p data-i18n-html="b14">En Flujos, el módulo de OCR tiene un menú «Idioma del texto» con opciones fijas: un solo idioma, o español e inglés juntos. Para un documento mixto, usá <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>.</p>
-    <h2 data-i18n="b15">Qué sale en el PDF y en el .txt</h2>
-    <p data-i18n-html="b16">El PDF conserva la imagen de cada página y pone encima un texto invisible, palabra por palabra. Las cajas de las palabras son aproximadas, porque se reparten según la cantidad de letras de cada línea. Sirven para buscar y copiar, pero la selección con el mouse puede quedar un poco corrida. El .txt sale en párrafos solo con «Alto», porque ahí lo arma Dispositor, que tiene su propia guía.</p>
-    <p data-i18n-html="b17">Hay dos casos con límites. El chino, el japonés y el coreano salen en el .txt, pero no en el PDF, porque el sitio no tiene una fuente que los dibuje. Y los signos que la fuente no tiene, como ✗ o ☐, quedan en el .txt y se omiten de la capa del PDF.</p>
+    <h2 data-i18n="b12">Mezclar idiomas</h2>
+    <p data-i18n-html="b13">Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V4, que es el mejor en esos seis.</p>
+    <p data-i18n-html="b14">Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.</p>
+    <p data-i18n-html="b15">En Flujos, el módulo de OCR tiene un menú «Idioma del texto» con opciones fijas: un solo idioma, o español e inglés juntos. Para un documento mixto, usá <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>.</p>
+    <h2 data-i18n="b16">Qué sale en el PDF y en el .txt</h2>
+    <p data-i18n-html="b17">El PDF conserva la imagen de cada página y pone encima un texto invisible, palabra por palabra. Las cajas de las palabras son aproximadas, porque se reparten según la cantidad de letras de cada línea. Sirven para buscar y copiar, pero la selección con el mouse puede quedar un poco corrida. El .txt sale en párrafos solo con «Alto», porque ahí lo arma Dispositor, que tiene su propia guía.</p>
+    <p data-i18n-html="b18">Hay dos casos con límites. El chino, el japonés y el coreano salen en el .txt, pero no en el PDF, porque el sitio no tiene una fuente que los dibuje. Y los signos que la fuente no tiene, como ✗ o ☐, quedan en el .txt y se omiten de la capa del PDF.</p>
     <figure class="guia-figura">
-      <img class="img-clara" src="/guias/img/librarius-2.es.webp" alt="Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt." width="520" height="698" loading="lazy" decoding="async" data-i18n-attr="alt:b18;src:b18-src">
-      <img class="img-oscura" src="/guias/img/librarius-2.oscuro.es.webp" alt="Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt." width="520" height="698" loading="lazy" decoding="async" data-i18n-attr="alt:b18;src:b18-srco">
-      <figcaption data-i18n="b18">Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt.</figcaption>
+      <img class="img-clara" src="/guias/img/librarius-2.es.webp" alt="Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt." width="520" height="698" loading="lazy" decoding="async" data-i18n-attr="alt:b19;src:b19-src">
+      <img class="img-oscura" src="/guias/img/librarius-2.oscuro.es.webp" alt="Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt." width="520" height="698" loading="lazy" decoding="async" data-i18n-attr="alt:b19;src:b19-srco">
+      <figcaption data-i18n="b19">Al terminar, la herramienta ofrece el PDF con texto buscable y el texto solo en un .txt.</figcaption>
     </figure>
-    <h2 data-i18n="b19">Cómo mejorar el resultado</h2>
-    <p data-i18n-html="b20">La casilla «Enderezar automáticamente páginas/fotos torcidas (recomendado)» endereza toda la página antes de leerla, y también cambia la imagen que queda en el PDF. Librarius corta cada línea según su ángulo, así que la casilla no es lo único que compensa una inclinación.</p>
+    <h2 data-i18n="b20">Cómo mejorar el resultado</h2>
+    <p data-i18n-html="b21">La casilla «Enderezar automáticamente páginas/fotos torcidas (recomendado)» endereza toda la página antes de leerla, y también cambia la imagen que queda en el PDF. Librarius corta cada línea según su ángulo, así que la casilla no es lo único que compensa una inclinación.</p>
     <ul>
-      <li data-i18n-html="b21-1">Marcá los idiomas del documento y no más. Cada familia de más es otra lectura completa de la página.</li>
-      <li data-i18n-html="b21-2">Si una imagen suelta tiene menos de 1800 píxeles de ancho, la herramienta la agranda antes de leerla; las páginas de un PDF no. Agrandar no agrega detalle: una letra borrosa sigue borrosa.</li>
-      <li data-i18n-html="b21-3">Escaneá a 200 o 300 ppp y con el texto derecho, como indica la herramienta.</li>
+      <li data-i18n-html="b22-1">Marcá los idiomas del documento y no más. Cada familia de más es otra lectura completa de la página.</li>
+      <li data-i18n-html="b22-2">Si una imagen suelta tiene menos de 1800 píxeles de ancho, la herramienta la agranda antes de leerla; las páginas de un PDF no. Agrandar no agrega detalle: una letra borrosa sigue borrosa.</li>
+      <li data-i18n-html="b22-3">Escaneá a 200 o 300 ppp y con el texto derecho, como indica la herramienta.</li>
     </ul>
-    <h2 data-i18n="b22">Qué tan bien lee</h2>
-    <p data-i18n-html="b23">Medimos la tasa de error por carácter (cuanto menor, mejor) con el OCR del sitio, en 40 páginas escaneadas reales de Wikisource. Con la versión actual, Librarius Phone V4 con Versus Phone V3 tuvo 5,76 % de error en las páginas originales, contra 5,99 % de la versión anterior. El mayor cambio está en el texto impreso sobre una foto, que bajó de 25,48 % a 15,65 %. Con letra invertida (60 páginas), una columna de letra clara sobre fondo oscuro bajó de 10,69 % a 6,37 %, pero una página oscura entera empeoró un poco, de 3,54 % a 3,72 %.</p>
-    <p data-i18n-html="b24">Por familia, con el detector de líneas actual: Librarius Phone E V2 tuvo 5,05 % de error en 402 páginas, Phone O V2 4,33 % en 42 y Phone C V2 8,32 % en 111. Phone C V2 es la cifra más alta de las tres, y empeoró con el detector nuevo (antes, 7,98 %). La versión anterior de Phone E confundía la s larga (ſ) de los libros antiguos; Phone E V2 la lee mucho mejor, y ahí está su mayor avance. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.</p>
-    <h2 data-i18n="b25">Límites</h2>
+    <h2 data-i18n="b23">Qué tan bien lee</h2>
+    <p data-i18n-html="b24">Medimos la tasa de error por carácter (cuanto menor, mejor) con el OCR del sitio, en 40 páginas escaneadas reales de Wikisource. Con la versión actual, Librarius Phone V4 con Versus Phone V3 tuvo 5,76 % de error en las páginas originales, contra 5,99 % de la versión anterior. El mayor cambio está en el texto impreso sobre una foto, que bajó de 25,48 % a 15,65 %. Con letra invertida (60 páginas), una columna de letra clara sobre fondo oscuro bajó de 10,69 % a 6,37 %, pero una página oscura entera empeoró un poco, de 3,54 % a 3,72 %.</p>
+    <p data-i18n-html="b25">Por familia, con el detector de líneas actual: Librarius Phone E V2 tuvo 5,05 % de error en 402 páginas, Phone O V2 4,33 % en 42 y Phone C V2 8,32 % en 111. Phone C V2 es la cifra más alta de las tres, y empeoró con el detector nuevo (antes, 7,98 %). La versión anterior de Phone E confundía la s larga (ſ) de los libros antiguos; Phone E V2 la lee mucho mejor, y ahí está su mayor avance. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.</p>
+    <h2 data-i18n="b26">Límites</h2>
     <ul>
-      <li data-i18n-html="b26-1">Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.</li>
-      <li data-i18n-html="b26-2">En algunas líneas escritas solo en mayúsculas, el modelo confunde mayúsculas y minúsculas.</li>
-      <li data-i18n-html="b26-3">Esloveno, finés y turco salen peor en las pruebas.</li>
-      <li data-i18n-html="b26-4">El texto sobre una foto con mucho detalle, como una pared de ladrillos o un follaje, todavía sale con bastante error.</li>
-      <li data-i18n-html="b26-5">Las páginas se leen de a una, así que un documento largo tarda.</li>
+      <li data-i18n-html="b27-1">Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.</li>
+      <li data-i18n-html="b27-2">En algunas líneas escritas solo en mayúsculas, el modelo confunde mayúsculas y minúsculas.</li>
+      <li data-i18n-html="b27-3">Esloveno, finés y turco salen peor en las pruebas.</li>
+      <li data-i18n-html="b27-4">El texto sobre una foto con mucho detalle, como una pared de ladrillos o un follaje, todavía sale con bastante error.</li>
+      <li data-i18n-html="b27-5">Las páginas se leen de a una, así que un documento largo tarda.</li>
     </ul>
-    <h2 data-i18n="b27">Preguntas frecuentes</h2>
-    <p data-i18n-html="b28"><strong>¿Por qué una línea sale con letras de otro alfabeto?</strong> Una causa es que el idioma de esa línea no esté marcado. Sin su modelo, la línea se lee con las letras que sí conoce el modelo elegido, y sale algo que se les parece. Marcá la familia y volvé a correr el OCR.</p>
-    <p data-i18n-html="b29"><strong>¿Puedo leer un idioma que no está en la lista?</strong> No. La herramienta solo lee los 32 idiomas de la lista.</p>
-    <p data-i18n-html="b30"><strong>¿Cuánto tarda una página?</strong> Depende de la página y de cuántas familias marques. Se leen de a una, y la primera vez el navegador tiene que descargar cada modelo.</p>
-    <h2 data-i18n="b31">Resumen</h2>
-    <p data-i18n-html="b32">Librarius lee cada línea que Versus encuentra, con el modelo de la familia de su idioma. Marcá solo los idiomas que aparecen, dejá la casilla de enderezado si sacaste fotos y revisá cifras y nombres. Si falta una línea entera, lo más probable es que Versus no la haya encontrado.</p>
+    <h2 data-i18n="b28">Preguntas frecuentes</h2>
+    <p data-i18n-html="b29"><strong>¿Por qué una línea sale con letras de otro alfabeto?</strong> Una causa es que el idioma de esa línea no esté marcado. Sin su modelo, la línea se lee con las letras que sí conoce el modelo elegido, y sale algo que se les parece. Marcá la familia y volvé a correr el OCR.</p>
+    <p data-i18n-html="b30"><strong>¿Puedo leer un idioma que no está en la lista?</strong> No. La herramienta solo lee los 32 idiomas de la lista.</p>
+    <p data-i18n-html="b31"><strong>¿Cuánto tarda una página?</strong> Depende de la página y de cuántas familias marques. Se leen de a una, y la primera vez el navegador tiene que descargar cada modelo.</p>
+    <h2 data-i18n="b32">Resumen</h2>
+    <p data-i18n-html="b33">Librarius lee cada línea que Versus encuentra, con el modelo de la familia de su idioma. Marcá solo los idiomas que aparecen, dejá la casilla de enderezado si sacaste fotos y revisá cifras y nombres. Si falta una línea entera, lo más probable es que Versus no la haya encontrado.</p>
   </article>
 
   <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
@@ -261,5 +305,6 @@ window.i18nPagina = {
 <script src="../assets/js/tema.js"></script>
 <script src="../assets/js/fondo-decorativo.js"></script>
 <script src="../assets/js/idioma.js"></script>
+<script defer src="../assets/js/guia-visual.js"></script>
 </body>
 </html>

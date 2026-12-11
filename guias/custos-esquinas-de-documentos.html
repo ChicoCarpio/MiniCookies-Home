@@ -17,53 +17,69 @@ window.i18nPagina = {
     'h1': 'Esquinas mal detectadas en el escáner: cómo encuentra Custos la hoja y qué hacer',
     'b1': 'Sacaste la foto de un recibo y el marco verde quedó sobre la mesa, o la hoja salió con una esquina cortada. El <a href="../herramientas/escanear-documento.html">Escáner de documentos</a> busca las cuatro esquinas antes de enderezar la página. Si se equivoca en ese paso, todo lo que sigue sale torcido o recortado.',
     'b2': 'Custos es el modelo que hace esa búsqueda. Corre en tu navegador y no tiene botón propio: el escáner lo usa solo. Cuando no está cargado o no está seguro, el escáner recurre a su motor clásico, que no usa IA. Esta guía explica cómo se combinan y qué hacer cuando ninguno acierta.',
-    'b3': 'Cómo se combinan los dos motores',
-    'b4': 'Al tomar una foto, el motor clásico responde enseguida. Si Custos ya está cargado, tarda unas pocas centésimas de segundo, y el escáner la espera hasta 3 segundos. Lo que se muestra después depende de lo que encontró cada uno:',
-    'b5-c1': 'Lo que encuentran',
-    'b5-c2': 'Lo que usa el escáner',
-    'b5-f1c1': 'Custos y el motor clásico coinciden',
-    'b5-f1c2': 'El promedio de los dos',
-    'b5-f2c1': 'Solo Custos encuentra una hoja',
-    'b5-f2c2': 'La propuesta de Custos',
-    'b5-f3c1': 'Solo el motor clásico encuentra una hoja',
-    'b5-f3c2': 'La propuesta del motor clásico',
-    'b5-f4c1': 'Ninguno encuentra una hoja',
-    'b5-f4c2': 'La foto entera, con un aviso',
-    'b6': '«Coinciden» quiere decir que los dos cuadriláteros se superponen en al menos el 90 %, medido como área en común sobre área total. Si Custos tarda más de 3 segundos, queda lo del motor clásico. Y si ya moviste una esquina a mano, el escáner no la reemplaza.',
-    'b7': 'En la cámara, Custos busca primero, y si duda, lo hace el motor clásico.',
-    'b8': 'Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja.',
-    'b8-src': '/guias/img/custos-1.es.webp',
-    'b8-srco': '/guias/img/custos-1.oscuro.es.webp',
-    'b9': 'Qué tipo de objetos reconoce',
-    'b10': 'Custos también se entrenó con objetos rectangulares: pizarras, pantallas, pósters, rótulos, proyecciones y cuadros sin marco.',
-    'b11': 'Con documentos, en 196 fotos que no se usaron para entrenar, la coincidencia media con el recorte correcto fue de 0,908, y el 81 % quedó en 0,90 o más. Con objetos, en 186 fotos de objetos rectangulares, la media fue de 0,855, y el 69 % quedó en 0,90 o más. La versión anterior daba 0,762 con objetos. La coincidencia va de 0 a 1, donde 1 es un recorte perfecto.',
-    'b12': 'Cuando no hay hoja',
-    'b13': 'Custos tiene su propio «no hay hoja». En fotos sin papel, como una mesa o una pared, reconoce que no hay hoja en el 96,8 % de los casos. El precio es que pierde el 3,5 % de las fotos con un documento real, y en esas el recorte solía salir mal de todos modos.',
-    'b14': 'Cuando nadie encuentra una hoja, el escáner muestra la foto entera y el aviso «No se encontró el borde de la hoja: se usa la foto entera. Si hace falta, arrastrá las esquinas.» Si la foto entera es lo que querés, tocá «Usar toda la foto». Si no, arrastrá las cuatro esquinas hasta los vértices del papel.',
-    'b15': 'Para una buena foto',
-    'b16-1': 'Poné la hoja sobre una superficie de otro color. Una hoja blanca sobre una mesa oscura es lo más fácil de detectar.',
-    'b16-2': 'Usá luz pareja, y que tu propia sombra no caiga sobre el papel.',
-    'b16-3': 'Sacá la foto de frente, o lo más cerca posible. Una foto muy en diagonal deforma el rectángulo y hace más dudosa la detección.',
-    'b16-4': 'Dejá la hoja entera en el cuadro. Si se sale, el marco llega hasta el borde de la foto, y la página sale recortada.',
-    'b16-5': 'Esperá a que aparezca el marco verde antes de capturar. Aparece cuando la detección se repite de un cuadro al siguiente.',
-    'b17': 'La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla.',
-    'b17-src': '/guias/img/custos-2.es.webp',
-    'b17-srco': '/guias/img/custos-2.oscuro.es.webp',
-    'b18': 'Límites',
-    'b19-1': 'Custos busca rectángulos. Un objeto redondo o de forma irregular no es lo que sabe encontrar.',
-    'b19-2': 'Si hay dos hojas, o un rectángulo más grande detrás (una mesa, una pantalla), puede elegir el equivocado. «Probar otra hoja» aparece cuando hay más de una opción, pero esas opciones salen del motor clásico y no siempre incluyen la correcta. Si no está, arrastrá las esquinas.',
-    'b19-3': 'Si el papel y la superficie son del mismo color, el borde casi no se ve, y ninguno de los dos motores acierta con seguridad.',
-    'b19-4': 'La primera vez, el navegador descarga el modelo (unos 3,9 MB) y el motor que lo ejecuta. Hasta que terminan, el escáner usa el motor clásico.',
-    'b20': 'Preguntas frecuentes',
-    'b21': '<strong>¿Custos guarda mis fotos o las envía a algún lado?</strong> No. Corre en tu navegador, y la foto no sale del equipo.',
-    'b22': '<strong>¿Puedo usar Custos sin el escáner?</strong> No. No hay una herramienta propia de Custos: funciona solo dentro del <a href="../herramientas/escanear-documento.html">Escáner de documentos</a>.',
-    'b23': '<strong>¿Qué hago si el marco verde no aparece?</strong> Mantené la cámara quieta unos segundos. Si no aparece, revisá la luz y el fondo de la hoja, como en los consejos de arriba.',
-    'b24': 'Resumen',
-    'b25': 'Custos busca las esquinas de hojas y de objetos rectangulares dentro del escáner. Si no está seguro, el motor clásico toma la búsqueda, y si ninguno encuentra una hoja, queda la foto entera para arrastrar las esquinas a mano. Para que acierte, poné la hoja sobre una superficie que contraste, con luz pareja y entera en el cuadro.',
+    'b3': 'Cómo ve Custos una foto',
+    'visual-mezcla': 'Página ↔ mapa de tinta',
+    'visual-pasos': 'Pasos del diagrama',
+    'visual-sup-izq': 'Arriba a la izquierda',
+    'visual-sup-der': 'Arriba a la derecha',
+    'visual-inf-der': 'Abajo a la derecha',
+    'visual-inf-izq': 'Abajo a la izquierda',
+    'visual-todas': 'Las cuatro',
+    'visual-foto': 'La foto',
+    'visual-entrada': 'Lo que ve Custos (224 × 224)',
+    'visual-duda': 'duda',
+    'visual-resultado': 'La hoja enderezada',
+    'b4-1': '<strong>Agrega un margen y achica la foto.</strong> Custos pone un margen gris alrededor de la foto, por si una esquina quedó afuera, y la reduce a 224 × 224 píxeles. Es todo lo que ve: alcanza para encontrar la hoja, no para leerla.',
+    'b4-2': '<strong>Un mapa de calor por esquina.</strong> La red pinta cuatro mapas, uno por cada esquina. Cuanto más brilla un punto, más segura está de que esa esquina está ahí. Tocá un color para ver un solo mapa.',
+    'b4-3': '<strong>Del calor a un punto.</strong> La esquina es el centro del brillo: el promedio de todas las posiciones, pesadas por su calor. Qué tan desparramado está el brillo es la «duda» del modelo, la que usa el escáner para decidir si confía en Custos.',
+    'b4-4': '<strong>La hoja enderezada.</strong> Con las cuatro esquinas, el escáner corrige la perspectiva y la hoja queda derecha, como vista desde arriba. Esta foto es sintética: la página de ejemplo se dibujó sobre una mesa a propósito.',
+    'b5': 'Cómo se combinan los dos motores',
+    'b6': 'Al tomar una foto, el motor clásico responde enseguida. Si Custos ya está cargado, tarda unas pocas centésimas de segundo, y el escáner la espera hasta 3 segundos. Lo que se muestra después depende de lo que encontró cada uno:',
+    'b7-c1': 'Lo que encuentran',
+    'b7-c2': 'Lo que usa el escáner',
+    'b7-f1c1': 'Custos y el motor clásico coinciden',
+    'b7-f1c2': 'El promedio de los dos',
+    'b7-f2c1': 'Solo Custos encuentra una hoja',
+    'b7-f2c2': 'La propuesta de Custos',
+    'b7-f3c1': 'Solo el motor clásico encuentra una hoja',
+    'b7-f3c2': 'La propuesta del motor clásico',
+    'b7-f4c1': 'Ninguno encuentra una hoja',
+    'b7-f4c2': 'La foto entera, con un aviso',
+    'b8': '«Coinciden» quiere decir que los dos cuadriláteros se superponen en al menos el 90 %, medido como área en común sobre área total. Si Custos tarda más de 3 segundos, queda lo del motor clásico. Y si ya moviste una esquina a mano, el escáner no la reemplaza.',
+    'b9': 'En la cámara, Custos busca primero, y si duda, lo hace el motor clásico.',
+    'b10': 'Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja.',
+    'b10-src': '/guias/img/custos-1.es.webp',
+    'b10-srco': '/guias/img/custos-1.oscuro.es.webp',
+    'b11': 'Qué tipo de objetos reconoce',
+    'b12': 'Custos también se entrenó con objetos rectangulares: pizarras, pantallas, pósters, rótulos, proyecciones y cuadros sin marco.',
+    'b13': 'Con documentos, en 196 fotos que no se usaron para entrenar, la coincidencia media con el recorte correcto fue de 0,908, y el 81 % quedó en 0,90 o más. Con objetos, en 186 fotos de objetos rectangulares, la media fue de 0,855, y el 69 % quedó en 0,90 o más. La versión anterior daba 0,762 con objetos. La coincidencia va de 0 a 1, donde 1 es un recorte perfecto.',
+    'b14': 'Cuando no hay hoja',
+    'b15': 'Custos tiene su propio «no hay hoja». En fotos sin papel, como una mesa o una pared, reconoce que no hay hoja en el 96,8 % de los casos. El precio es que pierde el 3,5 % de las fotos con un documento real, y en esas el recorte solía salir mal de todos modos.',
+    'b16': 'Cuando nadie encuentra una hoja, el escáner muestra la foto entera y el aviso «No se encontró el borde de la hoja: se usa la foto entera. Si hace falta, arrastrá las esquinas.» Si la foto entera es lo que querés, tocá «Usar toda la foto». Si no, arrastrá las cuatro esquinas hasta los vértices del papel.',
+    'b17': 'Para una buena foto',
+    'b18-1': 'Poné la hoja sobre una superficie de otro color. Una hoja blanca sobre una mesa oscura es lo más fácil de detectar.',
+    'b18-2': 'Usá luz pareja, y que tu propia sombra no caiga sobre el papel.',
+    'b18-3': 'Sacá la foto de frente, o lo más cerca posible. Una foto muy en diagonal deforma el rectángulo y hace más dudosa la detección.',
+    'b18-4': 'Dejá la hoja entera en el cuadro. Si se sale, el marco llega hasta el borde de la foto, y la página sale recortada.',
+    'b18-5': 'Esperá a que aparezca el marco verde antes de capturar. Aparece cuando la detección se repite de un cuadro al siguiente.',
+    'b19': 'La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla.',
+    'b19-src': '/guias/img/custos-2.es.webp',
+    'b19-srco': '/guias/img/custos-2.oscuro.es.webp',
+    'b20': 'Límites',
+    'b21-1': 'Custos busca rectángulos. Un objeto redondo o de forma irregular no es lo que sabe encontrar.',
+    'b21-2': 'Si hay dos hojas, o un rectángulo más grande detrás (una mesa, una pantalla), puede elegir el equivocado. «Probar otra hoja» aparece cuando hay más de una opción, pero esas opciones salen del motor clásico y no siempre incluyen la correcta. Si no está, arrastrá las esquinas.',
+    'b21-3': 'Si el papel y la superficie son del mismo color, el borde casi no se ve, y ninguno de los dos motores acierta con seguridad.',
+    'b21-4': 'La primera vez, el navegador descarga el modelo (unos 3,9 MB) y el motor que lo ejecuta. Hasta que terminan, el escáner usa el motor clásico.',
+    'b22': 'Preguntas frecuentes',
+    'b23': '<strong>¿Custos guarda mis fotos o las envía a algún lado?</strong> No. Corre en tu navegador, y la foto no sale del equipo.',
+    'b24': '<strong>¿Puedo usar Custos sin el escáner?</strong> No. No hay una herramienta propia de Custos: funciona solo dentro del <a href="../herramientas/escanear-documento.html">Escáner de documentos</a>.',
+    'b25': '<strong>¿Qué hago si el marco verde no aparece?</strong> Mantené la cámara quieta unos segundos. Si no aparece, revisá la luz y el fondo de la hoja, como en los consejos de arriba.',
+    'b26': 'Resumen',
+    'b27': 'Custos busca las esquinas de hojas y de objetos rectangulares dentro del escáner. Si no está seguro, el motor clásico toma la búsqueda, y si ninguno encuentra una hoja, queda la foto entera para arrastrar las esquinas a mano. Para que acierte, poné la hoja sobre una superficie que contraste, con luz pareja y entera en el cuadro.',
     'rel1': 'Escáner de documentos',
     'rel2': 'OCR de PDF e imágenes escaneadas',
     'rel3': 'Recortar imagen',
-    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-11-18">18 de noviembre de 2026</time>'
+    'firma': '<span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-11">11 de diciembre de 2026</time>'
   },
   en: {
     'titulo-pagina': 'Corners detected wrongly in the scanner: how Custos finds the sheet and what to do — Mini Cookies',
@@ -71,53 +87,69 @@ window.i18nPagina = {
     'h1': 'Corners detected wrongly in the scanner: how Custos finds the sheet and what to do',
     'b1': 'You took a photo of a receipt and the green frame landed on the table, or the sheet came out with one corner cut off. The <a href="../herramientas/escanear-documento.html">Document scanner</a> looks for the four corners before it straightens the page. If it gets that step wrong, everything after it comes out skewed or cropped.',
     'b2': 'Custos is the model that does that search. It runs in your browser and has no button of its own: the scanner uses it automatically. When it isn\'t loaded or isn\'t sure, the scanner falls back to its classic engine, which doesn\'t use AI. This guide explains how the two are combined and what to do when neither gets it right.',
-    'b3': 'How the two engines are combined',
-    'b4': 'When you take a photo, the classic engine answers straight away. If Custos is already loaded, it takes a few hundredths of a second, and the scanner waits up to 3 seconds for it. What is shown afterwards depends on what each one found:',
-    'b5-c1': 'What they find',
-    'b5-c2': 'What the scanner uses',
-    'b5-f1c1': 'Custos and the classic engine agree',
-    'b5-f1c2': 'The average of the two',
-    'b5-f2c1': 'Only Custos finds a sheet',
-    'b5-f2c2': 'Custos\'s proposal',
-    'b5-f3c1': 'Only the classic engine finds a sheet',
-    'b5-f3c2': 'The classic engine\'s proposal',
-    'b5-f4c1': 'Neither finds a sheet',
-    'b5-f4c2': 'The whole photo, with a notice',
-    'b6': '“Agree” means the two quadrilaterals overlap by at least 90 %, measured as the shared area over the total area. If Custos takes longer than 3 seconds, the classic engine\'s result stays. And if you have already moved a corner by hand, the scanner doesn\'t replace it.',
-    'b7': 'On the camera, Custos searches first, and if it isn\'t sure, the classic engine does the search.',
-    'b8': 'A sample photo of a receipt on a table: the detected corners can be dragged if they do not match the sheet.',
-    'b8-src': '/guias/img/custos-1.en.webp',
-    'b8-srco': '/guias/img/custos-1.oscuro.en.webp',
-    'b9': 'What kind of objects it recognizes',
-    'b10': 'Custos was also trained on rectangular objects: whiteboards, screens, posters, signs, projections and paintings without a frame.',
-    'b11': 'With documents, on 196 photos that were not used for training, the average overlap with the correct crop was 0.908, and 81 % came out at 0.90 or more. With objects, on 186 photos of rectangular objects, the average was 0.855, and 69 % came out at 0.90 or more. The previous version scored 0.762 on objects. Overlap goes from 0 to 1, where 1 is a perfect crop.',
-    'b12': 'When there is no sheet',
-    'b13': 'Custos has its own “no sheet” decision. On photos with no paper, such as a table or a wall, it correctly says there is no sheet in 96.8 % of cases. The cost is that it misses 3.5 % of photos with a real document, and on those the crop tended to come out wrong anyway.',
-    'b14': 'When nobody finds a sheet, the scanner shows the whole photo with the notice “The edge of the page was not found: the whole photo is used. Drag the corners if needed.” If the whole photo is what you want, tap “Use the whole photo”. If not, drag the four corners to the corners of the paper.',
-    'b15': 'For a good photo',
-    'b16-1': 'Put the sheet on a surface of another colour. A white sheet on a dark table is the easiest case to detect.',
-    'b16-2': 'Use even light, and keep your own shadow off the paper.',
-    'b16-3': 'Take the photo straight on, or as close to that as you can. A photo taken at a sharp angle distorts the rectangle and makes detection less certain.',
-    'b16-4': 'Keep the whole sheet inside the frame. If it runs off the edge, the frame goes to the edge of the photo, and the page comes out cropped.',
-    'b16-5': 'Wait for the green frame to appear before capturing. It appears when detection repeats from one frame to the next.',
-    'b17': 'The “Result” tab: the sheet already straightened and cropped, ready to use.',
-    'b17-src': '/guias/img/custos-2.en.webp',
-    'b17-srco': '/guias/img/custos-2.oscuro.en.webp',
-    'b18': 'Limits',
-    'b19-1': 'Custos looks for rectangles. A round object, or one with an irregular shape, is not what it is trained to find.',
-    'b19-2': 'If there are two sheets, or a bigger rectangle behind the sheet (a table, a screen), it may pick the wrong one. “Try another page” appears when there is more than one option, but those options come from the classic engine and don\'t always include the right one. If it isn\'t there, drag the corners.',
-    'b19-3': 'If the paper and the surface are the same colour, the edge is hardly visible, and neither engine gets it right with confidence.',
-    'b19-4': 'The first time, the browser downloads the model (about 3.9 MB) and the engine that runs it. Until both are ready, the scanner uses the classic engine.',
-    'b20': 'Frequently asked questions',
-    'b21': '<strong>Does Custos keep my photos or send them anywhere?</strong> No. It runs in your browser, and the photo does not leave your device.',
-    'b22': '<strong>Can I use Custos without the scanner?</strong> No. There is no separate Custos tool: it only works inside the <a href="../herramientas/escanear-documento.html">Document scanner</a>.',
-    'b23': '<strong>What do I do if the green frame doesn\'t appear?</strong> Keep the camera still for a few seconds. If it still doesn\'t appear, check the light and the background of the sheet, as in the tips above.',
-    'b24': 'Summary',
-    'b25': 'Custos finds the corners of sheets and rectangular objects inside the scanner. If it isn\'t sure, the classic engine does the search, and if neither finds a sheet, the whole photo stays for you to drag the corners by hand. To get a good result, put the sheet on a contrasting surface, with even light and the whole sheet inside the frame.',
+    'b3': 'How Custos sees a photo',
+    'visual-mezcla': 'Page ↔ ink map',
+    'visual-pasos': 'Diagram steps',
+    'visual-sup-izq': 'Top left',
+    'visual-sup-der': 'Top right',
+    'visual-inf-der': 'Bottom right',
+    'visual-inf-izq': 'Bottom left',
+    'visual-todas': 'All four',
+    'visual-foto': 'The photo',
+    'visual-entrada': 'What Custos sees (224 × 224)',
+    'visual-duda': 'doubt',
+    'visual-resultado': 'The straightened sheet',
+    'b4-1': '<strong>It adds a margin and shrinks the photo.</strong> Custos puts a grey margin around the photo, in case a corner is outside it, and reduces it to 224 × 224 pixels. That is all it sees: enough to find the sheet, not to read it.',
+    'b4-2': '<strong>One heat map per corner.</strong> The network paints four maps, one for each corner. The brighter a point, the surer it is that the corner is there. Tap a colour to see a single map.',
+    'b4-3': '<strong>From heat to a point.</strong> The corner is the centre of the glow: the average of every position, weighted by its heat. How spread out the glow is gives the model\'s “doubt”, which the scanner uses to decide whether to trust Custos.',
+    'b4-4': '<strong>The straightened sheet.</strong> With the four corners, the scanner corrects the perspective and the sheet comes out straight, as if seen from above. This photo is synthetic: the example page was drawn on a table on purpose.',
+    'b5': 'How the two engines are combined',
+    'b6': 'When you take a photo, the classic engine answers straight away. If Custos is already loaded, it takes a few hundredths of a second, and the scanner waits up to 3 seconds for it. What is shown afterwards depends on what each one found:',
+    'b7-c1': 'What they find',
+    'b7-c2': 'What the scanner uses',
+    'b7-f1c1': 'Custos and the classic engine agree',
+    'b7-f1c2': 'The average of the two',
+    'b7-f2c1': 'Only Custos finds a sheet',
+    'b7-f2c2': 'Custos\'s proposal',
+    'b7-f3c1': 'Only the classic engine finds a sheet',
+    'b7-f3c2': 'The classic engine\'s proposal',
+    'b7-f4c1': 'Neither finds a sheet',
+    'b7-f4c2': 'The whole photo, with a notice',
+    'b8': '“Agree” means the two quadrilaterals overlap by at least 90 %, measured as the shared area over the total area. If Custos takes longer than 3 seconds, the classic engine\'s result stays. And if you have already moved a corner by hand, the scanner doesn\'t replace it.',
+    'b9': 'On the camera, Custos searches first, and if it isn\'t sure, the classic engine does the search.',
+    'b10': 'A sample photo of a receipt on a table: the detected corners can be dragged if they do not match the sheet.',
+    'b10-src': '/guias/img/custos-1.en.webp',
+    'b10-srco': '/guias/img/custos-1.oscuro.en.webp',
+    'b11': 'What kind of objects it recognizes',
+    'b12': 'Custos was also trained on rectangular objects: whiteboards, screens, posters, signs, projections and paintings without a frame.',
+    'b13': 'With documents, on 196 photos that were not used for training, the average overlap with the correct crop was 0.908, and 81 % came out at 0.90 or more. With objects, on 186 photos of rectangular objects, the average was 0.855, and 69 % came out at 0.90 or more. The previous version scored 0.762 on objects. Overlap goes from 0 to 1, where 1 is a perfect crop.',
+    'b14': 'When there is no sheet',
+    'b15': 'Custos has its own “no sheet” decision. On photos with no paper, such as a table or a wall, it correctly says there is no sheet in 96.8 % of cases. The cost is that it misses 3.5 % of photos with a real document, and on those the crop tended to come out wrong anyway.',
+    'b16': 'When nobody finds a sheet, the scanner shows the whole photo with the notice “The edge of the page was not found: the whole photo is used. Drag the corners if needed.” If the whole photo is what you want, tap “Use the whole photo”. If not, drag the four corners to the corners of the paper.',
+    'b17': 'For a good photo',
+    'b18-1': 'Put the sheet on a surface of another colour. A white sheet on a dark table is the easiest case to detect.',
+    'b18-2': 'Use even light, and keep your own shadow off the paper.',
+    'b18-3': 'Take the photo straight on, or as close to that as you can. A photo taken at a sharp angle distorts the rectangle and makes detection less certain.',
+    'b18-4': 'Keep the whole sheet inside the frame. If it runs off the edge, the frame goes to the edge of the photo, and the page comes out cropped.',
+    'b18-5': 'Wait for the green frame to appear before capturing. It appears when detection repeats from one frame to the next.',
+    'b19': 'The “Result” tab: the sheet already straightened and cropped, ready to use.',
+    'b19-src': '/guias/img/custos-2.en.webp',
+    'b19-srco': '/guias/img/custos-2.oscuro.en.webp',
+    'b20': 'Limits',
+    'b21-1': 'Custos looks for rectangles. A round object, or one with an irregular shape, is not what it is trained to find.',
+    'b21-2': 'If there are two sheets, or a bigger rectangle behind the sheet (a table, a screen), it may pick the wrong one. “Try another page” appears when there is more than one option, but those options come from the classic engine and don\'t always include the right one. If it isn\'t there, drag the corners.',
+    'b21-3': 'If the paper and the surface are the same colour, the edge is hardly visible, and neither engine gets it right with confidence.',
+    'b21-4': 'The first time, the browser downloads the model (about 3.9 MB) and the engine that runs it. Until both are ready, the scanner uses the classic engine.',
+    'b22': 'Frequently asked questions',
+    'b23': '<strong>Does Custos keep my photos or send them anywhere?</strong> No. It runs in your browser, and the photo does not leave your device.',
+    'b24': '<strong>Can I use Custos without the scanner?</strong> No. There is no separate Custos tool: it only works inside the <a href="../herramientas/escanear-documento.html">Document scanner</a>.',
+    'b25': '<strong>What do I do if the green frame doesn\'t appear?</strong> Keep the camera still for a few seconds. If it still doesn\'t appear, check the light and the background of the sheet, as in the tips above.',
+    'b26': 'Summary',
+    'b27': 'Custos finds the corners of sheets and rectangular objects inside the scanner. If it isn\'t sure, the classic engine does the search, and if neither finds a sheet, the whole photo stays for you to drag the corners by hand. To get a good result, put the sheet on a contrasting surface, with even light and the whole sheet inside the frame.',
     'rel1': 'Document scanner',
     'rel2': 'OCR for scanned PDFs and images',
     'rel3': 'Crop an image',
-    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-11-16">November 16, 2026</time> · Updated <time datetime="2026-11-18">November 18, 2026</time>'
+    'firma': '<span class="etiqueta-guia">Explainer</span> By Daniels Torres Solano · Published <time datetime="2026-11-16">November 16, 2026</time> · Updated <time datetime="2026-12-11">December 11, 2026</time>'
   }
 };
 </script>
@@ -141,59 +173,70 @@ window.i18nPagina = {
   <article class="guia-uso articulo">
     <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
     <h1 data-i18n="h1">Esquinas mal detectadas en el escáner: cómo encuentra Custos la hoja y qué hacer</h1>
-    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-11-18">18 de noviembre de 2026</time></p>
+    <p class="guia-firma" data-i18n-html="firma"><span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-11">11 de diciembre de 2026</time></p>
     <p data-i18n-html="b1">Sacaste la foto de un recibo y el marco verde quedó sobre la mesa, o la hoja salió con una esquina cortada. El <a href="../herramientas/escanear-documento.html">Escáner de documentos</a> busca las cuatro esquinas antes de enderezar la página. Si se equivoca en ese paso, todo lo que sigue sale torcido o recortado.</p>
     <p data-i18n-html="b2">Custos es el modelo que hace esa búsqueda. Corre en tu navegador y no tiene botón propio: el escáner lo usa solo. Cuando no está cargado o no está seguro, el escáner recurre a su motor clásico, que no usa IA. Esta guía explica cómo se combinan y qué hacer cuando ninguno acierta.</p>
-    <h2 data-i18n="b3">Cómo se combinan los dos motores</h2>
-    <p data-i18n-html="b4">Al tomar una foto, el motor clásico responde enseguida. Si Custos ya está cargado, tarda unas pocas centésimas de segundo, y el escáner la espera hasta 3 segundos. Lo que se muestra después depende de lo que encontró cada uno:</p>
+    <h2 data-i18n="b3">Cómo ve Custos una foto</h2>
+    <figure class="guia-visual" data-visual="custos">
+      <ol class="visual-pasos" aria-label="Pasos del diagrama" data-i18n-attr="aria-label:visual-pasos">
+        <li data-i18n-html="b4-1"><strong>Agrega un margen y achica la foto.</strong> Custos pone un margen gris alrededor de la foto, por si una esquina quedó afuera, y la reduce a 224 × 224 píxeles. Es todo lo que ve: alcanza para encontrar la hoja, no para leerla.</li>
+        <li data-i18n-html="b4-2"><strong>Un mapa de calor por esquina.</strong> La red pinta cuatro mapas, uno por cada esquina. Cuanto más brilla un punto, más segura está de que esa esquina está ahí. Tocá un color para ver un solo mapa.</li>
+        <li data-i18n-html="b4-3"><strong>Del calor a un punto.</strong> La esquina es el centro del brillo: el promedio de todas las posiciones, pesadas por su calor. Qué tan desparramado está el brillo es la «duda» del modelo, la que usa el escáner para decidir si confía en Custos.</li>
+        <li data-i18n-html="b4-4"><strong>La hoja enderezada.</strong> Con las cuatro esquinas, el escáner corrige la perspectiva y la hoja queda derecha, como vista desde arriba. Esta foto es sintética: la página de ejemplo se dibujó sobre una mesa a propósito.</li>
+      </ol>
+      <label class="visual-control" hidden><span data-i18n="visual-mezcla">Página ↔ mapa de tinta</span> <input type="range" min="0" max="100" value="85"></label>
+      <div class="visual-escena"></div>
+    </figure>
+    <h2 data-i18n="b5">Cómo se combinan los dos motores</h2>
+    <p data-i18n-html="b6">Al tomar una foto, el motor clásico responde enseguida. Si Custos ya está cargado, tarda unas pocas centésimas de segundo, y el escáner la espera hasta 3 segundos. Lo que se muestra después depende de lo que encontró cada uno:</p>
     <div class="tabla-ancha"><table>
-      <thead><tr><th data-i18n-html="b5-c1">Lo que encuentran</th><th data-i18n-html="b5-c2">Lo que usa el escáner</th></tr></thead>
+      <thead><tr><th data-i18n-html="b7-c1">Lo que encuentran</th><th data-i18n-html="b7-c2">Lo que usa el escáner</th></tr></thead>
       <tbody>
-        <tr><td data-i18n-html="b5-f1c1">Custos y el motor clásico coinciden</td><td data-i18n-html="b5-f1c2">El promedio de los dos</td></tr>
-        <tr><td data-i18n-html="b5-f2c1">Solo Custos encuentra una hoja</td><td data-i18n-html="b5-f2c2">La propuesta de Custos</td></tr>
-        <tr><td data-i18n-html="b5-f3c1">Solo el motor clásico encuentra una hoja</td><td data-i18n-html="b5-f3c2">La propuesta del motor clásico</td></tr>
-        <tr><td data-i18n-html="b5-f4c1">Ninguno encuentra una hoja</td><td data-i18n-html="b5-f4c2">La foto entera, con un aviso</td></tr>
+        <tr><td data-i18n-html="b7-f1c1">Custos y el motor clásico coinciden</td><td data-i18n-html="b7-f1c2">El promedio de los dos</td></tr>
+        <tr><td data-i18n-html="b7-f2c1">Solo Custos encuentra una hoja</td><td data-i18n-html="b7-f2c2">La propuesta de Custos</td></tr>
+        <tr><td data-i18n-html="b7-f3c1">Solo el motor clásico encuentra una hoja</td><td data-i18n-html="b7-f3c2">La propuesta del motor clásico</td></tr>
+        <tr><td data-i18n-html="b7-f4c1">Ninguno encuentra una hoja</td><td data-i18n-html="b7-f4c2">La foto entera, con un aviso</td></tr>
       </tbody>
     </table></div>
-    <p data-i18n-html="b6">«Coinciden» quiere decir que los dos cuadriláteros se superponen en al menos el 90 %, medido como área en común sobre área total. Si Custos tarda más de 3 segundos, queda lo del motor clásico. Y si ya moviste una esquina a mano, el escáner no la reemplaza.</p>
-    <p data-i18n-html="b7">En la cámara, Custos busca primero, y si duda, lo hace el motor clásico.</p>
+    <p data-i18n-html="b8">«Coinciden» quiere decir que los dos cuadriláteros se superponen en al menos el 90 %, medido como área en común sobre área total. Si Custos tarda más de 3 segundos, queda lo del motor clásico. Y si ya moviste una esquina a mano, el escáner no la reemplaza.</p>
+    <p data-i18n-html="b9">En la cámara, Custos busca primero, y si duda, lo hace el motor clásico.</p>
     <figure class="guia-figura">
-      <img class="img-clara" src="/guias/img/custos-1.es.webp" alt="Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b8;src:b8-src">
-      <img class="img-oscura" src="/guias/img/custos-1.oscuro.es.webp" alt="Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b8;src:b8-srco">
-      <figcaption data-i18n="b8">Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja.</figcaption>
+      <img class="img-clara" src="/guias/img/custos-1.es.webp" alt="Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b10;src:b10-src">
+      <img class="img-oscura" src="/guias/img/custos-1.oscuro.es.webp" alt="Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b10;src:b10-srco">
+      <figcaption data-i18n="b10">Una foto de ejemplo de un recibo sobre una mesa: las esquinas detectadas se pueden arrastrar si no coinciden con la hoja.</figcaption>
     </figure>
-    <h2 data-i18n="b9">Qué tipo de objetos reconoce</h2>
-    <p data-i18n-html="b10">Custos también se entrenó con objetos rectangulares: pizarras, pantallas, pósters, rótulos, proyecciones y cuadros sin marco.</p>
-    <p data-i18n-html="b11">Con documentos, en 196 fotos que no se usaron para entrenar, la coincidencia media con el recorte correcto fue de 0,908, y el 81 % quedó en 0,90 o más. Con objetos, en 186 fotos de objetos rectangulares, la media fue de 0,855, y el 69 % quedó en 0,90 o más. La versión anterior daba 0,762 con objetos. La coincidencia va de 0 a 1, donde 1 es un recorte perfecto.</p>
-    <h2 data-i18n="b12">Cuando no hay hoja</h2>
-    <p data-i18n-html="b13">Custos tiene su propio «no hay hoja». En fotos sin papel, como una mesa o una pared, reconoce que no hay hoja en el 96,8 % de los casos. El precio es que pierde el 3,5 % de las fotos con un documento real, y en esas el recorte solía salir mal de todos modos.</p>
-    <p data-i18n-html="b14">Cuando nadie encuentra una hoja, el escáner muestra la foto entera y el aviso «No se encontró el borde de la hoja: se usa la foto entera. Si hace falta, arrastrá las esquinas.» Si la foto entera es lo que querés, tocá «Usar toda la foto». Si no, arrastrá las cuatro esquinas hasta los vértices del papel.</p>
-    <h2 data-i18n="b15">Para una buena foto</h2>
+    <h2 data-i18n="b11">Qué tipo de objetos reconoce</h2>
+    <p data-i18n-html="b12">Custos también se entrenó con objetos rectangulares: pizarras, pantallas, pósters, rótulos, proyecciones y cuadros sin marco.</p>
+    <p data-i18n-html="b13">Con documentos, en 196 fotos que no se usaron para entrenar, la coincidencia media con el recorte correcto fue de 0,908, y el 81 % quedó en 0,90 o más. Con objetos, en 186 fotos de objetos rectangulares, la media fue de 0,855, y el 69 % quedó en 0,90 o más. La versión anterior daba 0,762 con objetos. La coincidencia va de 0 a 1, donde 1 es un recorte perfecto.</p>
+    <h2 data-i18n="b14">Cuando no hay hoja</h2>
+    <p data-i18n-html="b15">Custos tiene su propio «no hay hoja». En fotos sin papel, como una mesa o una pared, reconoce que no hay hoja en el 96,8 % de los casos. El precio es que pierde el 3,5 % de las fotos con un documento real, y en esas el recorte solía salir mal de todos modos.</p>
+    <p data-i18n-html="b16">Cuando nadie encuentra una hoja, el escáner muestra la foto entera y el aviso «No se encontró el borde de la hoja: se usa la foto entera. Si hace falta, arrastrá las esquinas.» Si la foto entera es lo que querés, tocá «Usar toda la foto». Si no, arrastrá las cuatro esquinas hasta los vértices del papel.</p>
+    <h2 data-i18n="b17">Para una buena foto</h2>
     <ul>
-      <li data-i18n-html="b16-1">Poné la hoja sobre una superficie de otro color. Una hoja blanca sobre una mesa oscura es lo más fácil de detectar.</li>
-      <li data-i18n-html="b16-2">Usá luz pareja, y que tu propia sombra no caiga sobre el papel.</li>
-      <li data-i18n-html="b16-3">Sacá la foto de frente, o lo más cerca posible. Una foto muy en diagonal deforma el rectángulo y hace más dudosa la detección.</li>
-      <li data-i18n-html="b16-4">Dejá la hoja entera en el cuadro. Si se sale, el marco llega hasta el borde de la foto, y la página sale recortada.</li>
-      <li data-i18n-html="b16-5">Esperá a que aparezca el marco verde antes de capturar. Aparece cuando la detección se repite de un cuadro al siguiente.</li>
+      <li data-i18n-html="b18-1">Poné la hoja sobre una superficie de otro color. Una hoja blanca sobre una mesa oscura es lo más fácil de detectar.</li>
+      <li data-i18n-html="b18-2">Usá luz pareja, y que tu propia sombra no caiga sobre el papel.</li>
+      <li data-i18n-html="b18-3">Sacá la foto de frente, o lo más cerca posible. Una foto muy en diagonal deforma el rectángulo y hace más dudosa la detección.</li>
+      <li data-i18n-html="b18-4">Dejá la hoja entera en el cuadro. Si se sale, el marco llega hasta el borde de la foto, y la página sale recortada.</li>
+      <li data-i18n-html="b18-5">Esperá a que aparezca el marco verde antes de capturar. Aparece cuando la detección se repite de un cuadro al siguiente.</li>
     </ul>
     <figure class="guia-figura">
-      <img class="img-clara" src="/guias/img/custos-2.es.webp" alt="La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b17;src:b17-src">
-      <img class="img-oscura" src="/guias/img/custos-2.oscuro.es.webp" alt="La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b17;src:b17-srco">
-      <figcaption data-i18n="b17">La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla.</figcaption>
+      <img class="img-clara" src="/guias/img/custos-2.es.webp" alt="La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b19;src:b19-src">
+      <img class="img-oscura" src="/guias/img/custos-2.oscuro.es.webp" alt="La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla." width="420" height="720" loading="lazy" decoding="async" data-i18n-attr="alt:b19;src:b19-srco">
+      <figcaption data-i18n="b19">La pestaña «Resultado»: la hoja ya enderezada y recortada, lista para usarla.</figcaption>
     </figure>
-    <h2 data-i18n="b18">Límites</h2>
+    <h2 data-i18n="b20">Límites</h2>
     <ul>
-      <li data-i18n-html="b19-1">Custos busca rectángulos. Un objeto redondo o de forma irregular no es lo que sabe encontrar.</li>
-      <li data-i18n-html="b19-2">Si hay dos hojas, o un rectángulo más grande detrás (una mesa, una pantalla), puede elegir el equivocado. «Probar otra hoja» aparece cuando hay más de una opción, pero esas opciones salen del motor clásico y no siempre incluyen la correcta. Si no está, arrastrá las esquinas.</li>
-      <li data-i18n-html="b19-3">Si el papel y la superficie son del mismo color, el borde casi no se ve, y ninguno de los dos motores acierta con seguridad.</li>
-      <li data-i18n-html="b19-4">La primera vez, el navegador descarga el modelo (unos 3,9 MB) y el motor que lo ejecuta. Hasta que terminan, el escáner usa el motor clásico.</li>
+      <li data-i18n-html="b21-1">Custos busca rectángulos. Un objeto redondo o de forma irregular no es lo que sabe encontrar.</li>
+      <li data-i18n-html="b21-2">Si hay dos hojas, o un rectángulo más grande detrás (una mesa, una pantalla), puede elegir el equivocado. «Probar otra hoja» aparece cuando hay más de una opción, pero esas opciones salen del motor clásico y no siempre incluyen la correcta. Si no está, arrastrá las esquinas.</li>
+      <li data-i18n-html="b21-3">Si el papel y la superficie son del mismo color, el borde casi no se ve, y ninguno de los dos motores acierta con seguridad.</li>
+      <li data-i18n-html="b21-4">La primera vez, el navegador descarga el modelo (unos 3,9 MB) y el motor que lo ejecuta. Hasta que terminan, el escáner usa el motor clásico.</li>
     </ul>
-    <h2 data-i18n="b20">Preguntas frecuentes</h2>
-    <p data-i18n-html="b21"><strong>¿Custos guarda mis fotos o las envía a algún lado?</strong> No. Corre en tu navegador, y la foto no sale del equipo.</p>
-    <p data-i18n-html="b22"><strong>¿Puedo usar Custos sin el escáner?</strong> No. No hay una herramienta propia de Custos: funciona solo dentro del <a href="../herramientas/escanear-documento.html">Escáner de documentos</a>.</p>
-    <p data-i18n-html="b23"><strong>¿Qué hago si el marco verde no aparece?</strong> Mantené la cámara quieta unos segundos. Si no aparece, revisá la luz y el fondo de la hoja, como en los consejos de arriba.</p>
-    <h2 data-i18n="b24">Resumen</h2>
-    <p data-i18n-html="b25">Custos busca las esquinas de hojas y de objetos rectangulares dentro del escáner. Si no está seguro, el motor clásico toma la búsqueda, y si ninguno encuentra una hoja, queda la foto entera para arrastrar las esquinas a mano. Para que acierte, poné la hoja sobre una superficie que contraste, con luz pareja y entera en el cuadro.</p>
+    <h2 data-i18n="b22">Preguntas frecuentes</h2>
+    <p data-i18n-html="b23"><strong>¿Custos guarda mis fotos o las envía a algún lado?</strong> No. Corre en tu navegador, y la foto no sale del equipo.</p>
+    <p data-i18n-html="b24"><strong>¿Puedo usar Custos sin el escáner?</strong> No. No hay una herramienta propia de Custos: funciona solo dentro del <a href="../herramientas/escanear-documento.html">Escáner de documentos</a>.</p>
+    <p data-i18n-html="b25"><strong>¿Qué hago si el marco verde no aparece?</strong> Mantené la cámara quieta unos segundos. Si no aparece, revisá la luz y el fondo de la hoja, como en los consejos de arriba.</p>
+    <h2 data-i18n="b26">Resumen</h2>
+    <p data-i18n-html="b27">Custos busca las esquinas de hojas y de objetos rectangulares dentro del escáner. Si no está seguro, el motor clásico toma la búsqueda, y si ninguno encuentra una hoja, queda la foto entera para arrastrar las esquinas a mano. Para que acierte, poné la hoja sobre una superficie que contraste, con luz pareja y entera en el cuadro.</p>
   </article>
 
   <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
@@ -216,5 +259,6 @@ window.i18nPagina = {
 <script src="../assets/js/tema.js"></script>
 <script src="../assets/js/fondo-decorativo.js"></script>
 <script src="../assets/js/idioma.js"></script>
+<script defer src="../assets/js/guia-visual.js"></script>
 </body>
 </html>
