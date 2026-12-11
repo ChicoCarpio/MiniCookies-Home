@@ -1,10 +1,10 @@
 // Actualiza populares.json con las herramientas más visitadas de los últimos 7 días (Cloudflare Web Analytics, API GraphQL, solo lectura).
-// Variables: CF_API_TOKEN (permiso «Account Analytics: Read»), CF_ACCOUNT_ID, CF_WA_SITE_TAG (opcional), MIN_VISITAS (por defecto 20).
+// Variables: CF_API_TOKEN (permiso «Account Analytics: Read»), CF_ACCOUNT_ID, CF_WA_SITE_TAG (opcional), MIN_VISITAS (por defecto 1: basta una visita).
 // Si falla algo, sale con error y NO toca el archivo: el build sigue con el último ranking o con la lista fija de index.html.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const { CF_API_TOKEN, CF_ACCOUNT_ID, CF_WA_SITE_TAG } = process.env;
-const MIN = Number(process.env.MIN_VISITAS || 20);
+const MIN = Number(process.env.MIN_VISITAS || 1);
 if (!CF_API_TOKEN || !CF_ACCOUNT_ID) throw new Error('Faltan CF_API_TOKEN o CF_ACCOUNT_ID');
 
 const desde = new Date(Date.now() - 7 * 864e5).toISOString();
