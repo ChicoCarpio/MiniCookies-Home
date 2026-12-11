@@ -1,6 +1,17 @@
 {
   "actualizado": "2026-12-11",
   "herramientas": [
-    "unir-pdf"
+    "unir-pdf",
+    "flujos",
+    "lector-codigos",
+    "dividir-epub",
+    "recortar-imagen",
+    "comprimir-imagen",
+    "formateador-formulas-excel",
+    "extraer-paginas",
+    "redimensionar-imagen",
+    "extraer-imagenes",
+    "reparar-powerpoint",
+    "reparar-pdf"
   ]
 }
