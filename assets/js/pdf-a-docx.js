@@ -19,8 +19,10 @@
   // distribución del PDF: cada párrafo lleva su espaciado explícito, con interlineado simple si el PDF no mide otro.
   const INTERLINEADO_SIMPLE = { linea: 240, regla: 'auto' };
 
-  async function convertir(bytes) {
-    const { paginas, columna, nivelTitulo: nivelDe, margenArriba, margenAbajo, ancho0, alto0, tamanoNormal } = await PdfEstructura.analizar(bytes, { tablas: true });
+  // opciones.dispositor (Esfuerzo alto, pdf-dispositor.js): los títulos de Dispositor pasan a estilo de título de Word (para el panel de navegación);
+  // el aspecto no cambia (tamaños y negritas siguen siendo los del PDF)
+  async function convertir(bytes, opciones = {}) {
+    const { paginas, columna, nivelTitulo: nivelDe, margenArriba, margenAbajo, ancho0, alto0, tamanoNormal } = await PdfEstructura.analizar(bytes, { tablas: true, dispositor: opciones.dispositor });
     const nivelTitulo = (tamano) => [1, 2, 3][nivelDe(tamano)] || null;
     // La letra de las celdas de una tabla: la familia con más texto en el documento (una vez, y solo si hay tablas).
     let familia, familiaLista = false;
@@ -91,7 +93,12 @@
           return;
         }
         const p = b.p;
-        const nivel = nivelTitulo(p.tamano);
+        let nivel = nivelTitulo(p.tamano);
+        if (p.ia) {
+          const largo = p.corridas.reduce((n, c) => n + c.texto.length, 0);
+          if (p.ia === 'titulo' && !nivel && largo <= 200) nivel = 3;
+          else if (nivel && p.ia !== 'titulo' && (p.ia !== 'parrafo' || largo > 120)) nivel = null;
+        }
         // Los \t van tal cual: el escritor los escribe como tabulaciones reales de Word.
         const corridas = p.corridas.map((c) => ({
           texto: c.texto,

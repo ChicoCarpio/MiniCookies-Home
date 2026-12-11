@@ -237,7 +237,9 @@
   // Renglones → párrafos, con alineación y sangría según la columna de texto.
   // columna: la de esta hoja (alineación, unir renglones); margen: el izquierdo
   // del documento, desde donde se miden sangría y tabulaciones.
-  function armarParrafos(renglones, columna, margen = columna.x0) {
+  // bloqueDe(r) (opcional, con Dispositor): el bloque de la IA al que pertenece el renglón, o -1; dos renglones de bloques distintos nunca se unen
+  // (un subtítulo en negrita del tamaño del texto ya no se pega al párrafo de abajo).
+  function armarParrafos(renglones, columna, margen = columna.x0, bloqueDe = null) {
     const anchoCol = columna.x1 - columna.x0;
     const centroCol = (columna.x0 + columna.x1) / 2;
     const alineacion = (r) => {
@@ -282,6 +284,7 @@
         }
         if (unir && !p.interlineado) p.interlineado = hueco;
       }
+      if (unir && bloqueDe) { const a = bloqueDe(previo), b = bloqueDe(r); if (a >= 0 && b >= 0 && a !== b) unir = false; }
       if (unir) p.renglones.push(r);
       else parrafos.push({ renglones: [r] });
     }
@@ -366,10 +369,15 @@
       if (opciones.tablas && trozos.length && typeof tablasPaginaPdf === 'function') {
         try { tablas = await tablasPaginaPdf(pagina, vista); } catch (e) { tablas = []; }
       }
-      paginas.push({ ancho: vista.width, alto: vista.height, trozos, tablas, ...graficos });
+      // opciones.dispositor (Esfuerzo alto): los bloques de Dispositor de la página (pdf-dispositor.js); si falla, la página sigue con las reglas de siempre
+      let ia = null;
+      if (opciones.dispositor && trozos.length) ia = await opciones.dispositor.pagina(pagina).catch(() => null);
+      paginas.push({ ancho: vista.width, alto: vista.height, trozos, tablas, ia, ...graficos });
       pagina.cleanup();
     }
     if (pdf.cleanup) pdf.cleanup();
+    // encabezados y pies que se repiten en el documento, también para la IA (antes de armar los párrafos, que toman la clase del bloque)
+    if (opciones.dispositor && window.PdfDispositor) PdfDispositor.marcarRepetidos(paginas.map((p) => p.ia));
 
     // Columna de texto del documento entero (márgenes izquierdo y derecho) y tamaño normal.
     const todos = paginas.flatMap((p) => p.trozos);
@@ -402,7 +410,19 @@
         ? { x0: minimo(renglones, (r) => r.x0), x1: maximo(renglones, (r) => r.x1) + 4 }
         : columna;
       if (pagina.columna.x1 - pagina.columna.x0 < (columna.x1 - columna.x0) * 0.6) pagina.columna = columna;
-      const parrafos = armarParrafos(renglones, pagina.columna, columna.x0);
+      // Con Dispositor: cada renglón cae en el bloque de la IA que contiene su centro; cada párrafo se queda con la clase de ese bloque (p.ia)
+      const ia = pagina.ia;
+      const bloqueDe = ia ? (r) => {
+        const cx = (r.x0 + r.x1) / 2 / pagina.ancho, cy = (r.y - r.tamano * 0.3) / pagina.alto, m = 0.004;
+        return ia.findIndex((b) => (b.cajas || []).some((c) => cx >= c[0] - m && cx <= c[2] + m && cy >= c[1] - m && cy <= c[3] + m));
+      } : null;
+      const parrafos = armarParrafos(renglones, pagina.columna, columna.x0, bloqueDe);
+      if (ia) for (const p of parrafos) {
+        const votos = new Map();
+        for (const r of p.renglones) { const k = bloqueDe(r); if (k >= 0) votos.set(k, (votos.get(k) || 0) + 1); }
+        const k = [...votos.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (k !== undefined) p.ia = ia[k].clase;
+      }
       // Cada línea horizontal pasa a borde inferior del párrafo que tiene justo arriba.
       for (const linea of pagina.lineas) {
         if (linea.ancho < (columna.x1 - columna.x0) * 0.4) continue;
