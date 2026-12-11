@@ -434,6 +434,53 @@ a.boton { text-decoration: none; display: inline-block; }
 .diagrama-ampliar { margin-top: 8px; }
 @media (max-width: 899px) { .diagrama-flujo.mini { max-height: 28vh; } .diagrama-titulo { display: none; } }
 
+/* Editor de Flujos sobre el diagrama (2026-12-10): las entradas son columnas, una al lado de la otra, que bajan a
+   «Para todos los archivos». Cada paso es una fila compacta (.paso-titulo con su resumen) que se abre para cambiar
+   sus opciones (.paso-detalle); los «+» (.editor-insertar) agregan un paso en ese lugar. En celular, una pestaña por
+   entrada (.editor-pestanas) y solo se ve la .activa. */
+.editor-flujo { margin: 12px 0 16px; }
+.editor-pestanas { display: none; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.editor-pestanas [aria-selected="true"] { background: var(--activo-fondo); border-color: var(--azul); }
+.editor-ramas { display: flex; gap: 12px; align-items: flex-start; }
+.editor-ramas > .bloque-flujo { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
+.editor-nueva-entrada { flex: 0 0 auto; align-self: stretch; min-height: 120px; border: 2px dashed var(--gris-borde); border-radius: var(--radio); background: transparent; color: var(--texto-suave); font: inherit; padding: 8px 12px; cursor: pointer; writing-mode: vertical-rl; }
+.editor-nueva-entrada:hover, .editor-nueva-entrada:focus-visible { color: var(--texto); border-color: var(--azul); }
+.editor-nueva-entrada:disabled { display: none; }
+.bloque-flujo .campo-recibe { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 0.9rem; }
+.bloque-flujo .campo-recibe select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.editor-pasos { list-style: none; margin: 0; padding: 0; }
+.editor-pasos > li.paso-flujo { border: 1px solid var(--gris-borde); border-radius: 8px; background: var(--superficie-alt); padding: 4px 6px 4px 10px; }
+.editor-pasos > li.paso-flujo.con-error { outline: 2px solid #dc2626; }
+.editor-pasos .paso-cabecera { display: flex; align-items: flex-start; gap: 6px; flex-wrap: nowrap; }
+.editor-pasos .paso-botones { display: flex; gap: 4px; flex: 0 0 auto; padding-top: 2px; }
+.paso-titulo { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 4px 0; cursor: pointer; }
+.paso-titulo strong { overflow-wrap: anywhere; }
+.paso-resumen { font-size: 0.85em; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.paso-titulo[aria-expanded="true"] .paso-resumen { display: none; }
+.paso-detalle { padding: 2px 0 8px; }
+.paso-detalle > .nota-suave { margin: 0 0 6px; }
+.editor-insertar { display: block; margin: 3px auto; width: 30px; height: 30px; border-radius: 50%; border: 1px dashed var(--gris-borde); background: var(--superficie); color: var(--texto-suave); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.editor-insertar:hover, .editor-insertar:focus-visible { border-style: solid; border-color: var(--azul); color: var(--texto); }
+.editor-insertar:disabled { display: none; }
+.editor-union { text-align: center; margin: 6px 0; }
+.editor-sugerencia { border: 1px solid var(--azul); background: var(--activo-fondo); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; }
+.editor-sugerencia p { margin: 0 0 6px; }
+.editor-resultado { text-align: center; margin-top: 8px; }
+.editor-resultado .diagrama-nodo { display: inline-block; }
+.editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 0.9rem; }
+.editor-barra .nota-suave { margin: 0; }
+/* Lista de módulos para elegir el paso (dentro de un dialog.dialogo-ampliado). */
+.selector-pasos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.selector-pasos button { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--gris-borde); border-radius: 8px; background: var(--superficie); color: var(--texto); font: inherit; padding: 8px 10px; cursor: pointer; }
+.selector-pasos button:hover, .selector-pasos button:focus-visible { border-color: var(--azul); background: var(--activo-fondo); }
+.selector-pasos .nota-suave { margin: 0; font-size: 0.85rem; }
+@media (max-width: 899px) {
+  .editor-pestanas { display: flex; }
+  .editor-ramas { display: block; }
+  .editor-ramas > .bloque-flujo:not(.activa), .editor-nueva-entrada { display: none; }
+  .paso-resumen { white-space: normal; }
+}
+
 /* Vista fija a la IZQUIERDA (2026-11-10, Flujos): variante de .columnas.con-vista-fija; en celular queda arriba
    como la original. */
 .columnas.con-vista-fija.vista-a-la-izquierda { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }

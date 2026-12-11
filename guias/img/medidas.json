@@ -81,123 +81,123 @@
   },
   "flujos-1.es": {
     "ancho": 1200,
-    "alto": 1562,
-    "bytes": 54242
+    "alto": 1176,
+    "bytes": 38500
   },
   "flujos-1.oscuro.es": {
     "ancho": 1200,
-    "alto": 1562,
-    "bytes": 49692
+    "alto": 1176,
+    "bytes": 35114
   },
   "flujos-1.en": {
     "ancho": 1200,
-    "alto": 1562,
-    "bytes": 48464
+    "alto": 1176,
+    "bytes": 34892
   },
   "flujos-1.oscuro.en": {
     "ancho": 1200,
-    "alto": 1562,
-    "bytes": 43476
+    "alto": 1176,
+    "bytes": 31028
   },
   "flujos-2.es": {
     "ancho": 1084,
-    "alto": 1242,
-    "bytes": 55216
+    "alto": 1036,
+    "bytes": 33086
   },
   "flujos-2.oscuro.es": {
     "ancho": 1084,
-    "alto": 1242,
-    "bytes": 55550
+    "alto": 1036,
+    "bytes": 32424
   },
   "flujos-2.en": {
     "ancho": 1084,
-    "alto": 1180,
-    "bytes": 48774
+    "alto": 1036,
+    "bytes": 29206
   },
   "flujos-2.oscuro.en": {
     "ancho": 1084,
-    "alto": 1180,
-    "bytes": 49186
+    "alto": 1036,
+    "bytes": 27950
   },
   "flujos-3.es": {
-    "ancho": 1204,
-    "alto": 748,
-    "bytes": 17180
+    "ancho": 1844,
+    "alto": 1696,
+    "bytes": 134074
   },
   "flujos-3.oscuro.es": {
-    "ancho": 1204,
-    "alto": 748,
-    "bytes": 18014
+    "ancho": 1844,
+    "alto": 1696,
+    "bytes": 129492
   },
   "flujos-3.en": {
-    "ancho": 1204,
-    "alto": 748,
-    "bytes": 16138
+    "ancho": 1844,
+    "alto": 1696,
+    "bytes": 129458
   },
   "flujos-3.oscuro.en": {
-    "ancho": 1204,
-    "alto": 748,
-    "bytes": 17026
+    "ancho": 1844,
+    "alto": 1696,
+    "bytes": 124838
   },
   "flujos-4.es": {
-    "ancho": 1056,
-    "alto": 688,
-    "bytes": 24716
+    "ancho": 1804,
+    "alto": 1788,
+    "bytes": 69002
   },
   "flujos-4.oscuro.es": {
-    "ancho": 1056,
-    "alto": 688,
-    "bytes": 25446
+    "ancho": 1804,
+    "alto": 1788,
+    "bytes": 65652
   },
   "flujos-4.en": {
-    "ancho": 1056,
-    "alto": 688,
-    "bytes": 21388
+    "ancho": 1804,
+    "alto": 1740,
+    "bytes": 61350
   },
   "flujos-4.oscuro.en": {
-    "ancho": 1056,
-    "alto": 688,
-    "bytes": 21776
+    "ancho": 1804,
+    "alto": 1740,
+    "bytes": 57882
   },
   "flujos-5.es": {
     "ancho": 1084,
-    "alto": 576,
-    "bytes": 19648
+    "alto": 578,
+    "bytes": 18072
   },
   "flujos-5.oscuro.es": {
     "ancho": 1084,
-    "alto": 576,
-    "bytes": 20236
+    "alto": 578,
+    "bytes": 18148
   },
   "flujos-5.en": {
     "ancho": 1084,
     "alto": 578,
-    "bytes": 17386
+    "bytes": 16302
   },
   "flujos-5.oscuro.en": {
     "ancho": 1084,
     "alto": 578,
-    "bytes": 18006
+    "bytes": 16300
   },
   "flujos-6.es": {
     "ancho": 1084,
-    "alto": 528,
-    "bytes": 25858
+    "alto": 1184,
+    "bytes": 40256
   },
   "flujos-6.oscuro.es": {
     "ancho": 1084,
-    "alto": 528,
-    "bytes": 25232
+    "alto": 1184,
+    "bytes": 39060
   },
   "flujos-6.en": {
     "ancho": 1084,
-    "alto": 586,
-    "bytes": 26026
+    "alto": 1184,
+    "bytes": 36116
   },
   "flujos-6.oscuro.en": {
     "ancho": 1084,
-    "alto": 586,
-    "bytes": 25406
+    "alto": 1184,
+    "bytes": 35484
   },
   "proteger-pdf-1.es": {
     "ancho": 1040,
