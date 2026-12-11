@@ -58,7 +58,8 @@ window.i18nPagina = {
     'rel1': 'Editar Excel (Hojas)',
     'rel2': 'Formatear fórmulas anidadas de Excel',
     'rel3': 'Comparar Excel / CSV',
-    'rel4': 'Convertir Excel ↔ CSV'
+    'rel4': 'Convertir Excel ↔ CSV',
+    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-10-29">29 de octubre de 2026</time>'
   },
   en: {
     'titulo-pagina': 'Formulas in the spreadsheet: names in Spanish and English, and dynamic arrays — Mini Cookies',
@@ -107,7 +108,8 @@ window.i18nPagina = {
     'rel1': 'Edit Excel (Sheets)',
     'rel2': 'Format nested Excel formulas',
     'rel3': 'Compare Excel / CSV',
-    'rel4': 'Convert Excel ↔ CSV'
+    'rel4': 'Convert Excel ↔ CSV',
+    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-10-29">October 29, 2026</time>'
   }
 };
 </script>
@@ -131,6 +133,7 @@ window.i18nPagina = {
   <article class="guia-uso articulo">
     <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
     <h1 data-i18n="h1">Fórmulas en la hoja de cálculo: nombres en español e inglés y matrices dinámicas</h1>
+    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-10-29">29 de octubre de 2026</time></p>
     <p data-i18n-html="b1">La celda muestra #¿NOMBRE? donde debería haber un número, o el editor no acepta una fórmula y se queja de los separadores. Casi siempre el problema es el idioma de la página o un separador. <a href="../herramientas/hojas.html">Editar Excel (Hojas)</a> tiene más de 400 funciones y acepta sus nombres en español y en inglés. Estas secciones explican cómo escribirlas, qué hacen las matrices que llenan varias celdas y qué significan los errores más comunes.</p>
     <h2 data-i18n="b2">Separadores y nombres según el idioma</h2>
     <p data-i18n-html="b3">En la página en español, los argumentos van separados por punto y coma, y la coma es el decimal: <code>=SUMA(A1:A9;2,5)</code> suma el rango y 2,5. Si escribís <code>=SUMA(A1,2,5)</code> sin punto y coma, la coma separa argumentos y la barra lo muestra como <code>=SUMA(A1;2;5)</code>: el resultado es la suma de tres números. En la página en inglés, el mismo cálculo es <code>=SUM(A1:A9,2.5)</code>, y un punto y coma no se acepta.</p>

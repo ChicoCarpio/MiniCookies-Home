@@ -69,9 +69,13 @@ const ETIQUETA_ADSENSE = ADSENSE
 // Sin data-ad-format: el tamaño lo fija el CSS del <ins> (alto fijo, regla de
 // SISTEMA-DE-INTERFAZ.md) y Google elige un anuncio que entre ahí.
 const SLOT_ADSENSE = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8')).config.adsenseSlot;
+// Mientras AdSense no apruebe el sitio (config.anunciosVisibles = false) los huecos se publican ocultos: sin el recuadro
+// «Espacio publicitario» ni la unidad. Al aprobarse, se pone true en package.json y vuelven solos.
+const ANUNCIOS_VISIBLES = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8')).config.anunciosVisibles !== false;
 const HUECO_ANUNCIO = /<div class="anuncio"([^>]*?) data-i18n="anuncio"([^>]*)>([^<]*)<\/div>/g;
 
 function ponerUnidadesDeAnuncio(html, archivo) {
+  if (!ANUNCIOS_VISIBLES) return html.replace(HUECO_ANUNCIO, '<div class="anuncio" hidden></div>');
   let cuantos = 0;
   html = html.replace(HUECO_ANUNCIO, (todo, antes, despues, texto) => {
     cuantos++;
@@ -118,7 +122,7 @@ function minificarCss(codigo, archivo) {
 
 function procesarHtml(html, archivo) {
   // Comentarios HTML (notas de desarrollo): fuera.
-  html = html.replace(/<!--(?!\[if)[\s\S]*?-->/g, '');
+  html = html.replace(/<!--(?!\[if|\/?email_off)[\s\S]*?-->/g, '');  // email_off: Cloudflare no oculta el correo (contacto.html)
   // <script> sin src: minificar su contenido. Los de otro tipo (JSON-LD,
   // plantillas...) quedan como están.
   html = html.replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi, (completo, atributos = '', codigo) => {

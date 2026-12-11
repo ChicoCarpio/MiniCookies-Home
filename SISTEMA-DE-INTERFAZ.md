@@ -31,7 +31,7 @@ cubren todas las páginas del sitio (F, G y H tienen su sección más abajo). Ca
 | usa la cámara en vivo para sacar fotos y revisarlas (escáner) | **H — Cámara** |
 
 La gran mayoría (unas 100) son **B**. Solo cuatro son **C**:
-`herramientas/collage-imagenes.html`, `herramientas/Editor-de-color-de-imagen.html`,
+`herramientas/collage-imagenes.html`, `herramientas/editor-de-color-de-imagen.html`,
 `herramientas/editor-avanzado-imagen.html` y `herramientas/generador-stickers.html`. No conviertas una
 herramienta simple en arquetipo C porque "quedaría lindo": C solo se justifica
 cuando la persona alterna seguido entre grupos de ajustes mirando el mismo
