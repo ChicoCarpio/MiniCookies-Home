@@ -14,7 +14,7 @@ importScripts(rutaOrt + 'ort.wasm.min.js', rutaPagina, rutaDis);
 ort.env.wasm.wasmPaths = rutaOrt;
 ort.env.wasm.numThreads = 1;
 
-let sesionDis = null, sesionSep = null, sesionCl = null;
+let sesionDis = null, sesionSep = null, sesionCl = null, anchoClases;
 const crear = async (ruta) => ort.InferenceSession.create(new Uint8Array(await (await fetch(ruta)).arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
 
 self.onmessage = async (e) => {
@@ -22,12 +22,14 @@ self.onmessage = async (e) => {
   try {
     if (m.tipo === 'cargar') {
       sesionDis = await crear(m.ruta); sesionSep = await crear(m.rutaSeparador); sesionCl = await crear(m.rutaClases);
+      anchoClases = m.anchoClases || undefined;               // rasgos que espera el clasificador (43, o más el de PDF digital)
       self.postMessage({ id: m.id, ok: true });
     } else if (m.tipo === 'estructura') {
       const D = self.Dispositor;
       const zonas = await D.zonasDePagina(ort, sesionDis, self.LibrariusPagina._interno.redimensionar, m.gris, m.w, m.h);
       D.tintaDeLineas(m.gris, m.w, m.h, m.lineas);                // el rasgo de tinta (negrita) del clasificador, como en el OCR
-      const modelos = D.modelosDeSesiones(ort, sesionSep, sesionCl, m.w, m.h), rasgos = [];
+      const modelos = D.modelosDeSesiones(ort, sesionSep, sesionCl, m.w, m.h, anchoClases), rasgos = [];
+      modelos.rasgosPdf = !!m.rasgosPdf;                        // PDF digital: los rasgos del PDF de cada bloque (dispositor.js, rasgosPdfDeBloque)
       // `rasgos: true` solo lo pide la investigación (datos para entrenar con este mismo código): los rasgos de cada bloque que ve el clasificador
       if (m.rasgos) modelos.alRasgos = (bs, filas) => bs.forEach((b, i) => rasgos.push({ ...b, fila: Array.from(filas[i]) }));
       self.postMessage({ id: m.id, plano: await D.organizarPlano(zonas, m.lineas, modelos), rasgos: m.rasgos ? rasgos : undefined });

@@ -281,13 +281,15 @@ async function leerLineasPaginaPdf(pagina) {
     const renglonNuevo = !linea || saltoPendiente || Math.abs(y - linea.y) > alto * 0.5;
     if (renglonNuevo) {
       if (vacio && !item.hasEOL) { saltoPendiente = false; continue; }
-      linea = { texto: '', y, alto, celdas: [], vecinas: [], fin: null, finVisible: null, derecha: -Infinity };
+      // porFuente: letras de cada fuente del PDF (item.fontName) en el renglón, para quien mira negrita, cursiva o cambio de fuente (pdf-dispositor.js)
+      linea = { texto: '', y, alto, celdas: [], vecinas: [], fin: null, finVisible: null, derecha: -Infinity, porFuente: {} };
       lineas.push(linea);
     } else if (linea.fin !== null && x - linea.fin > alto * 0.15 && !/\s$/.test(linea.texto) && !/^\s/.test(item.str)) {
       // Dos fragmentos del mismo renglón separados por un hueco: va un espacio.
       linea.texto += ' ';
     }
     linea.texto += item.str;
+    if (!vacio && item.fontName) linea.porFuente[item.fontName] = (linea.porFuente[item.fontName] || 0) + item.str.trim().length;
     linea.fin = x + (item.width || 0);
     if (!vacio) {
       // El ancho de un fragmento incluye los espacios de los extremos: no cuentan como parte de la celda.
@@ -489,6 +491,21 @@ async function tablasPaginaPdf(pagina, vista) {
     if (Number.isFinite(arriba)) salida.push({ arriba, abajo, filas: tabla.filas });
   }
   return salida;
+}
+
+// Estilo de una fuente del PDF por su nombre (y el objeto de pdf.js si ya está cargado):
+// "ABCDEF+TimesNewRomanPS-BoldItalicMT" → { familia: 'Times New Roman', negrita, cursiva }. La usan pdf-estructura.js y pdf-dispositor.js.
+function estiloDeFuentePdf(nombre, fuente) {
+  const crudo = (nombre || '').replace(/^[A-Z]{6}\+/, '');
+  const negrita = /bold|black|heavy|semibold|demi/i.test(crudo) || !!(fuente && (fuente.bold || fuente.black));
+  const cursiva = /italic|oblique/i.test(crudo) || !!(fuente && fuente.italic);
+  let familia = crudo.split(/[-,]/)[0]
+    .replace(/(PSMT|PS|MT)$/, '')
+    .replace(/(Bold|Italic|Oblique|Regular|Black)+$/i, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .trim();
+  if (!familia || /^(g_|f\d|T\d)/i.test(familia)) familia = '';
+  return { familia, negrita, cursiva };
 }
 
 // Las tablas de los renglones de una página: [{ primero, ultimo (no incluido), filas, alto }] con los índices de `lineas`.
