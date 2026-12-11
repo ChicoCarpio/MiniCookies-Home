@@ -19,29 +19,26 @@ window.i18nPagina = {
     'titulo-pagina': 'Flujos: encadenar herramientas gratis — Mini Cookies',
     'meta-descripcion': 'Encadená herramientas y procesá muchos archivos de una vez: leer QR, recortar documentos, comprimir, girar, pasar a PDF y unir. Gratis y sin subir nada a ningún servidor.',
     'hero-titulo': 'Flujos: encadená herramientas',
-    'intro': 'Armá una cadena de pasos y aplicala a muchos archivos de una vez: lo que sale de un paso entra al siguiente. Podés tener varias entradas (por ejemplo, fotos y PDF) que se juntan al final.',
+    'intro': 'Armá una cadena de pasos y aplicala a muchos archivos de una vez: lo que sale de un paso entra al siguiente. Podés tener varias entradas (por ejemplo, fotos y PDF), una al lado de la otra, que siguen juntas en «Para todos los archivos».',
     'titulo-pasos': 'Pasos del flujo',
     'entrada-n': 'Entrada {n}',
     'entrada-recibe': 'recibe {tipos}',
     'entrada-no-recibe': 'no puede recibir nada: revisá sus pasos',
-    'titulo-comun': 'Después de juntar las entradas',
-    'nota-comun': 'Lo que sale de todas las entradas pasa por acá junto, por ejemplo para unir todo en un solo PDF.',
-    'sin-pasos': 'Todavía no hay pasos. Elegí uno abajo o cargá un ejemplo.',
-    'sin-pasos-entrada': 'Sin pasos: los archivos de esta entrada pasan directo al tramo común.',
-    'sin-pasos-comun': 'Sin pasos: los resultados de cada entrada salen tal cual.',
-    'campo-agregar': 'Agregar un paso',
-    'boton-agregar': 'Agregar',
-    'boton-agregar-entrada': '➕ Agregar otra entrada',
+    'titulo-comun': 'Para todos los archivos',
+    'nota-comun': 'Lo que sale de cada entrada sigue por acá. Los pasos que necesitan todas las entradas van acá una sola vez, y también «Unir en un solo PDF».',
+    'sin-pasos': 'Todavía no hay pasos. Agregá uno o empezá con un ejemplo.',
+    'sin-pasos-entrada': 'Sin pasos: sus archivos siguen directo a «Para todos los archivos».',
+    'sin-pasos-comun': 'Sin pasos: lo que sale de cada entrada queda tal cual.',
+    'boton-agregar-entrada': '➕ Otra entrada',
     'quitar-entrada': 'Quitar esta entrada',
-    'boton-ejemplo': 'Ejemplo: QR → recorte → PDF',
-    'boton-ejemplo-doble': 'Ejemplo con dos entradas: fotos y PDF → unir',
+    'boton-ejemplo': 'QR → recorte → PDF',
+    'boton-ejemplo-doble': 'Fotos y PDF → un solo PDF',
     'boton-limpiar': 'Vaciar',
-    'sin-compatibles': 'Ningún paso recibe lo que sale del último.',
-    'resumen-entra': 'Entrega: {sale}.',
+    'sin-compatibles': 'Ningún paso recibe lo que llega a este lugar.',
     'subir': 'Subir el paso',
     'bajar': 'Bajar el paso',
     'quitar': 'Quitar el paso',
-    'ayuda-flujo': 'Cada archivo recorre los pasos por su cuenta, así que de 10 fotos salen 10 resultados. Un paso que «abre cada archivo en varios» (como PDF a imágenes) sigue con cada parte por separado. Un paso que «junta todo en uno» (como Unir en un solo PDF) espera a que lleguen todos. Con varias entradas, cada una procesa sus archivos y lo que sale de todas se junta en «Después de juntar las entradas». Lo que lee un paso, como el texto de un QR, viaja con el archivo hasta el final.',
+    'ayuda-flujo': 'Cada archivo recorre los pasos por su cuenta, así que de 10 fotos salen 10 resultados. Un paso que «abre cada archivo en varios» (como PDF a imágenes) sigue con cada parte por separado. Un paso que «junta todo en uno» (como Unir en un solo PDF) espera a que lleguen todos. Con varias entradas, cada una procesa sus archivos y lo que sale de todas sigue en «Para todos los archivos». Lo que lee un paso, como el texto de un QR, viaja con el archivo hasta el final.',
     'titulo-guardados': 'Mis flujos',
     'campo-guardados': 'Flujos guardados',
     'ninguno-guardado': 'Ninguno todavía',
@@ -63,19 +60,30 @@ window.i18nPagina = {
     'guia-titulo': 'Cómo usar los flujos',
     'guia-mas-link': 'Cómo procesar muchos archivos de una vez con Flujos, paso a paso',
     'guia-intro': 'Un flujo es una receta: una lista de herramientas que se aplican una detrás de otra a cada archivo. Sirve cuando tenés muchos archivos que necesitan el mismo tratamiento. Por ejemplo, fotos de facturas que querés recortar, pasar a PDF y, de paso, saber qué dice el QR de cada una. Si además tenés facturas que llegaron en PDF, agregás una segunda entrada que pase sus páginas a imágenes, y al final las dos se juntan en un solo PDF.',
-    'guia-paso-1': 'Elegí el primer paso de la «Entrada 1». Ese paso decide qué archivos recibe: imágenes, PDF, documentos (Word, Excel, PowerPoint, EPUB o Markdown) o texto.',
-    'guia-paso-2': 'Agregá los pasos siguientes. La lista solo muestra los que reciben lo que entrega el último, así no se arma una cadena imposible. Ajustá las opciones de cada uno.',
-    'guia-paso-3': 'Si tenés otra clase de archivos, tocá «Agregar otra entrada» y armale sus pasos. Lo que salga de todas pasa por «Después de juntar las entradas», donde podés unirlo, por ejemplo, en un solo PDF.',
+    'guia-paso-1': 'Tocá «Agregar un paso» y elegí el primero. Ese paso decide qué archivos recibe la entrada: imágenes, PDF, documentos (Word, Excel, PowerPoint, EPUB o Markdown) o texto.',
+    'guia-paso-2': 'Con el «+» agregás un paso justo en ese lugar; la lista solo muestra los que encajan ahí, así no se arma una cadena imposible. Tocá un paso para ver y cambiar sus opciones.',
+    'guia-paso-3': 'Si tenés otra clase de archivos, agregá otra entrada y elegí qué recibe. Lo que necesiten todas, como recortar o unir en un solo PDF, ponelo una sola vez en «Para todos los archivos».',
     'guia-paso-4': 'Arrastrá todos tus archivos a la zona (cada entrada toma los de su tipo), pulsá «Ejecutar el flujo» y descargá el resultado: un archivo si salió uno solo, o un .zip con todos.',
-    'guia-consejo-1': 'El diagrama de la izquierda muestra el flujo de un vistazo; con «Ver en grande» lo abrís completo.',
+    'guia-consejo-1': 'Si todas las entradas terminan con los mismos pasos, el editor te ofrece pasarlos a «Para todos los archivos» con un botón.',
     'guia-consejo-2': 'El paso «Leer códigos QR y de barras» no cambia el archivo: anota lo que dice el código. Si después hay un paso «Imagen a PDF», ese texto aparece en un cuadro debajo de la imagen.',
     'guia-consejo-3': 'Guardá en «Mis flujos» las cadenas que usás seguido. «Descargar como archivo» te deja llevarlas a otra computadora.',
     'guia-p1': '¿Sale un PDF por imagen o uno con todas?',
-    'guia-r1': 'Uno por imagen. Si querés uno solo, agregá el paso «Unir en un solo PDF» al final (con varias entradas, en «Después de juntar las entradas»).',
+    'guia-r1': 'Uno por imagen. Si querés uno solo, agregá el paso «Unir en un solo PDF» al final (con varias entradas, en «Para todos los archivos»).',
     'guia-p2': '¿Qué diferencia hay entre «PDF a imágenes» y «Extraer imágenes de PDF»?',
     'guia-r2': 'El primero convierte cada página entera en una imagen, ideal para PDF escaneados. El segundo saca solo las fotos que el PDF lleva adentro, sin el texto.',
     'guia-p3': '¿Qué pasa si un archivo falla? ¿Dónde quedan mis flujos?',
     'guia-r3': 'Los demás archivos siguen, y al terminar la página dice cuáles no pasaron y en qué paso. Los flujos se guardan en este navegador: solo los pasos y sus opciones, nunca tus archivos.',
+    'campo-ejemplos': 'Empezar con un ejemplo:',
+    'sin-resultados': 'Ningún paso coincide con la búsqueda.',
+    'insertar-aqui': 'Agregar un paso aquí',
+    'boton-primer-paso': '➕ Agregar un paso',
+    'titulo-selector': 'Agregar un paso',
+    'campo-buscar': 'Buscar',
+    'selector-llega': 'llega: {tipos}.',
+    'campo-recibe': 'Recibe',
+    'recibe-auto': 'lo que acepten sus pasos ({tipos})',
+    'sugerencia-repetidos': 'Todas las entradas terminan con los mismos pasos ({pasos}). Podés ponerlos una sola vez acá.',
+    'boton-pasar-comun': 'Pasarlos a «Para todos los archivos»',
   },
   en: {
     'archivo-flujo': 'flow',
@@ -83,29 +91,26 @@ window.i18nPagina = {
     'titulo-pagina': 'Flows: chain tools together for free — Mini Cookies',
     'meta-descripcion': 'Chain tools and process many files at once: read QR codes, crop documents, compress, rotate, turn into PDF and merge. Free, and nothing is uploaded to a server.',
     'hero-titulo': 'Flows: chain tools together',
-    'intro': 'Build a chain of steps and apply it to many files at once: what comes out of one step goes into the next. You can have several inputs (for example, photos and PDFs) that join at the end.',
+    'intro': 'Build a chain of steps and apply it to many files at once: what comes out of one step goes into the next. You can have several inputs side by side (for example, photos and PDFs) that carry on together in “For all files”.',
     'titulo-pasos': 'Steps of the flow',
     'entrada-n': 'Input {n}',
     'entrada-recibe': 'takes {tipos}',
     'entrada-no-recibe': 'cannot take anything: check its steps',
-    'titulo-comun': 'After the inputs join',
-    'nota-comun': 'What comes out of every input goes through here together, for example to merge everything into one PDF.',
-    'sin-pasos': 'No steps yet. Pick one below or load an example.',
-    'sin-pasos-entrada': 'No steps: the files of this input go straight to the shared part.',
-    'sin-pasos-comun': 'No steps: the results of each input come out as they are.',
-    'campo-agregar': 'Add a step',
-    'boton-agregar': 'Add',
-    'boton-agregar-entrada': '➕ Add another input',
+    'titulo-comun': 'For all files',
+    'nota-comun': 'What comes out of each input carries on here. Steps that every input needs go here just once, and so does “Merge into one PDF”.',
+    'sin-pasos': 'No steps yet. Add one or start with an example.',
+    'sin-pasos-entrada': 'No steps: its files go straight to “For all files”.',
+    'sin-pasos-comun': 'No steps: what comes out of each input stays as it is.',
+    'boton-agregar-entrada': '➕ Another input',
     'quitar-entrada': 'Remove this input',
-    'boton-ejemplo': 'Example: QR → crop → PDF',
-    'boton-ejemplo-doble': 'Example with two inputs: photos and PDF → merge',
+    'boton-ejemplo': 'QR → crop → PDF',
+    'boton-ejemplo-doble': 'Photos and PDF → one PDF',
     'boton-limpiar': 'Clear',
-    'sin-compatibles': 'No step takes what the last one produces.',
-    'resumen-entra': 'Produces: {sale}.',
+    'sin-compatibles': 'No step takes what reaches this point.',
     'subir': 'Move the step up',
     'bajar': 'Move the step down',
     'quitar': 'Remove the step',
-    'ayuda-flujo': 'Each file goes through the steps on its own, so 10 photos give 10 results. A step that “opens each file into several” (like PDF to images) carries on with each part separately. A step that “joins everything into one” (like Merge into one PDF) waits for all of them. With several inputs, each one processes its own files and what comes out of all of them joins in “After the inputs join”. What a step reads, like the text of a QR code, travels with the file to the end.',
+    'ayuda-flujo': 'Each file goes through the steps on its own, so 10 photos give 10 results. A step that “opens each file into several” (like PDF to images) carries on with each part separately. A step that “joins everything into one” (like Merge into one PDF) waits for all of them. With several inputs, each one processes its own files and what comes out of all of them carries on in “For all files”. What a step reads, like the text of a QR code, travels with the file to the end.',
     'titulo-guardados': 'My flows',
     'campo-guardados': 'Saved flows',
     'ninguno-guardado': 'None yet',
@@ -127,19 +132,30 @@ window.i18nPagina = {
     'guia-titulo': 'How to use flows',
     'guia-mas-link': 'How to process many files at once with Flows, step by step',
     'guia-intro': 'A flow is a recipe: a list of tools applied one after another to each file. It helps when you have many files that need the same treatment. For example, photos of invoices that you want to crop, turn into PDF and, while you are at it, find out what the QR code on each one says. If you also have invoices that arrived as PDF, you add a second input that turns their pages into images, and at the end both join into a single PDF.',
-    'guia-paso-1': 'Pick the first step of “Input 1”. That step decides which files it takes: images, PDF, documents (Word, Excel, PowerPoint, EPUB or Markdown) or text.',
-    'guia-paso-2': 'Add the next steps. The list only shows the ones that take what the last step produces, so you cannot build an impossible chain. Adjust the options of each one.',
-    'guia-paso-3': 'If you have another kind of file, press “Add another input” and give it its steps. What comes out of all inputs goes through “After the inputs join”, where you can merge it, for example, into one PDF.',
+    'guia-paso-1': 'Press “Add a step” and pick the first one. That step decides which files the input takes: images, PDF, documents (Word, Excel, PowerPoint, EPUB or Markdown) or text.',
+    'guia-paso-2': 'The “+” adds a step right at that spot; the list only shows the ones that fit there, so you cannot build an impossible chain. Click a step to see and change its options.',
+    'guia-paso-3': 'If you have another kind of file, add another input and choose what it takes. What all of them need, like cropping or merging into one PDF, goes just once in “For all files”.',
     'guia-paso-4': 'Drag all your files onto the area (each input takes the ones of its type), press “Run the flow” and download the result: one file if only one came out, or a .zip with all of them.',
-    'guia-consejo-1': 'The diagram on the left shows the flow at a glance; “See it large” opens it in full.',
+    'guia-consejo-1': 'If every input ends with the same steps, the editor offers to move them to “For all files” with one button.',
     'guia-consejo-2': 'The “Read QR and barcodes” step does not change the file: it notes what the code says. If an “Image to PDF” step comes later, that text appears in a box below the image.',
     'guia-consejo-3': 'Save the chains you use often in “My flows”. “Download as a file” lets you take them to another computer.',
     'guia-p1': 'Is it one PDF per image or one with all of them?',
-    'guia-r1': 'One per image. If you want a single one, add the “Merge into one PDF” step at the end (with several inputs, in “After the inputs join”).',
+    'guia-r1': 'One per image. If you want a single one, add the “Merge into one PDF” step at the end (with several inputs, in “For all files”).',
     'guia-p2': 'What is the difference between “PDF to images” and “Extract images from PDF”?',
     'guia-r2': 'The first turns each whole page into an image, ideal for scanned PDFs. The second takes out only the pictures the PDF carries inside, without the text.',
     'guia-p3': 'What happens if a file fails? Where are my flows kept?',
     'guia-r3': 'The other files carry on, and at the end the page says which ones did not go through and at which step. Flows are saved in this browser: only the steps and their options, never your files.',
+    'campo-ejemplos': 'Start with an example:',
+    'sin-resultados': 'No step matches the search.',
+    'insertar-aqui': 'Add a step here',
+    'boton-primer-paso': '➕ Add a step',
+    'titulo-selector': 'Add a step',
+    'campo-buscar': 'Search',
+    'selector-llega': 'arriving: {tipos}.',
+    'campo-recibe': 'Takes',
+    'recibe-auto': 'whatever its steps accept ({tipos})',
+    'sugerencia-repetidos': 'Every input ends with the same steps ({pasos}). You can put them here just once.',
+    'boton-pasar-comun': 'Move them to “For all files”',
   },
 };
 </script>
@@ -159,33 +175,30 @@ window.i18nPagina = {
 
 <main>
   <h1 data-i18n="hero-titulo">Flujos: encadená herramientas</h1>
-  <p data-i18n="intro">Armá una cadena de pasos y aplicala a muchos archivos de una vez: lo que sale de un paso entra al siguiente. Podés tener varias entradas (por ejemplo, fotos y PDF) que se juntan al final.</p>
+  <p data-i18n="intro">Armá una cadena de pasos y aplicala a muchos archivos de una vez: lo que sale de un paso entra al siguiente. Podés tener varias entradas (por ejemplo, fotos y PDF), una al lado de la otra, que siguen juntas en «Para todos los archivos».</p>
 
   <div class="panel-herramienta">
-    <div class="columnas con-vista-fija vista-a-la-izquierda">
-      <aside class="vista-fija" aria-labelledby="tituloDiagrama">
-        <h2 class="diagrama-titulo" id="tituloDiagrama" data-i18n="titulo-diagrama">Así va tu flujo</h2>
-        <div class="diagrama-flujo mini" id="diagramaMini"></div>
-        <button type="button" class="boton secundario chico diagrama-ampliar" id="botonAmpliar" data-i18n="boton-ampliar">⤢ Ver en grande</button>
-      </aside>
-
-      <div>
         <h2>
           <span data-i18n="titulo-pasos">Pasos del flujo</span>
           <span class="ayuda-tip">
             <button type="button" class="ayuda-boton" data-i18n-attr="aria-label:ayuda-etiqueta">?</button>
-            <span class="ayuda-burbuja" data-i18n="ayuda-flujo">Cada archivo recorre los pasos por su cuenta, así que de 10 fotos salen 10 resultados.</span>
+            <span class="ayuda-burbuja" data-i18n="ayuda-flujo">Cada archivo recorre los pasos por su cuenta, así que de 10 fotos salen 10 resultados. Un paso que «abre cada archivo en varios» (como PDF a imágenes) sigue con cada parte por separado. Un paso que «junta todo en uno» (como Unir en un solo PDF) espera a que lleguen todos. Con varias entradas, cada una procesa sus archivos y lo que sale de todas sigue en «Para todos los archivos». Lo que lee un paso, como el texto de un QR, viaja con el archivo hasta el final.</span>
           </span>
         </h2>
-        <div class="controles">
-          <button type="button" class="boton secundario" id="botonEjemplo" data-i18n="boton-ejemplo">Ejemplo: QR → recorte → PDF</button>
-          <button type="button" class="boton secundario" id="botonEjemploDoble" data-i18n="boton-ejemplo-doble">Ejemplo con dos entradas: fotos y PDF → unir</button>
-          <button type="button" class="boton secundario" id="botonLimpiar" data-i18n="boton-limpiar">Vaciar</button>
+        <div class="editor-barra">
+          <span class="nota-suave" data-i18n="campo-ejemplos">Empezar con un ejemplo:</span>
+          <button type="button" class="boton secundario chico" id="botonEjemplo" data-i18n="boton-ejemplo">QR → recorte → PDF</button>
+          <button type="button" class="boton secundario chico" id="botonEjemploDoble" data-i18n="boton-ejemplo-doble">Fotos y PDF → un solo PDF</button>
+          <button type="button" class="boton secundario chico" id="botonLimpiar" data-i18n="boton-limpiar">Vaciar</button>
         </div>
 
-        <div id="entradas"></div>
-        <button type="button" class="boton secundario" id="botonAgregarEntrada" data-i18n="boton-agregar-entrada">➕ Agregar otra entrada</button>
-        <div id="bloqueComun"></div>
+        <!-- El editor es el diagrama: una columna por entrada (en celular, una pestaña por entrada), que bajan a «Para todos los archivos». -->
+        <div class="editor-flujo" id="editorFlujo">
+          <div class="editor-pestanas" id="pestanasEntradas" role="tablist"></div>
+          <div class="editor-ramas" id="entradas"></div>
+          <div id="bloqueComun"></div>
+          <div class="editor-resultado" id="resultadoFlujo"></div>
+        </div>
         <p class="nota-suave" id="resumenFlujo" role="status" hidden></p>
 
         <details class="plegable">
@@ -234,14 +247,18 @@ window.i18nPagina = {
           <div id="codigos"></div>
           <div id="fallos"></div>
         </div>
-      </div>
-    </div>
   </div>
 
-  <dialog class="dialogo-ampliado" id="dialogoDiagrama" aria-labelledby="tituloDiagramaGrande">
-    <button type="button" class="boton secundario chico cerrar-dialogo" id="botonCerrarDiagrama" data-i18n="boton-cerrar">Cerrar</button>
-    <h2 id="tituloDiagramaGrande" data-i18n="titulo-diagrama">Así va tu flujo</h2>
-    <div class="diagrama-flujo" id="diagramaGrande"></div>
+  <dialog class="dialogo-ampliado" id="dialogoPasos" aria-labelledby="tituloSelector">
+    <button type="button" class="boton secundario chico cerrar-dialogo" id="botonCerrarSelector" data-i18n="boton-cerrar">Cerrar</button>
+    <h2 id="tituloSelector" data-i18n="titulo-selector">Agregar un paso</h2>
+    <p class="nota-suave" id="selectorLlega"></p>
+    <label class="campo">
+      <span data-i18n="campo-buscar">Buscar</span>
+      <input type="search" id="buscarPaso" autocomplete="off">
+    </label>
+    <ul class="selector-pasos" id="listaModulos"></ul>
+    <p class="nota-suave" id="selectorVacio" hidden></p>
   </dialog>
 
   <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
@@ -251,21 +268,21 @@ window.i18nPagina = {
     <p data-i18n="guia-intro">Un flujo es una receta: una lista de herramientas que se aplican una detrás de otra a cada archivo.</p>
     <h3 data-i18n="guia-pasos">Paso a paso</h3>
     <ol>
-      <li data-i18n="guia-paso-1">Elegí el primer paso de la «Entrada 1». Ese paso decide qué archivos recibe: imágenes, PDF, documentos (Word, Excel, PowerPoint, EPUB o Markdown) o texto.</li>
-      <li data-i18n="guia-paso-2">Agregá los pasos siguientes. La lista solo muestra los que reciben lo que entrega el último, así no se arma una cadena imposible. Ajustá las opciones de cada uno.</li>
-      <li data-i18n="guia-paso-3">Si tenés otra clase de archivos, tocá «Agregar otra entrada» y armale sus pasos. Lo que salga de todas pasa por «Después de juntar las entradas», donde podés unirlo, por ejemplo, en un solo PDF.</li>
+      <li data-i18n="guia-paso-1">Tocá «Agregar un paso» y elegí el primero. Ese paso decide qué archivos recibe la entrada: imágenes, PDF, documentos (Word, Excel, PowerPoint, EPUB o Markdown) o texto.</li>
+      <li data-i18n="guia-paso-2">Con el «+» agregás un paso justo en ese lugar; la lista solo muestra los que encajan ahí, así no se arma una cadena imposible. Tocá un paso para ver y cambiar sus opciones.</li>
+      <li data-i18n="guia-paso-3">Si tenés otra clase de archivos, agregá otra entrada y elegí qué recibe. Lo que necesiten todas, como recortar o unir en un solo PDF, ponelo una sola vez en «Para todos los archivos».</li>
       <li data-i18n="guia-paso-4">Arrastrá todos tus archivos a la zona (cada entrada toma los de su tipo), pulsá «Ejecutar el flujo» y descargá el resultado: un archivo si salió uno solo, o un .zip con todos.</li>
     </ol>
     <h3 data-i18n="guia-consejos">Consejos</h3>
     <ul>
-      <li data-i18n="guia-consejo-1">El diagrama de la izquierda muestra el flujo de un vistazo; con «Ver en grande» lo abrís completo.</li>
+      <li data-i18n="guia-consejo-1">Si todas las entradas terminan con los mismos pasos, el editor te ofrece pasarlos a «Para todos los archivos» con un botón.</li>
       <li data-i18n="guia-consejo-2">El paso «Leer códigos QR y de barras» no cambia el archivo: anota lo que dice el código. Si después hay un paso «Imagen a PDF», ese texto aparece en un cuadro debajo de la imagen.</li>
       <li data-i18n="guia-consejo-3">Guardá en «Mis flujos» las cadenas que usás seguido. «Descargar como archivo» te deja llevarlas a otra computadora.</li>
     </ul>
     <h3 data-i18n="guia-faq">Preguntas frecuentes</h3>
     <details>
       <summary data-i18n="guia-p1">¿Sale un PDF por imagen o uno con todas?</summary>
-      <p data-i18n="guia-r1">Uno por imagen. Si querés uno solo, agregá el paso «Unir en un solo PDF» al final (con varias entradas, en «Después de juntar las entradas»).</p>
+      <p data-i18n="guia-r1">Uno por imagen. Si querés uno solo, agregá el paso «Unir en un solo PDF» al final (con varias entradas, en «Para todos los archivos»).</p>
     </details>
     <details>
       <summary data-i18n="guia-p2">¿Qué diferencia hay entre «PDF a imágenes» y «Extraer imágenes de PDF»?</summary>
@@ -301,14 +318,14 @@ const F = Flujos;
 const FP = FlujosPagina;
 const CLAVE_ACTUAL = FP.CLAVE_ACTUAL;
 const EJEMPLO = { entradas: [[{ id: 'leer-codigos' }, { id: 'recortar-documento' }, { id: 'imagen-a-pdf' }]], comun: [] };
+// Fotos y PDF: la entrada de PDF solo pasa las páginas a imágenes; lo demás se hace una vez, para todos.
 const EJEMPLO_DOBLE = {
-  entradas: [
-    [{ id: 'leer-codigos' }, { id: 'recortar-documento' }, { id: 'imagen-a-pdf' }],
-    [{ id: 'pdf-a-imagenes' }, { id: 'leer-codigos' }, { id: 'recortar-documento' }, { id: 'imagen-a-pdf' }],
-  ],
-  comun: [{ id: 'unir-pdf' }],
+  entradas: [[], [{ id: 'pdf-a-imagenes' }]],
+  recibe: [['imagen'], ['pdf']],
+  comun: [{ id: 'leer-codigos' }, { id: 'recortar-documento' }, { id: 'imagen-a-pdf' }, { id: 'unir-pdf' }],
 };
 const MAX_ENTRADAS = 4;
+const TIPOS_ARCHIVO = ['imagen', 'pdf', 'documento', 'texto'];
 let flujo = F.normalizar([]);
 let archivos = [];        // todos los archivos (una sola zona); cada entrada toma los de su tipo
 let ocupado = false;
@@ -329,8 +346,56 @@ $('entradaArchivos').accept += ',' + ArchivoAPdf.EXTENSIONES;
 const varias = () => flujo.entradas.length > 1;
 const errorActual = () => F.validar(flujo);
 
-// ---------- opciones de un paso (flujos-pagina.js) ----------
-const campoOpcion = (paso, op) => FP.campoOpcion(paso, op, recordar);
+// ---------- editor sobre el diagrama ----------
+// abierto: el paso con sus opciones a la vista ('0:2', 'comun:0'); activa: la entrada que se ve en celular (pestañas);
+// lugar: dónde agrega el selector de pasos ({ donde, k }).
+let abierto = null, activa = 0, lugar = null;
+const salidaDe = (m, tipo) => (m.sale === 'igual' ? tipo : m.sale);
+/** Tipos que siguen después de `pasos` si les entran `tipos`, descartando en cada paso lo que no recibe. */
+function laxo(pasos, tipos) {
+  let t = [...tipos];
+  for (const p of pasos) {
+    const m = F.modulo(p.id);
+    t = m ? t.filter((x) => m.entra.includes(x)) : [];
+    if (!t.length) return [];
+    t = [...new Set(t.map((x) => salidaDe(m, x)))];
+  }
+  return t;
+}
+const pasosDe = (donde) => (donde === 'comun' ? flujo.comun : flujo.entradas[donde]);
+/** Lo que llega al lugar k de una entrada o del tramo común. */
+function llegaA(donde, k) {
+  if (donde === 'comun') return laxo(flujo.comun.slice(0, k), F.tiposAlComun(flujo));
+  return laxo(flujo.entradas[donde].slice(0, k), F.recibeDe(flujo, donde));
+}
+/** Los módulos que se pueden poner en el lugar k sin cortar lo que sigue. */
+function candidatos(donde, k) {
+  const llega = llegaA(donde, k);
+  const resto = pasosDe(donde).slice(k);
+  if (!llega.length) return [];
+  return F.modulos().filter((m) => {
+    if (donde === 'comun') {
+      if (!llega.every((x) => m.entra.includes(x))) return false;
+      return !resto.length || F.tiposAlFinal(resto, [...new Set(llega.map((x) => salidaDe(m, x)))]) !== null;
+    }
+    if (varias() && m.forma === 'juntar') return false;
+    const sirven = llega.filter((x) => m.entra.includes(x));
+    if (!sirven.length) return false;
+    return !resto.length || laxo(resto, [...new Set(sirven.map((x) => salidaDe(m, x)))]).length > 0;
+  });
+}
+
+/** Lo que hace el paso con sus opciones, en una línea («A4 · con códigos»). */
+function resumenOpciones(paso, m) {
+  return (m.opciones || []).map((op) => {
+    const v = paso.opciones[op.id];
+    if (op.tipo === 'select') { const x = op.valores.find((z) => z.valor === v); return x ? texto(x) : ''; }
+    if (op.tipo === 'casilla') return v ? texto(op.etiqueta) : '';
+    if (op.tipo === 'texto') return `«${v}»`;
+    if (op.tipo === 'color') return v;
+    return `${texto(op.etiqueta)}: ${v}`;
+  }).filter(Boolean).join(' · ');
+}
 
 function botonPaso(clave, simbolo, accion, desactivado) {
   const b = el('button', 'boton secundario chico', simbolo);
@@ -341,115 +406,275 @@ function botonPaso(clave, simbolo, accion, desactivado) {
   b.addEventListener('click', accion);
   return b;
 }
+function botonInsertar(donde, k) {
+  const b = el('button', 'editor-insertar', '+');
+  b.type = 'button';
+  b.setAttribute('aria-label', t('insertar-aqui'));
+  b.title = t('insertar-aqui');
+  b.disabled = ocupado;
+  b.addEventListener('click', () => abrirSelector(donde, k));
+  return b;
+}
 
-/** La lista de pasos de una entrada (i = número) o del tramo común (i = 'comun'). */
-function listaDePasos(pasos, donde, error) {
-  const ol = el('ol', 'lista-archivos lista-pasos');
+/** La lista de pasos de una entrada (número) o del tramo común ('comun'), con un «+» entre cada par. */
+function listaDePasos(donde, error) {
+  const pasos = pasosDe(donde);
+  const cont = document.createDocumentFragment();
+  if (!pasos.length) {
+    const b = el('button', 'boton secundario chico', t('boton-primer-paso'));
+    b.type = 'button'; b.disabled = ocupado;
+    b.addEventListener('click', () => abrirSelector(donde, 0));
+    cont.append(b);
+    return cont;
+  }
+  const ol = el('ol', 'editor-pasos lista-pasos');
   ol.id = 'pasos-' + donde;
+  ol.appendChild(el('li', 'editor-hueco')).appendChild(botonInsertar(donde, 0));
   pasos.forEach((paso, k) => {
     const m = F.modulo(paso.id);
+    const clave = `${donde}:${k}`;
     const li = el('li', 'paso-flujo' + (error && error.entrada === donde && error.paso === k ? ' con-error' : ''));
     li.id = `paso-${donde}-${k}`;
     const cabecera = el('div', 'paso-cabecera');
-    const extra = m.forma === 'juntar' ? ` (${t('forma-juntar')})` : m.forma === 'abrir' ? ` (${t('forma-abrir')})` : '';
-    const titulo = el('strong', '', `${rellenar('paso-n', { n: k + 1 })} · ${m.icono} ${texto(m.nombre)}${extra}`);
+    // Lo que hace con los archivos («abre cada archivo en varios») va al principio del resumen, no en el título.
+    const forma = m.forma === 'juntar' ? t('forma-juntar') : m.forma === 'abrir' ? t('forma-abrir') : '';
+    const resumir = () => [forma, resumenOpciones(paso, m)].filter(Boolean).join(' · ');
+    const titulo = el('button', 'paso-titulo');
+    titulo.type = 'button';
+    titulo.setAttribute('aria-expanded', String(abierto === clave));
+    const resumen = el('span', 'paso-resumen', resumir());
+    titulo.append(el('strong', '', `${k + 1}. ${m.icono} ${texto(m.nombre)}`), resumen);
+    titulo.addEventListener('click', () => { abierto = abierto === clave ? null : clave; pintar(); });
     const botones = el('span', 'paso-botones');
     botones.append(
       botonPaso('subir', '▲', () => mover(pasos, k, -1), k === 0),
       botonPaso('bajar', '▼', () => mover(pasos, k, 1), k === pasos.length - 1),
-      botonPaso('quitar', '✕', () => { pasos.splice(k, 1); cambio(); }),
+      botonPaso('quitar', '✕', () => { pasos.splice(k, 1); abierto = null; cambio(); }),
     );
     cabecera.append(titulo, botones);
-    li.append(cabecera, el('p', 'nota-suave', texto(m.descripcion)));
-    if ((m.opciones || []).length) {
-      const controles = el('div', 'controles');
-      m.opciones.forEach((op) => controles.appendChild(campoOpcion(paso, op)));
-      li.appendChild(controles);
+    li.appendChild(cabecera);
+    if (abierto === clave) {
+      const detalle = el('div', 'paso-detalle');
+      detalle.appendChild(el('p', 'nota-suave', texto(m.descripcion)));
+      if ((m.opciones || []).length) {
+        const controles = el('div', 'controles');
+        m.opciones.forEach((op) => controles.appendChild(FP.campoOpcion(paso, op, () => { recordar(); resumen.textContent = resumir(); })));
+        detalle.appendChild(controles);
+      }
+      li.appendChild(detalle);
     }
     ol.appendChild(li);
+    ol.appendChild(el('li', 'editor-hueco')).appendChild(botonInsertar(donde, k + 1));
   });
-  return ol;
+  cont.append(ol);
+  return cont;
 }
 
-/** Selector + «Agregar» con los módulos que reciben lo que sale del último paso. */
-function agregador(pasos, donde) {
-  let opciones;
-  if (donde === 'comun') {
-    const llega = F.tiposAlFinal(pasos, F.tiposAlComun(flujo)) || [];
-    opciones = llega.length ? F.compatibles(llega) : [];
-  } else {
-    const t2 = F.tiposTrasPasos(pasos);
-    opciones = F.modulos().filter((m) => m.entra.some((x) => t2.includes(x)) && !(varias() && m.forma === 'juntar'));
-  }
-  const fila = el('div', 'controles');
-  if (!opciones.length) { fila.appendChild(el('p', 'nota-suave', t('sin-compatibles'))); return fila; }
-  const label = el('label', 'campo');
-  const select = document.createElement('select');
-  opciones.forEach((m) => { const o = el('option', '', `${m.icono} ${texto(m.nombre)}`); o.value = m.id; select.appendChild(o); });
-  label.append(el('span', '', t('campo-agregar')), select);
-  const boton = el('button', 'boton', t('boton-agregar'));
-  boton.type = 'button';
-  boton.addEventListener('click', () => { pasos.push(F.normalizar([{ id: select.value }]).entradas[0][0]); cambio(); });
-  select.disabled = boton.disabled = ocupado;
-  fila.append(label, boton);
-  return fila;
+function mover(pasos, k, d) {
+  const [p] = pasos.splice(k, 1); pasos.splice(k + d, 0, p);
+  if (abierto && abierto.endsWith(':' + k)) abierto = abierto.replace(/:\d+$/, ':' + (k + d));
+  cambio();
 }
-
-function mover(pasos, k, d) { const [p] = pasos.splice(k, 1); pasos.splice(k + d, 0, p); cambio(); }
 function cambio() { recordar(); pintar(); limpiarResultado(); }
 function ponerFlujo(nuevo) {
   flujo = F.normalizar(nuevo);
+  abierto = null;
+  activa = Math.min(activa, flujo.entradas.length - 1);
   cambio();
 }
+
+// ---------- entradas: agregar, quitar y qué recibe ----------
+function agregarEntrada() {
+  if (flujo.entradas.length >= MAX_ENTRADAS || ocupado) return;
+  flujo.entradas.push([]);
+  if (flujo.recibe) flujo.recibe.push([]);
+  activa = flujo.entradas.length - 1;
+  cambio();
+}
+function quitarEntrada(i) {
+  flujo.entradas.splice(i, 1);
+  if (flujo.recibe) flujo.recibe.splice(i, 1);
+  ponerFlujo(flujo);
+}
+function ponerRecibe(i, tipo) {
+  if (!flujo.recibe) flujo.recibe = flujo.entradas.map(() => []);
+  flujo.recibe[i] = tipo ? [tipo] : [];
+  ponerFlujo(flujo);
+}
+function campoRecibe(i) {
+  const label = el('label', 'campo-recibe');
+  const select = document.createElement('select');
+  const sinFiltro = F.normalizar({ entradas: flujo.entradas, comun: flujo.comun });
+  const auto = el('option', '', rellenar('recibe-auto', { tipos: nombreTipos(F.tiposDeEntrada(sinFiltro, i)) }));
+  auto.value = '';
+  select.appendChild(auto);
+  TIPOS_ARCHIVO.forEach((tipo) => { const o = el('option', '', t('tipo-' + tipo)); o.value = tipo; select.appendChild(o); });
+  select.value = (flujo.recibe && flujo.recibe[i] && flujo.recibe[i][0]) || '';
+  select.disabled = ocupado;
+  select.addEventListener('change', () => ponerRecibe(i, select.value));
+  label.append(el('span', '', t('campo-recibe')), select);
+  return label;
+}
+
+// ---------- pasos repetidos al final de todas las entradas: se ofrece pasarlos al tramo común ----------
+function conRepetidosAlComun(n) {
+  const f = JSON.parse(JSON.stringify(flujo));
+  // Cada entrada queda recibiendo lo mismo que antes (una entrada sin pasos recibiría cualquier cosa).
+  f.recibe = flujo.entradas.map((_, i) => (flujo.recibe && flujo.recibe[i] && flujo.recibe[i].length ? flujo.recibe[i] : F.tiposDeEntrada(flujo, i)));
+  f.comun = f.entradas[0].slice(-n).concat(f.comun);
+  f.entradas = f.entradas.map((p) => p.slice(0, p.length - n));
+  return F.normalizar(f);
+}
+function repetidosAlFinal() {
+  if (!varias()) return 0;
+  const firmas = flujo.entradas.map((p) => p.map((x) => JSON.stringify([x.id, x.opciones])));
+  let n = 0;
+  while (firmas.every((f) => f.length > n && f[f.length - 1 - n] === firmas[0][firmas[0].length - 1 - n])) n++;
+  while (n > 0 && F.validar(conRepetidosAlComun(n))) n--;
+  return n;
+}
+
+// ---------- selector de pasos ----------
+const sinTildes = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function pintarSelector() {
+  const { donde, k } = lugar;
+  const lista = $('listaModulos');
+  const filtro = sinTildes($('buscarPaso').value.trim());
+  const todos = candidatos(donde, k);
+  const vistos = todos.filter((m) => !filtro || sinTildes(texto(m.nombre) + ' ' + texto(m.descripcion)).includes(filtro));
+  lista.innerHTML = '';
+  vistos.forEach((m) => {
+    const b = el('button');
+    b.type = 'button';
+    b.dataset.modulo = m.id;
+    b.append(el('strong', '', `${m.icono} ${texto(m.nombre)}`), el('span', 'nota-suave', texto(m.descripcion)));
+    b.addEventListener('click', () => elegir(m));
+    lista.appendChild(el('li')).appendChild(b);
+  });
+  const vacio = $('selectorVacio');
+  vacio.textContent = !todos.length ? t('sin-compatibles') : !vistos.length ? t('sin-resultados') : '';
+  vacio.hidden = !vacio.textContent;
+}
+function abrirSelector(donde, k) {
+  if (ocupado) return;
+  lugar = { donde, k };
+  const llega = llegaA(donde, k);
+  const sitio = donde === 'comun' ? t('titulo-comun') : rellenar('entrada-n', { n: donde + 1 });
+  $('selectorLlega').textContent = `${sitio} · ` + rellenar('selector-llega', { tipos: nombreTipos(llega) });
+  $('buscarPaso').value = '';
+  pintarSelector();
+  $('dialogoPasos').showModal();
+  $('buscarPaso').focus();
+}
+function elegir(m) {
+  const { donde, k } = lugar;
+  pasosDe(donde).splice(k, 0, F.normalizar([{ id: m.id }]).entradas[0][0]);
+  abierto = (m.opciones || []).length ? `${donde}:${k}` : null;
+  $('dialogoPasos').close();
+  cambio();
+}
+$('buscarPaso').addEventListener('input', pintarSelector);
+$('botonCerrarSelector').addEventListener('click', () => $('dialogoPasos').close());
+$('dialogoPasos').addEventListener('click', (e) => { if (e.target === $('dialogoPasos')) $('dialogoPasos').close(); });   // clic en el fondo
 
 // ---------- pintar todo ----------
 function pintar() {
   const error = errorActual();
   const reparto = F.repartir(flujo, archivos);
+  activa = Math.min(activa, flujo.entradas.length - 1);
+
+  // Pestañas (solo se ven en celular)
+  const pestanas = $('pestanasEntradas');
+  pestanas.innerHTML = '';
+  flujo.entradas.forEach((_, i) => {
+    const b = el('button', 'boton secundario chico', rellenar('entrada-n', { n: i + 1 }));
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(i === activa));
+    b.setAttribute('aria-controls', 'entrada-' + i);
+    b.addEventListener('click', () => { activa = i; pintar(); });
+    pestanas.appendChild(b);
+  });
+  const mas = el('button', 'boton secundario chico', t('boton-agregar-entrada'));
+  mas.type = 'button';
+  mas.disabled = ocupado || flujo.entradas.length >= MAX_ENTRADAS;
+  mas.addEventListener('click', agregarEntrada);
+  pestanas.appendChild(mas);
+
+  // Una columna por entrada
   const cont = $('entradas');
   cont.innerHTML = '';
   flujo.entradas.forEach((pasos, i) => {
-    const bloque = el('section', 'bloque-flujo');
+    const bloque = el('section', 'bloque-flujo' + (i === activa ? ' activa' : ''));
+    bloque.id = 'entrada-' + i;
+    if (varias()) bloque.setAttribute('role', 'tabpanel');
     const cab = el('div', 'paso-cabecera');
     const tipos = F.tiposDeEntrada(flujo, i);
-    const h3 = el('h3', '', `${rellenar('entrada-n', { n: i + 1 })} · ${tipos.length ? rellenar('entrada-recibe', { tipos: nombreTipos(tipos) }) : t('entrada-no-recibe')}`);
-    cab.appendChild(h3);
+    // Con varias entradas lo que recibe se ve (y se cambia) en «Recibe»; con una sola va en el título.
+    const recibe = tipos.length ? rellenar('entrada-recibe', { tipos: nombreTipos(tipos) }) : t('entrada-no-recibe');
+    cab.appendChild(el('h3', '', `📂 ${rellenar('entrada-n', { n: i + 1 })}` + (varias() && tipos.length ? '' : ` · ${recibe}`)));
     if (varias()) {
-      const quitar = botonPaso('quitar-entrada', '✕', () => { flujo.entradas.splice(i, 1); ponerFlujo(flujo); });
-      const envuelve = el('span', 'paso-botones'); envuelve.appendChild(quitar); cab.appendChild(envuelve);
+      const envuelve = el('span', 'paso-botones');
+      envuelve.appendChild(botonPaso('quitar-entrada', '✕', () => quitarEntrada(i)));
+      cab.appendChild(envuelve);
     }
     bloque.appendChild(cab);
-    if (pasos.length) bloque.appendChild(listaDePasos(pasos, i, error));
-    else bloque.appendChild(el('p', 'nota-suave', varias() ? t('sin-pasos-entrada') : t('sin-pasos')));
-    bloque.appendChild(agregador(pasos, i));
+    if (varias()) bloque.appendChild(campoRecibe(i));
+    if (!pasos.length && varias()) bloque.appendChild(el('p', 'nota-suave', t('sin-pasos-entrada')));
+    bloque.appendChild(listaDePasos(i, error));
     if (archivos.length) {
       const n = reparto.porEntrada[i].length;
       bloque.appendChild(el('p', 'nota-suave', n ? rellenar('entrada-archivos', { n }) : t('entrada-sin-archivos')));
     }
     cont.appendChild(bloque);
   });
-  $('botonAgregarEntrada').disabled = ocupado || flujo.entradas.length >= MAX_ENTRADAS;
+  const nueva = el('button', 'editor-nueva-entrada', t('boton-agregar-entrada'));
+  nueva.type = 'button';
+  nueva.id = 'botonAgregarEntrada';
+  nueva.disabled = ocupado || flujo.entradas.length >= MAX_ENTRADAS;
+  nueva.addEventListener('click', agregarEntrada);
+  cont.appendChild(nueva);
 
-  // Tramo común: solo con varias entradas
+  // «Para todos los archivos»: solo con varias entradas
   const comun = $('bloqueComun');
   comun.innerHTML = '';
   if (varias()) {
+    const union = el('div', 'editor-union');
+    union.setAttribute('aria-hidden', 'true');
+    union.append(el('div', 'diagrama-union'), el('div', 'diagrama-flecha'));
     const bloque = el('section', 'bloque-flujo');
     const cab = el('div', 'paso-cabecera');
     cab.appendChild(el('h3', '', '🔀 ' + t('titulo-comun')));
     bloque.append(cab, el('p', 'nota-suave', t('nota-comun')));
-    if (flujo.comun.length) bloque.appendChild(listaDePasos(flujo.comun, 'comun', error));
-    else bloque.appendChild(el('p', 'nota-suave', t('sin-pasos-comun')));
-    bloque.appendChild(agregador(flujo.comun, 'comun'));
-    comun.appendChild(bloque);
+    const n = repetidosAlFinal();
+    if (n) {
+      const nombres = flujo.entradas[0].slice(-n).map((p) => texto(F.modulo(p.id).nombre)).join(', ');
+      const aviso = el('div', 'editor-sugerencia');
+      aviso.id = 'sugerenciaRepetidos';
+      const b = el('button', 'boton secundario chico', t('boton-pasar-comun'));
+      b.type = 'button'; b.disabled = ocupado;
+      b.addEventListener('click', () => ponerFlujo(conRepetidosAlComun(n)));
+      aviso.append(el('p', '', rellenar('sugerencia-repetidos', { pasos: nombres })), b);
+      bloque.appendChild(aviso);
+    }
+    if (!flujo.comun.length) bloque.appendChild(el('p', 'nota-suave', t('sin-pasos-comun')));
+    bloque.appendChild(listaDePasos('comun', error));
+    comun.append(union, bloque);
   }
 
-  // Resumen o error (siempre en texto, además del borde rojo)
+  // Lo que entrega el flujo, al pie, como en el diagrama
+  const fin = $('resultadoFlujo');
+  fin.innerHTML = '';
+  const hayPasos = flujo.entradas.some((p) => p.length) || flujo.comun.length;
+  if (hayPasos && !error) {
+    fin.append(el('div', 'diagrama-flecha'), el('div', 'diagrama-nodo punta', rellenar('diagrama-resultado', { tipos: nombreTipos(F.salidaDe(flujo)) })));
+    fin.firstChild.setAttribute('aria-hidden', 'true');
+  }
+
+  // Error (siempre en texto, además del borde rojo)
   const resumen = $('resumenFlujo');
   resumen.classList.toggle('error', !!error);
-  if (error && error.motivo !== 'vacia') resumen.textContent = textoError(error);
-  else if (!error) resumen.textContent = rellenar('resumen-entra', { sale: nombreTipos(F.salidaDe(flujo)) });
-  else resumen.textContent = '';
+  resumen.textContent = error && error.motivo !== 'vacia' ? textoError(error) : '';
   resumen.hidden = !resumen.textContent;
 
   const aviso = $('avisoArchivos');
@@ -457,16 +682,7 @@ function pintar() {
   aviso.hidden = !archivos.length;
   $('botonEjecutar').disabled = ocupado || !!error || !archivos.length;
   $('botonLimpiarArchivos').disabled = ocupado || !archivos.length;
-  pintarDiagrama($('diagramaMini'));
-  if ($('dialogoDiagrama').open) pintarDiagrama($('diagramaGrande'));
 }
-
-// ---------- diagrama (solo para mirar; flujos-pagina.js) ----------
-const pintarDiagrama = (cont) => FP.pintarDiagrama(cont, flujo);
-
-$('botonAmpliar').addEventListener('click', () => { pintarDiagrama($('diagramaGrande')); $('dialogoDiagrama').showModal(); });
-$('botonCerrarDiagrama').addEventListener('click', () => $('dialogoDiagrama').close());
-$('dialogoDiagrama').addEventListener('click', (e) => { if (e.target === $('dialogoDiagrama')) $('dialogoDiagrama').close(); });   // clic en el fondo
 
 // ---------- botones generales ----------
 $('botonEjemplo').addEventListener('click', () => ponerFlujo(EJEMPLO));
@@ -477,11 +693,6 @@ $('botonLimpiarArchivos').addEventListener('click', () => {
   archivos = [];
   limpiarResultado();
   pintar();
-});
-$('botonAgregarEntrada').addEventListener('click', () => {
-  if (flujo.entradas.length >= MAX_ENTRADAS) return;
-  flujo.entradas.push([]);
-  cambio();
 });
 conectarZonaArrastre($('zonaArrastre'), $('entradaArchivos'), (lista) => {
   if (ocupado) return;

@@ -13,6 +13,7 @@
 //   Flujos.modulos() / Flujos.modulo(id)     los módulos registrados
 //   Flujos.compatibles(tipos)                módulos que reciben TODOS esos tipos; sin tipos: todos
 //   Flujos.tiposDeEntrada(flujo, i)          tipos de archivo que pueden recorrer la entrada i (y el tramo común)
+//   Flujos.recibeDe(flujo, i)                los tipos que acepta la entrada i: los de «recibe» (si el usuario los eligió) o todos
 //   Flujos.tiposAlFinal(pasos, tipos)        tipos que salen de una lista de pasos si le entran esos tipos
 //   Flujos.tiposTrasPasos(pasos)             tipos que siguen al final de los pasos de una entrada (para ofrecer el siguiente)
 //   Flujos.tiposAlComun(flujo)             tipos que llegan al tramo común (lo que sale de todas las entradas)
@@ -25,7 +26,7 @@
 //   Flujos.tipoDeArchivo(archivo)            'imagen' | 'pdf' | 'documento' | 'texto' | null
 //                                            documento: Word, Excel/CSV, PowerPoint, EPUB o Markdown (los formatos de
 //                                            ArchivoAPdf, que la página carga); texto: .txt
-//   Flujos.normalizar(flujo)                 flujo limpio; acepta también la forma vieja (una lista de pasos)
+//   Flujos.normalizar(flujo)                 flujo limpio { entradas, comun, recibe? }; acepta también la forma vieja (una lista de pasos)
 //   Flujos.guardadas() / guardar(nombre, flujo) / borrar(nombre)       en este navegador (localStorage)
 //   Flujos.exportar(nombre, flujo) -> Blob   archivo .json para guardar o pasar a otro equipo
 //   Flujos.importar(texto) -> { nombre, flujo, omitidos }   lanza un Error con `codigo` si el archivo no sirve
@@ -109,7 +110,7 @@
   function tiposDeEntrada(flujo, i) {
     if (Array.isArray(flujo)) flujo = normalizar(flujo);
     const pasos = flujo.entradas[i] || [];
-    return TIPOS.filter((tipo) => {
+    return recibeDe(flujo, i).filter((tipo) => {
       const fin = tiposAlFinal(pasos, [tipo]);
       return fin && (!flujo.comun.length || tiposAlFinal(flujo.comun, fin));
     });
@@ -119,6 +120,12 @@
    * Reparte los archivos de la única zona de la página entre las entradas, según el tipo que recibe cada una.
    * Si dos entradas reciben el mismo tipo, el archivo va a las dos. Devuelve { porEntrada: [[archivos]…], sinEntrada }.
    */
+  /** Los tipos que la entrada i acepta de entrada: los que eligió el usuario («recibe») o todos. */
+  function recibeDe(flujo, i) {
+    const r = flujo.recibe && flujo.recibe[i];
+    return r && r.length ? r : TIPOS;
+  }
+
   function repartir(flujo, archivos) {
     if (Array.isArray(flujo)) flujo = normalizar(flujo);
     const tipos = flujo.entradas.map((_, i) => tiposDeEntrada(flujo, i));
@@ -157,6 +164,8 @@
         if (!m) return { entrada: i, paso: k, motivo: 'modulo' };
         if (varias && m.forma === 'juntar') return { entrada: i, paso: k, motivo: 'juntar' };
       }
+      // La entrada dice qué recibe y su primer paso no recibe nada de eso.
+      if (pasos.length && !recibeDe(flujo, i).some((x) => modulo(pasos[0].id).entra.includes(x))) return { entrada: i, paso: 0, motivo: 'tipo' };
       // El primer paso que no recibe lo que le llega (con cualquiera de los tipos que admite el primero).
       let t = pasos.length ? modulo(pasos[0].id).entra.slice() : TIPOS.slice();
       for (let k = 0; k < pasos.length; k++) {
@@ -225,7 +234,11 @@
     // Con una sola entrada no hay tramo común (el editor ni lo muestra): sus pasos siguen al final de la entrada,
     // que hace lo mismo. Si no, al quitar la segunda entrada quedaba un «Unir PDF» escondido que igual corría.
     if (entradas.length === 1 && comun.length) { entradas = [entradas[0].concat(comun).slice(0, MAX_PASOS)]; comun = []; }
-    return { entradas, comun };
+    // «recibe» (2026-12-10, opcional): con varias entradas, los tipos que toma cada una (vacío = los que reciban sus pasos).
+    // Solo se guarda si alguna lo dice, así los flujos de antes quedan iguales. Con una sola entrada no se usa.
+    const crudo = flujo && Array.isArray(flujo.recibe) ? flujo.recibe : [];
+    const recibe = entradas.map((_, i) => (entradas.length > 1 && Array.isArray(crudo[i]) ? TIPOS.filter((x) => crudo[i].includes(x)) : []));
+    return recibe.some((r) => r.length) ? { entradas, comun, recibe } : { entradas, comun };
   }
 
   // ---------- ejecutar ----------
@@ -596,6 +609,7 @@
   function exportar(nombre, flujo) {
     const f = normalizar(flujo);
     const datos = { formato: FORMATO, version: 2, nombre: String(nombre || '').slice(0, 60), entradas: f.entradas, comun: f.comun };
+    if (f.recibe) datos.recibe = f.recibe;
     return new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
   }
 
@@ -607,7 +621,7 @@
     if (!d || d.formato !== FORMATO) throw Object.assign(new Error('No es un flujo'), { codigo: 'formato' });
     let crudo;
     if (Array.isArray(d.pasos)) crudo = { entradas: [d.pasos], comun: [] };
-    else if (Array.isArray(d.entradas)) crudo = { entradas: d.entradas.filter(Array.isArray), comun: Array.isArray(d.comun) ? d.comun : [] };
+    else if (Array.isArray(d.entradas)) crudo = { entradas: d.entradas.filter(Array.isArray), comun: Array.isArray(d.comun) ? d.comun : [], recibe: d.recibe };
     else throw Object.assign(new Error('No es un flujo'), { codigo: 'formato' });
     const flujo = normalizar(crudo);
     const cuantos = (f) => f.entradas.reduce((s, p) => s + (Array.isArray(p) ? p.length : 0), 0) + (f.comun || []).length;
@@ -633,7 +647,7 @@
   const rutaJs = (archivo) => BASE_JS + archivo;
 
   window.Flujos = {
-    registrar, modulos, modulo, compatibles, tiposDeEntrada, tiposAlFinal, tiposTrasPasos, tiposAlComun, repartir, salidaDe, validar, ejecutar,
+    registrar, modulos, modulo, compatibles, tiposDeEntrada, recibeDe, tiposAlFinal, tiposTrasPasos, tiposAlComun, repartir, salidaDe, validar, ejecutar,
     tipoDeArchivo, normalizar, guardadas, guardar, borrar, exportar, importar, cargarScript, rutaJs, base,
   };
 })();
