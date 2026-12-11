@@ -491,25 +491,37 @@ async function tablasPaginaPdf(pagina, vista) {
   return salida;
 }
 
-async function leerBloquesPaginaPdf(pagina) {
-  const lineas = await leerLineasPaginaPdf(pagina);
-  if (lineas.length === 0) return [];
-
+// Las tablas de los renglones de una página: [{ primero, ultimo (no incluido), filas, alto }] con los índices de `lineas`.
+function tablasDeLineasPdf(lineas) {
   // Las tablas se buscan en una vista donde las celdas que se dibujaron después
   // pero a la altura de un renglón anterior ya están en ese renglón, y los
   // renglones que solo eran eso no están. El texto corrido sigue el orden del archivo.
   const vista = lineas.map((l, indice) => ({ y: l.y, alto: l.alto, celdas: l.celdasConVecinas, indice, saltar: l.soloVecinas })).filter((l) => !l.saltar);
+  return buscarTablasPdf(vista).map((tabla) => {
+    const primero = vista[tabla.desde].indice;
+    let ultimo = vista[tabla.hasta - 1].indice + 1;
+    while (ultimo < lineas.length && lineas[ultimo].soloVecinas) ultimo++; // lo que cerraba la última fila
+    return { primero, ultimo, filas: tabla.filas, alto: tabla.alto };
+  });
+}
+
+// Los renglones de una página con su geometría (y, alto, celdas con x0/x1) y sus tablas, para quien los clasifica con Dispositor (pdf-dispositor.js).
+async function leerPaginaPdfConGeometria(pagina) {
+  const lineas = await leerLineasPaginaPdf(pagina);
+  return { lineas, tablas: lineas.length ? tablasDeLineasPdf(lineas) : [] };
+}
+
+async function leerBloquesPaginaPdf(pagina) {
+  const lineas = await leerLineasPaginaPdf(pagina);
+  if (lineas.length === 0) return [];
 
   // Renglones sueltos y tablas, en orden.
   const bloques = [];
   let desde = 0;
-  for (const tabla of buscarTablasPdf(vista)) {
-    const primero = vista[tabla.desde].indice;
-    let ultimo = vista[tabla.hasta - 1].indice + 1;
-    while (ultimo < lineas.length && lineas[ultimo].soloVecinas) ultimo++; // lo que cerraba la última fila
-    lineas.slice(desde, primero).forEach((l) => bloques.push({ tipo: 'renglon', texto: l.texto, y: l.y, alto: l.alto }));
+  for (const tabla of tablasDeLineasPdf(lineas)) {
+    lineas.slice(desde, tabla.primero).forEach((l) => bloques.push({ tipo: 'renglon', texto: l.texto, y: l.y, alto: l.alto }));
     bloques.push({ tipo: 'tabla', filas: tabla.filas, alto: tabla.alto });
-    desde = ultimo;
+    desde = tabla.ultimo;
   }
   lineas.slice(desde).forEach((l) => bloques.push({ tipo: 'renglon', texto: l.texto, y: l.y, alto: l.alto }));
 
