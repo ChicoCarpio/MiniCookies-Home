@@ -51,6 +51,10 @@ window.i18nPagina = {
     'zona-arrastre-pdf': '📄 Arrastrá tu PDF acá o hacé clic para elegirlo',
     'campo-nombre': 'Nombre del archivo',
     'boton-a-word': 'Convertir a Word',
+    'campo-esfuerzo': 'Esfuerzo',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'Alto (títulos con IA)',
+    'ayuda-esfuerzo': 'Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies que mira cada página y reconoce los títulos aunque tengan la letra del texto: salen con estilo de título de Word, así aparecen en el panel de navegación y en un índice automático. El aspecto del documento no cambia. La primera vez descarga unos 5 MB y tarda un poco más por página; si no puede cargarse, se convierte como en Normal.',
     'boton-a-word-procesando': 'Convirtiendo...',
     'resultado-listo': '✅ Listo. ',
     'resultado-enlace': 'Descargar Word',
@@ -99,6 +103,10 @@ window.i18nPagina = {
     'zona-arrastre-pdf': '📄 Drag your PDF here or click to choose it',
     'campo-nombre': 'File name',
     'boton-a-word': 'Convert to Word',
+    'campo-esfuerzo': 'Effort',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'High (titles, with AI)',
+    'ayuda-esfuerzo': 'High adds Dispositor, an artificial intelligence of Mini Cookies’ own that looks at each page and recognizes titles even in the same type size as the body: they get a Word heading style, so they show up in the navigation pane and in an automatic table of contents. The look of the document does not change. The first time it downloads about 5 MB and each page takes a little longer; if it cannot load, the conversion runs as in Normal.',
     'boton-a-word-procesando': 'Converting...',
     'resultado-listo': '✅ Done. ',
     'resultado-enlace': 'Download Word',
@@ -182,6 +190,19 @@ window.i18nPagina = {
         <input type="file" id="entradaPdf" accept="application/pdf" multiple hidden>
       </div>
       <div class="grid-miniaturas" id="listaPdf"></div>
+      <div class="controles" style="margin-bottom:14px;">
+        <label class="campo">
+          <span data-i18n="campo-esfuerzo">Esfuerzo</span>
+          <select id="selectorEsfuerzo" autocomplete="off">
+            <option value="normal" data-i18n="esfuerzo-normal">Normal</option>
+            <option value="alto" data-i18n="esfuerzo-alto">Alto (títulos con IA)</option>
+          </select>
+        </label>
+        <span class="ayuda-tip">
+          <button type="button" class="ayuda-boton" data-i18n-attr="aria-label:ayuda-etiqueta">?</button>
+          <span class="ayuda-burbuja" data-i18n="ayuda-esfuerzo">Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies.</span>
+        </span>
+      </div>
       <div class="controles">
         <label class="campo">
           <span data-i18n="campo-nombre">Nombre del archivo</span>
@@ -256,6 +277,7 @@ window.i18nPagina = {
 <script src="../assets/js/word-a-pdf.js"></script>
 <script src="../assets/js/pdf-estructura.js"></script>
 <script src="../assets/js/pdf-texto.js"></script>
+<script src="../assets/js/pdf-dispositor.js"></script>
 <script src="../assets/js/pdf-a-docx.js"></script>
 <script src="../assets/js/zona-arrastre.js"></script>
 <script>
@@ -425,17 +447,22 @@ function elegirArchivosPdf(listaFileList) {
 conectarZonaArrastre(zonaArrastrePdf, entradaPdf, elegirArchivosPdf);
 
 // Un PDF da un .docx con su estructura: estilos, párrafos, imágenes (pdf-a-docx.js).
-async function convertirPdfAWord(archivo) {
-  return PdfADocx.convertir(await archivo.arrayBuffer());
+async function convertirPdfAWord(archivo, motor) {
+  return PdfADocx.convertir(await archivo.arrayBuffer(), { dispositor: motor });
 }
 
 botonAWord.addEventListener('click', async () => {
   botonAWord.disabled = true;
+  // Esfuerzo alto: Dispositor (pdf-dispositor.js) para todo el lote; si no carga, se convierte como en Normal
+  let motor = null;
+  if (document.getElementById('selectorEsfuerzo').value === 'alto') {
+    try { motor = await PdfDispositor.crear(); } catch (e) { console.warn('Dispositor no cargó; se convierte como en Normal', e); }
+  }
   botonAWord.textContent = t('boton-a-word-procesando');
   resumenLotePdf.style.display = 'none';
   try {
     if (pdfsActuales.length === 1) {
-      const blob = await convertirPdfAWord(pdfsActuales[0]);
+      const blob = await convertirPdfAWord(pdfsActuales[0], motor);
       const nombreArchivo = (nombreArchivoInput.value || t('nombre-defecto')).trim();
       enlaceDescargaWord.href = URL.createObjectURL(blob);
       enlaceDescargaWord.download = `${nombreArchivo}.docx`;
@@ -444,7 +471,7 @@ botonAWord.addEventListener('click', async () => {
     } else {
       const resultados = await LoteArchivos.convertirLote(pdfsActuales, async (archivo) => ({
         nombre: archivo.name.replace(/\.pdf$/i, '') + '.docx',
-        blob: await convertirPdfAWord(archivo),
+        blob: await convertirPdfAWord(archivo, motor),
       }), (i, total) => {
         botonAWord.textContent = t('lote-progreso').replace('{n}', i + 1).replace('{total}', total);
       });
@@ -458,6 +485,7 @@ botonAWord.addEventListener('click', async () => {
   } catch (error) {
     alert(t('error-generar-doc') + ': ' + detalleError(error));
   } finally {
+    if (motor) motor.cerrar();
     botonAWord.disabled = false;
     botonAWord.textContent = t('boton-a-word');
   }

@@ -38,11 +38,13 @@
     }).join('');
   }
 
+  const SOLO_IA = 9;   // nivel de un título que solo reconoce Dispositor (ver «etiqueta»)
   const terminaFrase = (texto) => /[.!?…:;»"”)\]]\s*$/.test(texto);
   const textoDe = (p) => p.corridas.map((c) => c.texto).join('').trim();
 
   async function convertir(bytes, opciones = {}) {
-    const doc = await PdfEstructura.analizar(bytes, { alAvanzar: opciones.alAvanzar });
+    // opciones.dispositor (Esfuerzo alto, pdf-dispositor.js): cada párrafo trae la clase de Dispositor en p.ia (título, lista, pie de foto, encabezado o pie)
+    const doc = await PdfEstructura.analizar(bytes, { alAvanzar: opciones.alAvanzar, dispositor: opciones.dispositor });
     // Nivel "en bruto" de un párrafo: el de su tamaño de letra (0 = el más
     // grande), 3 para un título menor (un renglón corto en negrita, algo más
     // grande que el texto), -1 si no es título. Sin letras ("* * *", un
@@ -51,7 +53,11 @@
       const texto = textoDe(p);
       if (!/\p{L}/u.test(texto)) return -1;
       const porTamano = p.renglones.length <= 3 ? doc.nivelTitulo(p.tamano) : -1;
+      // con Dispositor: lo que la IA ve como lista, pie de foto o encabezado (o como párrafo largo) no es título aunque tenga la letra grande;
+      // lo que ve como título sí, aunque tenga la letra del texto (título menor, nivel 3)
+      if (p.ia && p.ia !== 'titulo' && (p.ia !== 'parrafo' || texto.length > 120)) return -1;
       if (porTamano >= 0) return porTamano;
+      if (p.ia === 'titulo' && texto.length <= 200) return SOLO_IA;
       const menor = p.renglones.length === 1 && texto.length <= 90 && p.corridas.every((c) => c.negrita) && p.tamano >= doc.tamanoNormal * 1.05;
       return menor ? 3 : -1;
     };
@@ -70,7 +76,7 @@
           continue;
         }
         const p = b.p;
-        if (p.repetido) continue;
+        if (p.repetido || p.ia === 'encabezado_pie') continue;
         (p.flotantes || []).forEach((img) => bloques.push({ html: imagenHtml(img) }));
         const nivel = nivelBruto(p);
         // ¿Sigue el párrafo de la hoja anterior? Aquel llegaba al margen derecho
@@ -96,15 +102,28 @@
     // El nivel de capítulo es el más alto que se repite (un título único enorme,
     // como el del libro en la portada, no se queda con todos los capítulos): ese
     // y los de arriba son <h1> (cada uno abre capítulo); los de abajo, <h2>/<h3>.
+    // Los títulos que solo reconoce Dispositor (SOLO_IA: sin letra más grande) no cuentan para elegir el capítulo: quedan un nivel por debajo de los
+    // títulos por tamaño (h2, o h3 si ya hay h2); si el documento no tiene otros títulos, son los capítulos.
     const usados = new Map();
-    for (const b of bloques) if (b.nivel >= 0) usados.set(b.nivel, (usados.get(b.nivel) || 0) + 1);
+    for (const b of bloques) if (b.nivel >= 0 && b.nivel !== SOLO_IA) usados.set(b.nivel, (usados.get(b.nivel) || 0) + 1);
     const niveles = [...usados.keys()].sort((a, b) => a - b);
     const capitulo = niveles.find((n) => usados.get(n) >= 2) ?? niveles[0];
-    const etiqueta = (nivel) => (nivel <= capitulo ? 'h1' : niveles.filter((n) => n > capitulo).indexOf(nivel) === 0 ? 'h2' : 'h3');
+    const etiqueta = (nivel) => {
+      if (nivel === SOLO_IA) return !niveles.length ? 'h1' : niveles.some((n) => n > capitulo) ? 'h3' : 'h2';
+      return nivel <= capitulo ? 'h1' : niveles.filter((n) => n > capitulo).indexOf(nivel) === 0 ? 'h2' : 'h3';
+    };
 
-    const html = bloques.map((b) => {
+    const html = bloques.map((b, i) => {
       if (b.html) return b.html;
+      // con Dispositor: los elementos de lista seguidos van en un <ul> (sin la viñeta que traía el texto) y el pie de foto en cursiva
+      if (b.nivel < 0 && b.parrafo.ia === 'lista') {
+        const corridas = b.corridas.map((c) => ({ ...c }));
+        corridas[0].texto = corridas[0].texto.replace(/^\s*[•·▪◦‣∙●○■□–—*+-]\s+/u, '');
+        const esLista = (x) => x && !x.html && x.nivel < 0 && x.parrafo.ia === 'lista';
+        return (esLista(bloques[i - 1]) ? '' : '<ul>\n') + `<li>${corridasHtml(corridas)}</li>` + (esLista(bloques[i + 1]) ? '' : '\n</ul>');
+      }
       const contenido = corridasHtml(b.corridas);
+      if (b.nivel < 0 && b.parrafo.ia === 'pie_de_foto') return `<p style="font-style:italic;font-size:0.9em">${contenido}</p>`;
       if (b.nivel >= 0) { const h = etiqueta(b.nivel); return `<${h}>${contenido}</${h}>`; }
       const alinea = { centro: ' style="text-align:center"', derecha: ' style="text-align:right"' }[b.parrafo.alineacion] || '';
       return `<p${alinea}>${contenido}</p>`;

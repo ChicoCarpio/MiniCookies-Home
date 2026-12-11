@@ -50,7 +50,7 @@
         const [px0, pyArriba] = vp.convertToViewportPoint(x0, l.y + l.alto * 0.8), [px1, pyAbajo] = vp.convertToViewportPoint(x1, l.y - l.alto * 0.2);
         if (!(px1 > px0) || !(pyAbajo > pyArriba)) return;
         // un número de página solo en su renglón, en el borde: se aparta antes del modelo (si no, a veces lo pega al primer párrafo: «222 El 10 de enero…»)
-        if ((pyAbajo < 0.08 * h || pyArriba > 0.92 * h) && NUMERO_SUELTO.test(l.texto.trim())) { numeros.push({ clase: 'encabezado_pie', texto: l.texto.trim(), primera: i, arriba: pyArriba / h, abajo: pyAbajo / h }); return; }
+        if ((pyAbajo < 0.08 * h || pyArriba > 0.92 * h) && NUMERO_SUELTO.test(l.texto.trim())) { numeros.push({ clase: 'encabezado_pie', texto: l.texto.trim(), primera: i, arriba: pyArriba / h, abajo: pyAbajo / h, cajas: [[px0 / w, pyArriba / h, px1 / w, pyAbajo / h]] }); return; }
         util.push({ centro: [(px0 + px1) / 2, (pyArriba + pyAbajo) / 2], u: [1, 0], largo: px1 - px0, alto: pyAbajo - pyArriba, texto: l.texto });
         mapa.push(i);
       });
@@ -76,7 +76,9 @@
         // y dónde está cada bloque (de 0 = arriba a 1 = abajo), para reconocer los encabezados y pies que se repiten en el documento (marcarRepetidos)
         bloques = D.bloquesDeLineas(aplicado.lineas).map((b, k) => {
           const ls = aplicado.bloques[k].lineas;
-          return { ...b, primera: Math.min(...ls.map((l) => usados.get(l))), arriba: Math.min(...ls.map((l) => l.centro[1] - l.alto / 2)) / h, abajo: Math.max(...ls.map((l) => l.centro[1] + l.alto / 2)) / h };
+          // `cajas`: la de cada renglón, relativa a la página (0–1), para quien arma sus propios párrafos (pdf-estructura.js: PDF → EPUB y Word)
+          const cajas = ls.map((l) => [(l.centro[0] - l.largo / 2) / w, (l.centro[1] - l.alto / 2) / h, (l.centro[0] + l.largo / 2) / w, (l.centro[1] + l.alto / 2) / h]);
+          return { ...b, cajas, primera: Math.min(...ls.map((l) => usados.get(l))), arriba: Math.min(...cajas.map((c) => c[1])), abajo: Math.max(...cajas.map((c) => c[3])) };
         });
       }
       const extremos = (t) => { const ys = lineas.slice(t.primero, t.ultimo).map((l) => vp.convertToViewportPoint(0, l.y)[1] / h); return { arriba: Math.min(...ys), abajo: Math.max(...ys) }; };

@@ -34,6 +34,10 @@ window.i18nPagina = {
     'campo-titulo': 'Título del libro',
     'campo-autor': 'Autor (opcional)',
     'boton-a-epub': 'Convertir a EPUB',
+    'campo-esfuerzo': 'Esfuerzo',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'Alto (títulos, listas y pies de foto, con IA)',
+    'ayuda-esfuerzo': 'Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies que mira cada página y reconoce qué es cada bloque: los títulos salen como títulos del libro aunque tengan la letra del texto, las listas como listas y los pies de foto en cursiva, y se quitan los encabezados y números de página que las reglas de siempre no reconocen. La primera vez descarga unos 5 MB y tarda un poco más por página; si no puede cargarse, se convierte como en Normal.',
     'boton-a-epub-procesando': 'Convirtiendo...',
     'aviso-pdf-a-epub': 'El EPUB conserva títulos (cada título principal abre un capítulo), negritas, cursivas e imágenes; se quitan los números de página y encabezados que se repiten en cada hoja. Una página sin texto real (un escaneo) entra como imagen.',
     'resultado-listo': '✅ Listo. ',
@@ -90,6 +94,10 @@ window.i18nPagina = {
     'campo-titulo': 'Book title',
     'campo-autor': 'Author (optional)',
     'boton-a-epub': 'Convert to EPUB',
+    'campo-esfuerzo': 'Effort',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'High (titles, lists and captions, with AI)',
+    'ayuda-esfuerzo': 'High adds Dispositor, an artificial intelligence of Mini Cookies’ own that looks at each page and recognizes what each block is: titles become book headings even in the same type size as the body, lists become lists and captions are set in italics, and page headers and page numbers that the usual rules miss are removed. The first time it downloads about 5 MB and each page takes a little longer; if it cannot load, the conversion runs as in Normal.',
     'boton-a-epub-procesando': 'Converting...',
     'aviso-pdf-a-epub': 'The EPUB keeps headings (each main heading starts a chapter), bold, italics and images; page numbers and headers repeated on every page are removed. A page with no real text (a scan) is added as an image.',
     'resultado-listo': '✅ Done. ',
@@ -170,6 +178,19 @@ window.i18nPagina = {
         <input type="file" id="entradaPdf" accept="application/pdf" multiple hidden>
       </div>
       <ul class="lista-archivos" id="listaPdf"></ul>
+      <div class="controles" style="margin-bottom:14px;">
+        <label class="campo">
+          <span data-i18n="campo-esfuerzo">Esfuerzo</span>
+          <select id="selectorEsfuerzo" autocomplete="off">
+            <option value="normal" data-i18n="esfuerzo-normal">Normal</option>
+            <option value="alto" data-i18n="esfuerzo-alto">Alto (títulos, listas y pies de foto, con IA)</option>
+          </select>
+        </label>
+        <span class="ayuda-tip">
+          <button type="button" class="ayuda-boton" data-i18n-attr="aria-label:ayuda-etiqueta">?</button>
+          <span class="ayuda-burbuja" data-i18n="ayuda-esfuerzo">Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies.</span>
+        </span>
+      </div>
       <div class="controles">
         <label class="campo" id="campoTitulo">
           <span data-i18n="campo-titulo">Título del libro</span>
@@ -257,6 +278,8 @@ window.i18nPagina = {
 <script src="../vendor/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="../assets/js/html-a-pdf.js"></script>
 <script src="../assets/js/pdf-estructura.js"></script>
+<script src="../assets/js/pdf-texto.js"></script>
+<script src="../assets/js/pdf-dispositor.js"></script>
 <script src="../assets/js/pdf-a-epub.js"></script>
 <script src="../assets/js/zona-arrastre.js"></script>
 <script>
@@ -377,6 +400,11 @@ conectarZonaArrastre(zonaArrastrePdf, entradaPdf, elegirArchivosPdf);
 
 // Un PDF → un EPUB con su estructura (pdf-a-epub.js). Varios → un .zip.
 botonAEpub.addEventListener('click', async () => {
+  // Esfuerzo alto: Dispositor (pdf-dispositor.js) para todo el lote; si no carga, se convierte como en Normal
+  let motor = null;
+  if (document.getElementById('selectorEsfuerzo').value === 'alto') {
+    try { motor = await PdfDispositor.crear(); } catch (e) { console.warn('Dispositor no cargó; se convierte como en Normal', e); }
+  }
   botonAEpub.disabled = true;
   botonAEpub.textContent = t('boton-a-epub-procesando');
   resultadoEpub.classList.remove('visible');
@@ -386,7 +414,7 @@ botonAEpub.addEventListener('click', async () => {
     if (pdfsActuales.length === 1) {
       const titulo = tituloLibro.value.trim() || t('titulo-defecto');
       const blob = await PdfAEpub.convertir(await pdfsActuales[0].arrayBuffer(), {
-        titulo, autor,
+        titulo, autor, dispositor: motor,
         alAvanzar: (h, th) => { botonAEpub.textContent = t('progreso-epub-uno').replace('{h}', h + 1).replace('{th}', th); },
       });
       enlaceDescargaEpub.href = URL.createObjectURL(blob);
@@ -399,7 +427,7 @@ botonAEpub.addEventListener('click', async () => {
         return {
           nombre: titulo + '.epub',
           blob: await PdfAEpub.convertir(await archivo.arrayBuffer(), {
-            titulo, autor,
+            titulo, autor, dispositor: motor,
             alAvanzar: (h, th) => {
               botonAEpub.textContent = t('progreso-epub').replace('{n}', numero).replace('{total}', pdfsActuales.length).replace('{h}', h + 1).replace('{th}', th);
             },
@@ -416,6 +444,7 @@ botonAEpub.addEventListener('click', async () => {
   } catch (error) {
     alert(t('error-generar-epub') + ': ' + detalleError(error));
   } finally {
+    if (motor) motor.cerrar();
     botonAEpub.disabled = false;
     botonAEpub.textContent = t('boton-a-epub');
   }
