@@ -52,7 +52,7 @@ window.i18nPagina = {
     'b17': 'Usar la paleta en un diseño',
     'b18': 'Una pauta común reparte el diseño en aproximadamente un 60 % para un color base, un 30 % para uno secundario y un 10 % para un acento. Es una guía de proporción, no una regla.',
     'b19': 'El texto tiene que contrastar con el fondo. Las pautas de accesibilidad web (WCAG) piden al menos 4,5:1 para texto normal y 3:1 para texto grande. Dos colores de la misma paleta suelen no llegar a eso entre sí, así que conviene un texto oscuro sobre fondo claro, o al revés. Esta herramienta no calcula esa relación; para medirla, usá un verificador de contraste.',
-    'b20': 'Una prueba rápida es la escala de grises. Hacé una captura de tu diseño, cargala en <a href="../herramientas/Editor-de-color-de-imagen.html">Editor de color</a>, abrí «Blanco y negro» y marcá «Convertir a blanco y negro». Si el texto y el fondo quedan casi iguales en gris, el contraste es bajo, aunque los colores se vean distintos. Es una comprobación visual, no un número.',
+    'b20': 'Una prueba rápida es la escala de grises. Hacé una captura de tu diseño, cargala en <a href="../herramientas/editor-de-color-de-imagen.html">Editor de color</a>, abrí «Blanco y negro» y marcá «Convertir a blanco y negro». Si el texto y el fondo quedan casi iguales en gris, el contraste es bajo, aunque los colores se vean distintos. Es una comprobación visual, no un número.',
     'b21': 'Si la paleta sale de un logo, <a href="../herramientas/generar-favicon.html">Generar favicon</a> arma el ícono en los tamaños que usa la web, incluido <code>favicon.ico</code>. Funciona mejor con una imagen cuadrada y simple: si no lo es, la recorta desde el centro.',
     'b22': 'Límites que conviene conocer',
     'b23': 'Una foto no tiene un solo color. La luz, la hora, la cámara y la compresión JPG cambian los tonos, así que el rojo de una remera puede salir distinto en dos fotos del mismo objeto. La paleta es una aproximación de esa foto.',
@@ -67,7 +67,8 @@ window.i18nPagina = {
     'rel1': 'Extraer paleta de colores',
     'rel2': 'Recortar imagen',
     'rel3': 'Editor de color',
-    'rel4': 'Generar favicon'
+    'rel4': 'Generar favicon',
+    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-10-22">22 de octubre de 2026</time> · Actualizada el <time datetime="2026-11-17">17 de noviembre de 2026</time>'
   },
   en: {
     'titulo-pagina': 'How to get the color palette of an image (HEX and RGB) and use it in your design — Mini Cookies',
@@ -110,7 +111,7 @@ window.i18nPagina = {
     'b17': 'Use the palette in a design',
     'b18': 'A common guideline splits a design into roughly 60% for a base color, 30% for a secondary one and 10% for an accent. It is a proportion guide, not a rule.',
     'b19': 'Text has to contrast with its background. The Web Content Accessibility Guidelines (WCAG) ask for at least 4.5:1 for normal text and 3:1 for large text. Two colors from the same palette often don\'t reach that against each other, so dark text on a light background, or the reverse, is usually the way. This tool doesn\'t calculate that ratio; to measure it, use a contrast checker.',
-    'b20': 'A quick test is the grayscale view. Make a screenshot of your design, load it in <a href="../herramientas/Editor-de-color-de-imagen.html">Color editor</a>, open “Black and white” and tick “Convert to black and white”. If the text and the background look almost the same in gray, the contrast is low, even if the colors look different. It is a visual check, not a number.',
+    'b20': 'A quick test is the grayscale view. Make a screenshot of your design, load it in <a href="../herramientas/editor-de-color-de-imagen.html">Color editor</a>, open “Black and white” and tick “Convert to black and white”. If the text and the background look almost the same in gray, the contrast is low, even if the colors look different. It is a visual check, not a number.',
     'b21': 'If the palette comes from a logo, <a href="../herramientas/generar-favicon.html">Generate a favicon</a> builds the icon in the sizes the web uses, including <code>favicon.ico</code>. It works best with a simple square image: if the image isn\'t square, it is cropped from the center.',
     'b22': 'Limits to know',
     'b23': 'A photo doesn\'t have one single color. Light, time of day, camera and JPG compression all shift the tones, so a red shirt may come out different in two photos of the same object. The palette is an approximation of that photo.',
@@ -125,7 +126,8 @@ window.i18nPagina = {
     'rel1': 'Extract a color palette',
     'rel2': 'Crop an image',
     'rel3': 'Color editor',
-    'rel4': 'Generate a favicon'
+    'rel4': 'Generate a favicon',
+    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-10-22">October 22, 2026</time> · Updated <time datetime="2026-11-17">November 17, 2026</time>'
   }
 };
 </script>
@@ -149,6 +151,7 @@ window.i18nPagina = {
   <article class="guia-uso articulo">
     <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
     <h1 data-i18n="h1">Cómo sacar la paleta de colores de una imagen (HEX y RGB) y usarla en tu diseño</h1>
+    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-10-22">22 de octubre de 2026</time> · Actualizada el <time datetime="2026-11-17">17 de noviembre de 2026</time></p>
     <p data-i18n-html="b1">Querés que la presentación o la web usen los colores de una foto o de un logo. A ojo sale parecido, pero nunca igual. Conviene copiar el código exacto de cada color y trabajar con esos valores. Acá vas a ver cómo sacar la paleta, cómo armar combinaciones a partir de un color y qué comprobar para que el texto se lea.</p>
     <h2 data-i18n="b2">Cómo se escribe un color</h2>
     <p data-i18n-html="b3">El HEX es un código de seis cifras con <code>#</code> delante, como <code>#1e90ff</code>. Es el formato que piden la mayoría de los editores, los sitios web y las plantillas. El RGB da tres números de 0 a 255, uno por el rojo, otro por el verde y otro por el azul: <code>rgb(30, 144, 255)</code>.</p>
@@ -190,7 +193,7 @@ window.i18nPagina = {
     <h2 data-i18n="b17">Usar la paleta en un diseño</h2>
     <p data-i18n-html="b18">Una pauta común reparte el diseño en aproximadamente un 60 % para un color base, un 30 % para uno secundario y un 10 % para un acento. Es una guía de proporción, no una regla.</p>
     <p data-i18n-html="b19">El texto tiene que contrastar con el fondo. Las pautas de accesibilidad web (WCAG) piden al menos 4,5:1 para texto normal y 3:1 para texto grande. Dos colores de la misma paleta suelen no llegar a eso entre sí, así que conviene un texto oscuro sobre fondo claro, o al revés. Esta herramienta no calcula esa relación; para medirla, usá un verificador de contraste.</p>
-    <p data-i18n-html="b20">Una prueba rápida es la escala de grises. Hacé una captura de tu diseño, cargala en <a href="../herramientas/Editor-de-color-de-imagen.html">Editor de color</a>, abrí «Blanco y negro» y marcá «Convertir a blanco y negro». Si el texto y el fondo quedan casi iguales en gris, el contraste es bajo, aunque los colores se vean distintos. Es una comprobación visual, no un número.</p>
+    <p data-i18n-html="b20">Una prueba rápida es la escala de grises. Hacé una captura de tu diseño, cargala en <a href="../herramientas/editor-de-color-de-imagen.html">Editor de color</a>, abrí «Blanco y negro» y marcá «Convertir a blanco y negro». Si el texto y el fondo quedan casi iguales en gris, el contraste es bajo, aunque los colores se vean distintos. Es una comprobación visual, no un número.</p>
     <p data-i18n-html="b21">Si la paleta sale de un logo, <a href="../herramientas/generar-favicon.html">Generar favicon</a> arma el ícono en los tamaños que usa la web, incluido <code>favicon.ico</code>. Funciona mejor con una imagen cuadrada y simple: si no lo es, la recorta desde el centro.</p>
     <h2 data-i18n="b22">Límites que conviene conocer</h2>
     <p data-i18n-html="b23">Una foto no tiene un solo color. La luz, la hora, la cámara y la compresión JPG cambian los tonos, así que el rojo de una remera puede salir distinto en dos fotos del mismo objeto. La paleta es una aproximación de esa foto.</p>
@@ -211,7 +214,7 @@ window.i18nPagina = {
     <ul>
       <li><a href="../herramientas/paleta-colores-imagen.html" data-i18n="rel1">Extraer paleta de colores</a></li>
       <li><a href="../herramientas/recortar-imagen.html" data-i18n="rel2">Recortar imagen</a></li>
-      <li><a href="../herramientas/Editor-de-color-de-imagen.html" data-i18n="rel3">Editor de color</a></li>
+      <li><a href="../herramientas/editor-de-color-de-imagen.html" data-i18n="rel3">Editor de color</a></li>
       <li><a href="../herramientas/generar-favicon.html" data-i18n="rel4">Generar favicon</a></li>
     </ul>
   </section>

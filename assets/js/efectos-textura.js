@@ -1,6 +1,6 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
 // Efectos de textura (pixelado y variantes de desenfoque) reusados por
-// censurar-imagen.html y Editor-de-color-de-imagen.html.
+// censurar-imagen.html y editor-de-color-de-imagen.html.
 //
 // Dos formas de llamarlos:
 // - aplicarRegion(nombre, ctxDestino, fuente, sx, sy, sw, sh, intensidad):

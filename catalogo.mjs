@@ -111,6 +111,18 @@ export function aplicarCatalogo(html, catalogo, archivo, opciones = {}) {
   const usadas = new Set();
   const gruposUsados = [];
 
+  // Herramientas destacadas (portada): <div class="grid-herramientas" data-destacadas="a b c"></div>. El icono es el de la
+  // primera categoría donde está la herramienta.
+  html = html.replace(/(<div class="grid-herramientas" data-destacadas="([a-z0-9 -]+)">)\s*(<\/div>)/g, (todo, apertura, nombres, cierre) => {
+    const tarjetas = nombres.trim().split(/\s+/).map((h) => {
+      if (!catalogo.herramientas[h]) throw new Error(`${archivo}: data-destacadas nombra «${h}», que no está en catalogo.json`);
+      const icono = Object.values(catalogo.categorias).map((l) => l[h]).find(Boolean);
+      usadas.add(h);
+      return tarjeta(h, icono, catalogo.herramientas[h], opciones.hrefDe && opciones.hrefDe(h));
+    });
+    return `${apertura}\n${tarjetas.join('\n')}\n    ${cierre}`;
+  });
+
   html = html.replace(/(<div class="grid-herramientas" data-catalogo="([a-z0-9-]+)">)\s*(<\/div>)/g,
     (todo, apertura, categoria, cierre) => {
       const lista = categoria === 'seguras' && opciones.seguras

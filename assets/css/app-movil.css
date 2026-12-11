@@ -108,6 +108,9 @@
     font-size: 0.72rem;
   }
 
+  /* Sin anuncios (config.anunciosVisibles = false) el hueco queda oculto: la tira de arriba no ocupa nada. */
+  body.app-activo .app-anuncio:has(> .anuncio[hidden]) { display: none; }
+
   /* --- Escenario exclusivo --- */
   /* El escenario es lo que la herramienta está editando: una imagen, un
      collage, un documento. La clase se la pone el JS al elemento que la página
@@ -164,7 +167,7 @@
   body.app-activo .app-escenario #vistaPrevia {
     max-height: none !important;
   }
-  /* Con zoom aplicado (ver aplicarZoomSimple en Editor-de-color-de-imagen.html),
+  /* Con zoom aplicado (ver aplicarZoomSimple en editor-de-color-de-imagen.html),
      también hace falta soltarle el ancho: si no, max-width:100% recortaba el
      zoom horizontal a la fuerza y la imagen quedaba estirada verticalmente
      nada más (solo el alto podía crecer, el ancho seguía atado al panel). */

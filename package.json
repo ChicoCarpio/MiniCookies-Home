@@ -5,7 +5,8 @@
   "config": {
     "aviso": "© 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente",
     "adsense": "ca-pub-5072200331677165",
-    "adsenseSlot": "6008492181"
+    "adsenseSlot": "6008492181",
+    "anunciosVisibles": false
   },
   "scripts": {
     "build": "node build.mjs && node build.mjs --destino=seguro",
