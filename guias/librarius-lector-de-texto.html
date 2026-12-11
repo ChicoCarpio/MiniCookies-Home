@@ -78,7 +78,8 @@ window.i18nPagina = {
     'rel1': 'OCR de PDF e imágenes escaneadas',
     'rel2': 'Flujos: encadená herramientas',
     'rel3': 'PDF ↔ Texto',
-    'rel4': 'Escáner de documentos'
+    'rel4': 'Escáner de documentos',
+    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-09">9 de diciembre de 2026</time>'
   },
   en: {
     'titulo-pagina': 'Librarius: how OCR reads each line of a page and how to pick the languages — Mini Cookies',
@@ -147,7 +148,8 @@ window.i18nPagina = {
     'rel1': 'OCR for scanned PDFs and images',
     'rel2': 'Flows: chain tools together',
     'rel3': 'PDF ↔ Text',
-    'rel4': 'Document scanner'
+    'rel4': 'Document scanner',
+    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-11-16">November 16, 2026</time> · Updated <time datetime="2026-12-09">December 9, 2026</time>'
   }
 };
 </script>
@@ -171,6 +173,7 @@ window.i18nPagina = {
   <article class="guia-uso articulo">
     <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
     <h1 data-i18n="h1">Librarius: cómo lee el OCR cada línea de una página y cómo elegir los idiomas</h1>
+    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-09">9 de diciembre de 2026</time></p>
     <p data-i18n-html="b1">Pasaste un escaneo por el OCR y salió «1O.000» donde decía «10.000», o una línea en ruso se llenó de letras que no son rusas. La causa suele estar en dos cosas que sí podés controlar: los idiomas que marcaste y la calidad de la foto. Para saber cuál falló en <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>, conviene entender cómo lee Librarius una página.</p>
     <h2 data-i18n="b2">Cómo lee una página</h2>
     <p data-i18n-html="b3">Librarius no lee la página de una vez. Antes, Versus recorre la página para encontrar cada línea, y después el lector pasa cada línea por separado. El orden es este:</p>

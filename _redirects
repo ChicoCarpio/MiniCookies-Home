@@ -67,3 +67,8 @@
 /herramientas/generar-word.html /herramientas/documentos 301
 /en/herramientas/generar-word /en/herramientas/documentos 301
 /en/herramientas/generar-word.html /en/herramientas/documentos 301
+# Se pasó a minúsculas (2026-12-10): Pages distingue mayúsculas y el sitemap/Google tenían la dirección con mayúscula.
+/herramientas/Editor-de-color-de-imagen /herramientas/editor-de-color-de-imagen 301
+/herramientas/Editor-de-color-de-imagen.html /herramientas/editor-de-color-de-imagen 301
+/en/herramientas/Editor-de-color-de-imagen /en/herramientas/editor-de-color-de-imagen 301
+/en/herramientas/Editor-de-color-de-imagen.html /en/herramientas/editor-de-color-de-imagen 301

@@ -9,7 +9,7 @@
 // Requiere, cargados antes como <script>: ajuste-por-color.js, filtros-color.js,
 // efectos-textura.js, paleta-color.js, trazador-contornos.js, efectos-mosaico.js,
 // procesar-filtros.js, mascaras-capa.js, borde-sticker.js. El panel lateral usa el mismo
-// esqueleto de 2 columnas que Editor-de-color-de-imagen.html (clase
+// esqueleto de 2 columnas que editor-de-color-de-imagen.html (clase
 // .editor-color-layout, sin el panel plegable de ese editor: acá el panel
 // izquierdo queda siempre visible), pero con cuatro acordeones independientes
 // ("Filtros", "Texturas", "Color del borde", "Acciones") en vez de un panel único: son

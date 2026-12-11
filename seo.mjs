@@ -155,6 +155,7 @@ export function inyectarSeo(html, rel, indice, conIngles, esIngles = false) {
     } : {
       '@context': 'https://schema.org', '@type': 'Article', headline: nombre, description: desc, url, inLanguage: esIngles ? 'en' : 'es',
       mainEntityOfPage: url, isAccessibleForFree: true,
+      ...fechasDeGuia(html),
       publisher: { '@type': 'Organization', name: 'Mini Cookies', url: SITIO + '/', logo: IMAGEN_SOCIAL },
     });
   } else if (esCategoria) {
@@ -207,6 +208,15 @@ export function inyectarSeo(html, rel, indice, conIngles, esIngles = false) {
   return html.replace(/<\/head>/i, etiquetas + '\n</head>');
 }
 
+// Autor y fechas de una guía: salen de la firma visible (<time datetime>) que pone generar-guias.mjs.
+function fechasDeGuia(html) {
+  const f = [...html.matchAll(/<p class="guia-firma"[^>]*>([\s\S]*?)<\/p>/g)][0];
+  if (!f) return {};
+  const t = [...f[1].matchAll(/<time datetime="(\d{4}-\d{2}-\d{2})"/g)].map((m) => m[1]);
+  if (!t.length) return {};
+  return { datePublished: t[0], dateModified: t[t.length - 1], author: { '@type': 'Person', name: 'Daniels Torres Solano' } };
+}
+
 /**
  * robots.txt y sitemap.xml. Sin esto el sitio depende de que alguien enlace
  * cada página para que un buscador llegue a ella.
@@ -221,7 +231,12 @@ export function inyectarSeo(html, rel, indice, conIngles, esIngles = false) {
 function fechasDeGit() {
   try {
     const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
-    if (git('rev-parse', '--is-shallow-repository').trim() !== 'false') return null;
+    // Cloudflare Pages clona solo el último commit: sin historia no hay fechas. Se intenta completarlo (si no hay red
+    // o permiso, sigue sin lastmod, como antes).
+    if (git('rev-parse', '--is-shallow-repository').trim() !== 'false') {
+      try { git('fetch', '--unshallow', '--quiet'); } catch { /* sin red: se queda superficial */ }
+      if (git('rev-parse', '--is-shallow-repository').trim() !== 'false') return null;
+    }
     const fechas = new Map();
     let fecha = null;
     // Del commit más nuevo al más viejo: la primera vez que aparece un archivo es su último cambio.
