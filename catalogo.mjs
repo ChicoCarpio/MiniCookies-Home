@@ -23,6 +23,19 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+// Ranking semanal de populares.json (lo escribe .github/workflows/actualizar-populares.yml). Nunca rompe el build: si el archivo
+// falta o está mal, se usa la lista fija de la página; los nombres que no estén en el catálogo se ignoran; si hay menos de 12,
+// los huecos los llena la lista fija.
+const MAX_POPULARES = 12;
+function leerPopulares(catalogo, fijas) {
+  let ranking = [];
+  try {
+    const j = JSON.parse(readFileSync(new URL('./populares.json', import.meta.url), 'utf8'));
+    ranking = Array.isArray(j.herramientas) ? j.herramientas.filter((h) => typeof h === 'string' && catalogo.herramientas[h]) : [];
+  } catch { /* sin ranking: lista fija */ }
+  return [...new Set([...ranking, ...fijas])].slice(0, MAX_POPULARES);
+}
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
@@ -114,7 +127,7 @@ export function aplicarCatalogo(html, catalogo, archivo, opciones = {}) {
   // Herramientas destacadas (portada): <div class="grid-herramientas" data-destacadas="a b c"></div>. El icono es el de la
   // primera categoría donde está la herramienta.
   html = html.replace(/(<div class="grid-herramientas" data-destacadas="([a-z0-9 -]+)">)\s*(<\/div>)/g, (todo, apertura, nombres, cierre) => {
-    const tarjetas = nombres.trim().split(/\s+/).map((h) => {
+    const tarjetas = leerPopulares(catalogo, nombres.trim().split(/\s+/)).map((h) => {
       if (!catalogo.herramientas[h]) throw new Error(`${archivo}: data-destacadas nombra «${h}», que no está en catalogo.json`);
       const icono = Object.values(catalogo.categorias).map((l) => l[h]).find(Boolean);
       usadas.add(h);
