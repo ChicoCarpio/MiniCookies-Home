@@ -65,6 +65,10 @@ window.i18nPagina = {
     'boton-imprimir': '🖨️ Guardar como PDF / Imprimir',
     'markdown-ejemplo': '## Hola mundo\n\nEste es un ejemplo de **Markdown** con:\n\n- Una lista\n- *Texto en cursiva*\n- [Un link](https://ejemplo.com)',
     'error-sin-texto': 'No se encontró texto en el PDF (¿es un escaneo?).',
+    'campo-esfuerzo': 'Esfuerzo',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'Alto (títulos, listas y pies de foto, con IA)',
+    'ayuda-esfuerzo': 'Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies que mira la página y reconoce qué es cada bloque: títulos (aunque tengan la letra del texto normal), listas, pies de foto y encabezados o números de página, que no entran al Markdown. Las tablas siguen siendo las de siempre. La primera vez descarga unos 5 MB y tarda un poco más por página; si no puede cargarse, se convierte como en Normal.',
     'error-convertir': 'No se pudo convertir el PDF',
     'aviso-sin-fuente': '⚠️ {n} caracteres salieron como «?»: ninguna fuente del sitio los tiene (por ejemplo, los emojis).',
     'guia-titulo': 'Cómo convertir entre PDF y Markdown',
@@ -121,6 +125,10 @@ window.i18nPagina = {
     'boton-imprimir': '🖨️ Save as PDF / Print',
     'markdown-ejemplo': '## Hello world\n\nThis is an example of **Markdown** with:\n\n- A list\n- *Italic text*\n- [A link](https://example.com)',
     'error-sin-texto': 'No text was found in the PDF (is it a scan?).',
+    'campo-esfuerzo': 'Effort',
+    'esfuerzo-normal': 'Normal',
+    'esfuerzo-alto': 'High (titles, lists and captions, with AI)',
+    'ayuda-esfuerzo': 'High adds Dispositor, an artificial intelligence of Mini Cookies’ own that looks at the page and recognizes what each block is: titles (even in the same type size as the body), lists, captions, and headers or page numbers, which are left out of the Markdown. Tables stay as usual. The first time it downloads about 5 MB and each page takes a little longer; if it cannot load, the conversion runs as in Normal.',
     'error-convertir': 'Couldn’t convert the PDF',
     'aviso-sin-fuente': '⚠️ {n} characters came out as “?”: none of the site’s fonts has them (emojis, for example).',
     'guia-titulo': 'How to convert between PDF and Markdown',
@@ -177,6 +185,19 @@ window.i18nPagina = {
         <input type="file" id="entradaArchivo" accept="application/pdf" multiple hidden>
       </div>
       <div class="grid-miniaturas" id="listaArchivo"></div>
+      <div class="controles" style="margin-bottom:14px;">
+        <label class="campo">
+          <span data-i18n="campo-esfuerzo">Esfuerzo</span>
+          <select id="selectorEsfuerzo" autocomplete="off">
+            <option value="normal" data-i18n="esfuerzo-normal">Normal</option>
+            <option value="alto" data-i18n="esfuerzo-alto">Alto (títulos, listas y pies de foto, con IA)</option>
+          </select>
+        </label>
+        <span class="ayuda-tip">
+          <button type="button" class="ayuda-boton" data-i18n-attr="aria-label:ayuda-etiqueta">?</button>
+          <span class="ayuda-burbuja" data-i18n="ayuda-esfuerzo">Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies que mira la página y reconoce qué es cada bloque.</span>
+        </span>
+      </div>
       <div class="controles">
         <button class="boton" id="botonExtraer" disabled data-i18n="boton-extraer">Convertir a Markdown</button>
       </div>
@@ -283,6 +304,7 @@ Este es un ejemplo de **Markdown** con:
 <script src="../vendor/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="../assets/js/tablas-texto.js"></script>
 <script src="../assets/js/pdf-texto.js"></script>
+<script src="../assets/js/pdf-dispositor.js"></script>
 <script src="../assets/js/lote-archivos.js"></script>
 <script src="../assets/js/leer-texto.js"></script>
 <script src="../assets/js/zona-arrastre.js"></script>
@@ -357,11 +379,16 @@ function escaparMarkdown(texto) {
 
 // Convierte un PDF a un único texto Markdown. Lanza un error (ya traducido)
 // si no hay texto que extraer.
-async function convertirPdfAMarkdown(archivo) {
+async function convertirPdfAMarkdown(archivo, motor) {
     const bytes = await archivo.arrayBuffer();
     const pdf = await abrirPdf(bytes);
-    const paginas = [];
-    for (let i = 1; i <= pdf.numPages; i++) paginas.push(await extraerParrafosPaginaPdf(await pdf.getPage(i)));
+    const paginas = [], conIa = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const pagina = await pdf.getPage(i);
+      paginas.push(await extraerParrafosPaginaPdf(pagina));
+      // con Dispositor: los bloques de la página según la IA (null = esa página se convierte con las reglas de siempre)
+      conIa.push(motor ? await motor.pagina(pagina).catch(() => null) : null);
+    }
 
     // Títulos por tamaño de letra: el tamaño del texto normal es el que más
     // caracteres tiene en todo el documento; un párrafo corto bastante más
@@ -401,7 +428,8 @@ async function convertirPdfAMarkdown(archivo) {
       const esItem = (x) => x.p.item && x.md.startsWith(x.p.item.marca + ' ');
       return salida + (i === 0 ? '' : esItem(todos[i - 1]) && esItem(todos[i]) ? '\n' : '\n\n') + md;
     }, '');
-    const paginasMarkdown = paginas.map(unirMarkdown);
+    if (motor) PdfDispositor.marcarRepetidos(conIa);   // encabezados y pies que se repiten en el documento
+    const paginasMarkdown = paginas.map((p, i) => (conIa[i] ? PdfDispositor.aMarkdown([conIa[i]]).trim() : unirMarkdown(p)));
 
     if (!paginasMarkdown.some(p => p.trim())) {
       throw new Error(t('error-sin-texto'));
@@ -415,12 +443,17 @@ function nombreMarkdown(nombrePdf) {
 
 botonExtraer.addEventListener('click', async () => {
   botonExtraer.disabled = true;
+  let motor = null;
+  if (selectorEsfuerzo.value === 'alto') {
+    botonExtraer.textContent = t('boton-extraer-procesando');
+    try { motor = await PdfDispositor.crear(); } catch (e) { console.warn('Dispositor no cargó; se convierte como en Normal', e); }
+  }
   bloqueResultadoPdfAMd.style.display = 'none';
   resumenLote.style.display = 'none';
   try {
     if (archivosActuales.length === 1) {
       botonExtraer.textContent = t('boton-extraer-procesando');
-      const markdownCompleto = await convertirPdfAMarkdown(archivosActuales[0]);
+      const markdownCompleto = await convertirPdfAMarkdown(archivosActuales[0], motor);
       markdownExtraido.value = markdownCompleto;
       const blob = new Blob([markdownCompleto], { type: 'text/markdown;charset=utf-8' });
       enlaceDescargaMd.href = URL.createObjectURL(blob);
@@ -434,7 +467,7 @@ botonExtraer.addEventListener('click', async () => {
       // no frena a los demás; el resumen dice cuáles no salieron y por qué.
       const resultados = await LoteArchivos.convertirLote(archivosActuales, async (archivo) => ({
         nombre: nombreMarkdown(archivo.name),
-        blob: new Blob([await convertirPdfAMarkdown(archivo)], { type: 'text/markdown;charset=utf-8' }),
+        blob: new Blob([await convertirPdfAMarkdown(archivo, motor)], { type: 'text/markdown;charset=utf-8' }),
       }), (i, total) => {
         botonExtraer.textContent = t('boton-extraer-progreso').replace('{n}', i + 1).replace('{total}', total);
       });
@@ -453,6 +486,7 @@ botonExtraer.addEventListener('click', async () => {
   } catch (error) {
     alert(t('error-convertir') + ': ' + detalleError(error));
   } finally {
+    if (motor) motor.cerrar();
     botonExtraer.disabled = false;
     botonExtraer.textContent = t('boton-extraer');
   }

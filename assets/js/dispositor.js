@@ -601,7 +601,10 @@
       grupos.forEach((g, k) => { if (g.clase !== 'imagen' && g.clase !== 'tabla') idx.push(k); });
       if (idx.length) {
         const cajasG = grupos.map((g) => { let c = cajas[g.ids[0]]; for (const i of g.ids.slice(1)) c = union(c, cajas[i]); return [c[0], c[1], c[2], c[3], g.ids.reduce((a, i) => a + (cajas[i][3] - cajas[i][1]), 0) / g.ids.length, g.ids.length]; });
-        const pr = await clases(idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras, cajasG.filter((_, j) => j !== k), tintas)));
+        const filasR = idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras, cajasG.filter((_, j) => j !== k), tintas));
+        // solo para la investigación (generar datos de entrenamiento con este mismo código): las líneas, la clase de la zona y los rasgos de cada bloque
+        if (modelos.alRasgos) modelos.alRasgos(idx.map((k) => ({ ids: grupos[k].ids.slice(), zona: grupos[k].clase })), filasR);
+        const pr = await clases(filasR);
         idx.forEach((k, j) => {
           let m = 0; for (let c = 1; c < 4; c++) if (pr[j * 4 + c] > pr[j * 4 + m]) m = c;
           if (pr[j * 4 + m] >= (grupos[k].clase === 'titulo' ? UMBRAL_TITULO : UMBRAL_CLASE)) grupos[k].clase = CLASES_BLOQUE[m];
@@ -654,7 +657,9 @@
     const us = utiles.map((i) => lineas[i]);
     let sx = 0, sy = 0; for (const l of us) { sx += l.largo * l.u[0]; sy += l.largo * l.u[1]; }
     const giro = Math.atan2(sy, sx), co = Math.cos(-giro), si = Math.sin(-giro);
-    const r = await estructurar(zonas, us.map((l) => ({ caja: cajaDeLinea(l), texto: l.texto, tinta: l.tinta, rot: [co * l.centro[0] - si * l.centro[1], si * l.centro[0] + co * l.centro[1]] })), modelos);
+    // el gancho de investigación recibe los índices de `lineas` (no los de las líneas con texto)
+    if (modelos && modelos.alRasgos) { const f = modelos.alRasgos; modelos = { ...modelos, alRasgos: (bs, filas) => f(bs.map((b) => ({ ...b, ids: b.ids.map((i) => utiles[i]) })), filas) }; }
+    const r = await estructurar(zonas, us.map((l) => ({caja: cajaDeLinea(l), texto: l.texto, tinta: l.tinta, rot: [co * l.centro[0] - si * l.centro[1], si * l.centro[0] + co * l.centro[1]] })), modelos);
     const bloques = r.bloques.map((b) => ({ clase: b.clase, lineas: b.lineas.map((i) => utiles[i]) }));
     for (const i of r.fuera) bloques.push({ clase: 'encabezado_pie', lineas: [utiles[i]] });
     return { bloques };
