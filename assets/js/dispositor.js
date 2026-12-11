@@ -601,7 +601,9 @@
       grupos.forEach((g, k) => { if (g.clase !== 'imagen' && g.clase !== 'tabla') idx.push(k); });
       if (idx.length) {
         const cajasG = grupos.map((g) => { let c = cajas[g.ids[0]]; for (const i of g.ids.slice(1)) c = union(c, cajas[i]); return [c[0], c[1], c[2], c[3], g.ids.reduce((a, i) => a + (cajas[i][3] - cajas[i][1]), 0) / g.ids.length, g.ids.length]; });
-        const filasR = idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras, cajasG.filter((_, j) => j !== k), tintas));
+        let filasR = idx.map((k) => rasgosBloque(cajas, textos, grupos[k].ids, grupos[k].clase, hm, modelos.ancho, modelos.alto, figuras, cajasG.filter((_, j) => j !== k), tintas));
+        // PDF digital (modelos.rasgosPdf): los rasgos del PDF van después de los 43 de siempre
+        if (modelos.rasgosPdf) { const pg = rasgosPdfDePagina(lineas); filasR = filasR.map((f, j) => Array.from(f).concat(rasgosPdfDeBloque(pg, lineas, grupos[idx[j]].ids))); }
         // solo para la investigación (generar datos de entrenamiento con este mismo código): las líneas, la clase de la zona y los rasgos de cada bloque
         if (modelos.alRasgos) modelos.alRasgos(idx.map((k) => ({ ids: grupos[k].ids.slice(), zona: grupos[k].clase })), filasR);
         const pr = await clases(filasR);
@@ -659,7 +661,7 @@
     const giro = Math.atan2(sy, sx), co = Math.cos(-giro), si = Math.sin(-giro);
     // el gancho de investigación recibe los índices de `lineas` (no los de las líneas con texto)
     if (modelos && modelos.alRasgos) { const f = modelos.alRasgos; modelos = { ...modelos, alRasgos: (bs, filas) => f(bs.map((b) => ({ ...b, ids: b.ids.map((i) => utiles[i]) })), filas) }; }
-    const r = await estructurar(zonas, us.map((l) => ({caja: cajaDeLinea(l), texto: l.texto, tinta: l.tinta, rot: [co * l.centro[0] - si * l.centro[1], si * l.centro[0] + co * l.centro[1]] })), modelos);
+    const r = await estructurar(zonas, us.map((l) => ({ caja: cajaDeLinea(l), texto: l.texto, tinta: l.tinta, pdf: l.pdf, rot: [co * l.centro[0] - si * l.centro[1], si * l.centro[0] + co * l.centro[1]] })), modelos);
     const bloques = r.bloques.map((b) => ({ clase: b.clase, lineas: b.lineas.map((i) => utiles[i]) }));
     for (const i of r.fuera) bloques.push({ clase: 'encabezado_pie', lineas: [utiles[i]] });
     return { bloques };
@@ -676,14 +678,33 @@
   }
   async function organizar(zonas, lineas, modelos) { return aplicar(lineas, await organizarPlano(zonas, lineas, modelos)); }
   // Los dos clasificadores como funciones `cortes` y `clases` a partir de sus sesiones de onnxruntime (la de clases es opcional).
-  function modelosDeSesiones(ort, separador, clases, ancho, alto) {
+  // anchoClases: cuántos rasgos espera el clasificador (43 el de siempre; el de PDF digital, 43 + los de rasgosPdf); a cada fila se le pasan esos primeros.
+  function modelosDeSesiones(ort, separador, clases, ancho, alto, anchoClases = N_RASGOS_BLOQUE) {
     return {
       cortes: separador ? cortesDeSesion(ort, separador) : null, ancho, alto,
       clases: clases ? async (filas) => {
-        const x = new Float32Array(filas.length * N_RASGOS_BLOQUE); filas.forEach((f, i) => x.set(f, i * N_RASGOS_BLOQUE));
-        return (await clases.run({ rasgos: new ort.Tensor('float32', x, [filas.length, N_RASGOS_BLOQUE]) })).clase.data;
+        const x = new Float32Array(filas.length * anchoClases); filas.forEach((f, i) => x.set(f.slice(0, anchoClases), i * anchoClases));
+        return (await clases.run({ rasgos: new ort.Tensor('float32', x, [filas.length, anchoClases]) })).clase.data;
       } : null,
     };
+  }
+  // Rasgos que solo da un PDF digital (cada línea con `pdf: { tam, negrita, cursiva, familia }`, de pdf-dispositor.js), para el clasificador de PDF digital:
+  // [tamaño / tamaño normal de la página, tamaño / el mayor de la página, fracción en negrita, fracción en cursiva, fracción en otra familia de letra, fracción de mayúsculas].
+  // Sin datos del PDF, valores neutros. El OCR no los usa.
+  const N_RASGOS_PDF = 6;
+  function rasgosPdfDePagina(lineas) {
+    const conPdf = lineas.filter((l) => l.pdf);
+    if (!conPdf.length) return null;
+    const tams = conPdf.map((l) => l.pdf.tam), porFamilia = new Map();
+    for (const l of conPdf) porFamilia.set(l.pdf.familia, (porFamilia.get(l.pdf.familia) || 0) + (l.texto || '').length);
+    return { normal: mediana(tams) || 1, mayor: Math.max(...tams) || 1, familia: [...porFamilia.entries()].sort((a, b) => b[1] - a[1])[0][0] };
+  }
+  function rasgosPdfDeBloque(pagina, lineas, ids) {
+    const ls = ids.map((i) => lineas[i]).filter((l) => l.pdf), letras = ids.map((i) => lineas[i].texto || '').join('').replace(/[^\p{L}]/gu, '');
+    const mayus = letras.length ? letras.replace(/[^\p{Lu}]/gu, '').length / letras.length : 0;
+    if (!pagina || !ls.length) return [1, 1, 0, 0, 0, mayus];
+    const t = mediana(ls.map((l) => l.pdf.tam)), prom = (f) => ls.reduce((a, l) => a + f(l), 0) / ls.length;
+    return [t / pagina.normal, t / pagina.mayor, prom((l) => l.pdf.negrita), prom((l) => l.pdf.cursiva), prom((l) => (l.pdf.familia !== pagina.familia ? 1 : 0)), mayus];
   }
   // El separador como función `cortes` a partir de una sesión de onnxruntime: la entrada «rasgos» (N, 28) y la salida «corte» (N, 1) con logits.
   function cortesDeSesion(ort, sesion) {

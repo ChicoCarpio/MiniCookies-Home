@@ -383,11 +383,13 @@ async function convertirPdfAMarkdown(archivo, motor) {
     const bytes = await archivo.arrayBuffer();
     const pdf = await abrirPdf(bytes);
     const paginas = [], conIa = [];
+    // con Dispositor: los renglones del borde que se repiten en el documento (títulos corridos) se apartan antes del modelo
+    const apartar = motor ? await PdfDispositor.repetidosDelDocumento(pdf).catch(() => null) : null;
     for (let i = 1; i <= pdf.numPages; i++) {
       const pagina = await pdf.getPage(i);
       paginas.push(await extraerParrafosPaginaPdf(pagina));
       // con Dispositor: los bloques de la página según la IA (null = esa página se convierte con las reglas de siempre)
-      conIa.push(motor ? await motor.pagina(pagina).catch(() => null) : null);
+      conIa.push(motor ? await motor.pagina(pagina, { apartar }).catch(() => null) : null);
     }
 
     // Títulos por tamaño de letra: el tamaño del texto normal es el que más

@@ -39,19 +39,9 @@
     return { x: Math.min(...xs), y: Math.min(...ys), ancho: Math.max(...xs) - Math.min(...xs), alto: Math.max(...ys) - Math.min(...ys) };
   }
 
-  // "ABCDEF+TimesNewRomanPS-BoldItalicMT" → { familia: 'Times New Roman', negrita, cursiva }
-  function leerFuente(nombre, fuente) {
-    const crudo = (nombre || '').replace(/^[A-Z]{6}\+/, '');
-    const negrita = /bold|black|heavy|semibold|demi/i.test(crudo) || !!(fuente && (fuente.bold || fuente.black));
-    const cursiva = /italic|oblique/i.test(crudo) || !!(fuente && fuente.italic);
-    let familia = crudo.split(/[-,]/)[0]
-      .replace(/(PSMT|PS|MT)$/, '')
-      .replace(/(Bold|Italic|Oblique|Regular|Black)+$/i, '')
-      .replace(/([a-z])([A-Z])/g, '$1 $2')
-      .trim();
-    if (!familia || /^(g_|f\d|T\d)/i.test(familia)) familia = '';
-    return { familia, negrita, cursiva };
-  }
+  // "ABCDEF+TimesNewRomanPS-BoldItalicMT" → { familia: 'Times New Roman', negrita, cursiva }: compartida en pdf-texto.js (estiloDeFuentePdf),
+  // que también la usa pdf-dispositor.js
+  const leerFuente = (nombre, fuente) => estiloDeFuentePdf(nombre, fuente);
 
   function objetoPdf(contenedor, id) {
     return new Promise((resolver) => {
@@ -353,6 +343,8 @@
     const pdfjs = await cargarPdfjs();
     const pdf = await abrirPdf(new Uint8Array(bytes));
     const paginas = [];
+    // con Dispositor: los renglones del borde que se repiten en el documento (títulos corridos) se apartan antes del modelo
+    const apartar = opciones.dispositor && window.PdfDispositor ? await PdfDispositor.repetidosDelDocumento(pdf).catch(() => null) : null;
     for (let n = 1; n <= pdf.numPages; n++) {
       if (opciones.alAvanzar) opciones.alAvanzar(n - 1, pdf.numPages);
       const pagina = await pdf.getPage(n);
@@ -371,7 +363,7 @@
       }
       // opciones.dispositor (Esfuerzo alto): los bloques de Dispositor de la página (pdf-dispositor.js); si falla, la página sigue con las reglas de siempre
       let ia = null;
-      if (opciones.dispositor && trozos.length) ia = await opciones.dispositor.pagina(pagina).catch(() => null);
+      if (opciones.dispositor && trozos.length) ia = await opciones.dispositor.pagina(pagina, { apartar }).catch(() => null);
       paginas.push({ ancho: vista.width, alto: vista.height, trozos, tablas, ia, ...graficos });
       pagina.cleanup();
     }
