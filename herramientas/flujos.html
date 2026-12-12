@@ -356,9 +356,8 @@ function laxo(pasos, tipos) {
   let t = [...tipos];
   for (const p of pasos) {
     const m = F.modulo(p.id);
-    t = m ? t.filter((x) => m.entra.includes(x)) : [];
+    t = m ? F.tiposTrasLaxo(p, m, t) : [];
     if (!t.length) return [];
-    t = [...new Set(t.map((x) => salidaDe(m, x)))];
   }
   return t;
 }
@@ -438,7 +437,7 @@ function listaDePasos(donde, error) {
     const cabecera = el('div', 'paso-cabecera');
     // Lo que hace con los archivos («abre cada archivo en varios») va al principio del resumen, no en el título.
     const forma = m.forma === 'juntar' ? t('forma-juntar') : m.forma === 'abrir' ? t('forma-abrir') : '';
-    const resumir = () => [forma, resumenOpciones(paso, m)].filter(Boolean).join(' · ');
+    const resumir = () => [FP.textoCondicion(paso.si), forma, resumenOpciones(paso, m)].filter(Boolean).join(' · ');
     const titulo = el('button', 'paso-titulo');
     titulo.type = 'button';
     titulo.setAttribute('aria-expanded', String(abierto === clave));
@@ -461,6 +460,7 @@ function listaDePasos(donde, error) {
         m.opciones.forEach((op) => controles.appendChild(FP.campoOpcion(paso, op, () => { recordar(); resumen.textContent = resumir(); })));
         detalle.appendChild(controles);
       }
+      if (m.forma !== 'juntar') detalle.appendChild(FP.campoCondicion(paso, () => { recordar(); resumen.textContent = resumir(); }));
       li.appendChild(detalle);
     }
     ol.appendChild(li);
@@ -527,7 +527,7 @@ function conRepetidosAlComun(n) {
 }
 function repetidosAlFinal() {
   if (!varias()) return 0;
-  const firmas = flujo.entradas.map((p) => p.map((x) => JSON.stringify([x.id, x.opciones])));
+  const firmas = flujo.entradas.map((p) => p.map((x) => JSON.stringify([x.id, x.opciones, x.si || null])));
   let n = 0;
   while (firmas.every((f) => f.length > n && f[f.length - 1 - n] === firmas[0][firmas[0].length - 1 - n])) n++;
   while (n > 0 && F.validar(conRepetidosAlComun(n))) n--;
