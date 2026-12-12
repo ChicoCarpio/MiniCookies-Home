@@ -49,6 +49,7 @@ window.i18nPieza = {
     'cond-criterio': 'Condición', 'cond-valor': 'Valor', 'cond-resultado': 'Se ejecuta si', 'cond-cumple': 'la cumple', 'cond-no-cumple': 'no la cumple',
     'cond-nota': 'Los archivos que no entran en el paso siguen su camino sin cambios.', 'cond-si': 'solo si {c}', 'cond-no': 'solo si NO: {c}',
     'error-condicion': 'El paso {n} junta todo en uno y no puede tener una condición.',
+    'error-final': 'El paso {n} sobra: el paso anterior termina el flujo y nada puede seguir.',
   },
   en: {
     'titulo-diagrama': 'Your flow at a glance', 'boton-ampliar': '⤢ See it large', 'boton-cerrar': 'Close',
@@ -78,6 +79,7 @@ window.i18nPieza = {
     'cond-criterio': 'Condition', 'cond-valor': 'Value', 'cond-resultado': 'Runs if', 'cond-cumple': 'it meets it', 'cond-no-cumple': 'it does not meet it',
     'cond-nota': 'Files that do not enter the step go on unchanged.', 'cond-si': 'only if {c}', 'cond-no': 'only if NOT: {c}',
     'error-condicion': 'Step {n} joins everything into one and cannot have a condition.',
+    'error-final': 'Step {n} is not needed: the step before it ends the flow and nothing can follow.',
   },
 };
 
@@ -177,6 +179,7 @@ window.i18nPieza = {
 
   function textoError(e) {
     if (e.motivo === 'juntar') return rellenar('error-juntar', { n: e.paso + 1, e: e.entrada + 1 });
+    if (e.motivo === 'final') return rellenar('error-final', { n: e.paso + 1 });
     if (e.motivo === 'condicion') return rellenar('error-condicion', { n: e.paso + 1 });
     if (e.motivo === 'vacia') return rellenar('error-entrada-vacia', { e: e.entrada + 1 });
     if (e.entrada === 'comun') return rellenar('error-tipo-comun', { n: e.paso + 1 });

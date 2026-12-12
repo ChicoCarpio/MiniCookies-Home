@@ -1089,7 +1089,7 @@
     icono: '📊',
     nombre: { es: 'Informe en tabla (.csv para Excel)', en: 'Table report (.csv for Excel)' },
     descripcion: { es: 'Junta todos los archivos en una tabla: una fila por archivo, con su clase, la fecha, el total, el número y los códigos que tenga. Se abre en Excel. Los archivos en sí no siguen: el resultado es solo la tabla.', en: 'Gathers all the files into one table: one row per file, with its class, date, total, number and any codes it has. It opens in Excel. The files themselves do not go on: the result is just the table.' },
-    entra: ['imagen', 'pdf', 'documento', 'texto'], sale: 'documento', forma: 'juntar',
+    entra: ['imagen', 'pdf', 'documento', 'texto'], sale: 'documento', forma: 'juntar', final: true,
     opciones: [
       { id: 'separador', tipo: 'select', defecto: ';', etiqueta: { es: 'Separador de columnas', en: 'Column separator' },
         valores: [{ valor: ';', es: 'Punto y coma (Excel en español)', en: 'Semicolon (Excel in Spanish)' }, { valor: ',', es: 'Coma (Excel en inglés)', en: 'Comma (Excel in English)' }] },

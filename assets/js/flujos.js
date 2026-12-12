@@ -20,7 +20,8 @@
 //   Flujos.salidaDe(flujo)                   tipos que entrega el flujo entero
 //   Flujos.validar(flujo)                    null si se puede correr, o { entrada (número o 'comun'), paso, motivo }
 //                                            motivo: 'vacia' | 'modulo' | 'tipo' | 'juntar' (un paso que junta, dentro
-//                                            de una entrada de un flujo con varias: tiene que ir en el tramo común)
+//                                            de una entrada de un flujo con varias: tiene que ir en el tramo común; 'condicion': un paso que
+//                                            junta con condición; 'final': hay pasos después de uno marcado `final`)
 //   Flujos.repartir(flujo, archivos)         { porEntrada, sinEntrada }: cada archivo va a las entradas que reciben su tipo
 //   Flujos.ejecutar(flujo, archivos, { alAvanzar }) -> Promise<{ resultados, fallos }>   (los reparte con repartir)
 //   Flujos.tipoDeArchivo(archivo)            'imagen' | 'pdf' | 'documento' | 'texto' | null
@@ -41,6 +42,7 @@
 //   valores:[{ valor, es, en }], defecto, min, max, paso }], preparar() -> Promise (carga lo que necesita),
 //   ejecutar(ficha | fichas, opciones, contexto) -> Promise<ficha | fichas | null>,
 //   terminar() -> Promise (opcional: libera lo que preparar o ejecutar dejaron abierto, p. ej. el motor de OCR),
+//   final: true (opcional: el módulo cierra el flujo; después de él no se puede poner otro paso, p. ej. el informe en tabla),
 //   hilo: true (opcional: puede correr en un hilo de trabajo, flujos-hilo.js; solo si su código y el de sus piezas no
 //   necesitan la página: nada de DOMParser ni elementos de verdad; canvas e imágenes sí),
 //   simultaneos: n | () => n (opcional, para los que corren en la página: cuántos archivos a la vez admite) }.
@@ -185,6 +187,7 @@
         if (!m) return { entrada: i, paso: k, motivo: 'modulo' };
         if (varias && m.forma === 'juntar') return { entrada: i, paso: k, motivo: 'juntar' };
         if (pasos[k].si && m.forma === 'juntar') return { entrada: i, paso: k, motivo: 'condicion' };
+        if (m.final && (k < pasos.length - 1 || flujo.comun.length)) return { entrada: i, paso: k + 1, motivo: 'final' };   // el último paso: nada sigue
       }
       // La entrada dice qué recibe y su primer paso no recibe nada de eso.
       if (pasos.length && !recibeDe(flujo, i).some((x) => modulo(pasos[0].id).entra.includes(x))) return { entrada: i, paso: 0, motivo: 'tipo' };
@@ -212,6 +215,7 @@
       const m = modulo(flujo.comun[k].id);
       if (!m) return { entrada: 'comun', paso: k, motivo: 'modulo' };
       if (flujo.comun[k].si && m.forma === 'juntar') return { entrada: 'comun', paso: k, motivo: 'condicion' };
+      if (m.final && k < flujo.comun.length - 1) return { entrada: 'comun', paso: k + 1, motivo: 'final' };
       const siguen = tiposTras(flujo.comun[k], m, t);
       if (!siguen) return { entrada: 'comun', paso: k, motivo: 'tipo' };
       t = siguen;

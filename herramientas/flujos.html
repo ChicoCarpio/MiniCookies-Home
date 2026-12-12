@@ -372,6 +372,8 @@ function candidatos(donde, k) {
   const llega = llegaA(donde, k);
   const resto = pasosDe(donde).slice(k);
   if (!llega.length) return [];
+  const anterior = k > 0 ? F.modulo(pasosDe(donde)[k - 1].id) : null;
+  if (anterior && anterior.final) return [];   // el paso anterior cierra el flujo
   return F.modulos().filter((m) => {
     if (donde === 'comun') {
       if (!llega.every((x) => m.entra.includes(x))) return false;
@@ -464,7 +466,7 @@ function listaDePasos(donde, error) {
       li.appendChild(detalle);
     }
     ol.appendChild(li);
-    ol.appendChild(el('li', 'editor-hueco')).appendChild(botonInsertar(donde, k + 1));
+    if (!m.final) ol.appendChild(el('li', 'editor-hueco')).appendChild(botonInsertar(donde, k + 1));
   });
   cont.append(ol);
   return cont;
