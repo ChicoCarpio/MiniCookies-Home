@@ -20,7 +20,7 @@ window.i18nPagina = {
     'b3': 'Abrí el PDF y tratá de seleccionar una frase con el cursor, o buscá una palabra que se ve en la página. Si no se marca nada, o la búsqueda no encuentra lo que ves, es un escaneo. Lo mismo pasa con las fotos de documentos que sacaste con el celular. Si la búsqueda sí funciona, el texto ya está, y <a href="../herramientas/pdf-texto.html">PDF ↔ Texto</a> lo saca más rápido que el OCR porque no hay nada que reconocer.',
     'b4': 'Cómo hacer OCR con la herramienta',
     'b5': 'La herramienta devuelve dos archivos. <code>documento-ocr.pdf</code> tiene el mismo aspecto que el original, con una capa de texto invisible encima, así que se busca y se copia como cualquier PDF. <code>texto-ocr.txt</code> tiene todo lo reconocido, para pegarlo en otro documento.',
-    'b6-1': 'Marcá en «Idiomas a reconocer» los que aparecen en el documento. Vienen marcados español e inglés. Cada grupo de idiomas (latinos, otros europeos, cirílicos u orientales) descarga la primera vez un modelo de 3 a 5 MB.',
+    'b6-1': 'Marcá en «Idiomas a reconocer» los que aparecen en el documento. Vienen marcados español e inglés. Cada grupo de idiomas (latinos, otros europeos o cirílicos) descarga la primera vez un modelo de 3 a 5 MB.',
     'b6-2': 'Dejá activado «Enderezar automáticamente páginas/fotos torcidas (recomendado)» si sacaste fotos con el celular. Corrige inclinaciones de hasta unos 9°. Si la página ya está derecha, destildalo.',
     'b6-3': 'Arrastrá los PDF y las imágenes a la zona de carga. Podés reordenar las miniaturas arrastrándolas, y el texto sale en ese orden.',
     'b6-4': 'Tocá «Reconocer texto (OCR)», esperá a que termine la barra y descargá <code>documento-ocr.pdf</code> o <code>texto-ocr.txt</code>.',
@@ -34,7 +34,7 @@ window.i18nPagina = {
     'b12': 'Fotografiá la hoja de frente y con luz pareja. Una sombra que cruza el papel confunde al motor, y el enderezado corrige la inclinación pero no la sombra. Una página de costado o al revés se lee igual, porque el lector la gira solo para leerla. Si además querés que el PDF quede derecho, girala con <a href="../herramientas/rotar-pdf.html">Rotar PDF</a>: el enderezado de la página solo corrige hasta unos 9°.',
     'b13': 'Cuando no sale bien',
     'b14': 'El motor está pensado para texto impreso. La letra a mano no se reconoce de forma confiable, y las fotos con sombras o borrosas salen con errores o no salen. Revisá las cifras, los nombres y las fechas antes de usar el texto.',
-    'b15': 'Con chino simplificado, japonés o coreano, el <code>.txt</code> tiene las palabras, pero la capa de texto del PDF no: el sitio todavía no tiene una fuente con esos caracteres, y la herramienta salta esas palabras sin avisar. El cirílico y el griego sí quedan en el PDF. Para buscar en chino, japonés o coreano, usá el <code>.txt</code>.',
+    'b15': 'El cirílico y el griego sí quedan en la capa de texto del PDF. El chino, el japonés y el coreano no se pueden leer por ahora.',
     'b16': 'Si el aviso dice «No se pudo hacer OCR: undefined», el navegador no pudo abrir una de las imágenes. Pasa con formatos que Chrome o Edge no leen, como el HEIC de muchas fotos del iPhone. En la lista, esa miniatura dice «(no se pudo previsualizar)». Quitala y pasala a JPG o PNG con <a href="../herramientas/convertir-formato-imagen.html">Convertir formato de imagen</a>.',
     'b17': 'Un PDF que pide contraseña para abrirse no se puede procesar. Si la sabés, usá <a href="../herramientas/desbloquear-pdf.html">Desbloquear PDF</a> para generar una copia sin ella.',
     'b18': 'Qué cambia en el PDF resultante',
@@ -48,7 +48,7 @@ window.i18nPagina = {
     'rel2': 'PDF ↔ Texto',
     'rel3': 'Rotar PDF',
     'rel4': 'Comprimir / optimizar PDF',
-    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-10-16">16 de octubre de 2026</time> · Actualizada el <time datetime="2026-11-18">18 de noviembre de 2026</time>'
+    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-10-16">16 de octubre de 2026</time> · Actualizada el <time datetime="2026-12-12">12 de diciembre de 2026</time>'
   },
   en: {
     'titulo-pagina': 'How to turn a scanned PDF into copyable text (OCR) — Mini Cookies',
@@ -59,7 +59,7 @@ window.i18nPagina = {
     'b3': 'Open the PDF and try to select a sentence with the cursor, or search for a word you can see on the page. If nothing gets highlighted, or the search misses what you see, it is a scan. Photos of documents taken with a phone behave the same way. If search does work, the text is already there, and <a href="../herramientas/pdf-texto.html">PDF ↔ Text</a> extracts it faster than OCR because there is nothing to recognize.',
     'b4': 'How to run OCR with the tool',
     'b5': 'The tool gives you two files. <code>ocr-document.pdf</code> looks like the original, with an invisible text layer on top, so you can search and copy it like any PDF. <code>ocr-text.txt</code> holds everything recognized, ready to paste into another document.',
-    'b6-1': 'Tick the languages that appear in the document under “Languages to recognize”. Spanish and English come ticked. Each language group (Latin, other European, Cyrillic or East Asian) downloads a 3–5 MB model the first time it’s used.',
+    'b6-1': 'Tick the languages that appear in the document under “Languages to recognize”. Spanish and English come ticked. Each language group (Latin, other European or Cyrillic) downloads a 3–5 MB model the first time it’s used.',
     'b6-2': 'Keep “Automatically straighten tilted pages/photos (recommended)” on if you took the photos with a phone. It corrects tilts of up to about 9°. If the page is already straight, untick it.',
     'b6-3': 'Drag the PDFs and images into the upload area. You can reorder the thumbnails by dragging them, and the text comes out in that order.',
     'b6-4': 'Tap “Recognize text (OCR)”, wait for the bar to finish and download <code>ocr-document.pdf</code> or <code>ocr-text.txt</code>.',
@@ -73,7 +73,7 @@ window.i18nPagina = {
     'b12': 'Photograph the sheet straight on and in even light. A shadow across the paper confuses the engine, and straightening fixes the tilt but not the shadow. A sideways or upside-down page is read anyway, because the reader turns it on its own to read it. If you also want the PDF to be upright, rotate it with <a href="../herramientas/rotar-pdf.html">Rotate PDF</a>: page straightening only corrects up to about 9°.',
     'b13': 'When it doesn’t come out right',
     'b14': 'The engine is made for printed text. Handwriting is not recognized reliably, and photos with shadows or blur come out with errors or not at all. Check numbers, names and dates before you use the text.',
-    'b15': 'With simplified Chinese, Japanese or Korean, the <code>.txt</code> has the words, but the PDF’s text layer doesn’t: the site doesn’t have a font with those characters yet, and the tool skips those words without warning. Cyrillic and Greek do go into the PDF. To search in Chinese, Japanese or Korean, use the <code>.txt</code>.',
+    'b15': 'Cyrillic and Greek do go into the PDF text layer. Chinese, Japanese and Korean can’t be read for now.',
     'b16': 'If the message says “Couldn’t run OCR: undefined”, the browser could not open one of the images. This happens with formats Chrome or Edge can’t read, such as HEIC, the format of many iPhone photos. In the list, that thumbnail says “(preview unavailable)”. Remove it and convert it to JPG or PNG with <a href="../herramientas/convertir-formato-imagen.html">Convert image format</a>.',
     'b17': 'A PDF that asks for a password to open can’t be processed. If you know the password, use <a href="../herramientas/desbloquear-pdf.html">Unlock PDF</a> to create a copy without it.',
     'b18': 'What changes in the resulting PDF',
@@ -87,7 +87,7 @@ window.i18nPagina = {
     'rel2': 'PDF ↔ Text',
     'rel3': 'Rotate PDF',
     'rel4': 'Compress / optimize PDF',
-    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-10-16">October 16, 2026</time> · Updated <time datetime="2026-11-18">November 18, 2026</time>'
+    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-10-16">October 16, 2026</time> · Updated <time datetime="2026-12-12">December 12, 2026</time>'
   }
 };
 </script>
@@ -111,14 +111,14 @@ window.i18nPagina = {
   <article class="guia-uso articulo">
     <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
     <h1 data-i18n="h1">Cómo convertir un PDF escaneado en texto que se pueda copiar (OCR)</h1>
-    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-10-16">16 de octubre de 2026</time> · Actualizada el <time datetime="2026-11-18">18 de noviembre de 2026</time></p>
+    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-10-16">16 de octubre de 2026</time> · Actualizada el <time datetime="2026-12-12">12 de diciembre de 2026</time></p>
     <p data-i18n-html="b1">Buscás una cláusula en el contrato que escaneaste y el lector de PDF no encuentra nada. El archivo no está roto: un escaneo es una foto de cada hoja, y una foto no tiene letras que se puedan seleccionar. El OCR (reconocimiento óptico de caracteres) mira esas fotos, reconoce las letras y las guarda como texto. <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a> hace eso en tu navegador, sin subir el archivo a ningún lado.</p>
     <h2 data-i18n="b2">Cómo saber si tu PDF necesita OCR</h2>
     <p data-i18n-html="b3">Abrí el PDF y tratá de seleccionar una frase con el cursor, o buscá una palabra que se ve en la página. Si no se marca nada, o la búsqueda no encuentra lo que ves, es un escaneo. Lo mismo pasa con las fotos de documentos que sacaste con el celular. Si la búsqueda sí funciona, el texto ya está, y <a href="../herramientas/pdf-texto.html">PDF ↔ Texto</a> lo saca más rápido que el OCR porque no hay nada que reconocer.</p>
     <h2 data-i18n="b4">Cómo hacer OCR con la herramienta</h2>
     <p data-i18n-html="b5">La herramienta devuelve dos archivos. <code>documento-ocr.pdf</code> tiene el mismo aspecto que el original, con una capa de texto invisible encima, así que se busca y se copia como cualquier PDF. <code>texto-ocr.txt</code> tiene todo lo reconocido, para pegarlo en otro documento.</p>
     <ol>
-      <li data-i18n-html="b6-1">Marcá en «Idiomas a reconocer» los que aparecen en el documento. Vienen marcados español e inglés. Cada grupo de idiomas (latinos, otros europeos, cirílicos u orientales) descarga la primera vez un modelo de 3 a 5 MB.</li>
+      <li data-i18n-html="b6-1">Marcá en «Idiomas a reconocer» los que aparecen en el documento. Vienen marcados español e inglés. Cada grupo de idiomas (latinos, otros europeos o cirílicos) descarga la primera vez un modelo de 3 a 5 MB.</li>
       <li data-i18n-html="b6-2">Dejá activado «Enderezar automáticamente páginas/fotos torcidas (recomendado)» si sacaste fotos con el celular. Corrige inclinaciones de hasta unos 9°. Si la página ya está derecha, destildalo.</li>
       <li data-i18n-html="b6-3">Arrastrá los PDF y las imágenes a la zona de carga. Podés reordenar las miniaturas arrastrándolas, y el texto sale en ese orden.</li>
       <li data-i18n-html="b6-4">Tocá «Reconocer texto (OCR)», esperá a que termine la barra y descargá <code>documento-ocr.pdf</code> o <code>texto-ocr.txt</code>.</li>
@@ -135,7 +135,7 @@ window.i18nPagina = {
     <p data-i18n-html="b12">Fotografiá la hoja de frente y con luz pareja. Una sombra que cruza el papel confunde al motor, y el enderezado corrige la inclinación pero no la sombra. Una página de costado o al revés se lee igual, porque el lector la gira solo para leerla. Si además querés que el PDF quede derecho, girala con <a href="../herramientas/rotar-pdf.html">Rotar PDF</a>: el enderezado de la página solo corrige hasta unos 9°.</p>
     <h2 data-i18n="b13">Cuando no sale bien</h2>
     <p data-i18n-html="b14">El motor está pensado para texto impreso. La letra a mano no se reconoce de forma confiable, y las fotos con sombras o borrosas salen con errores o no salen. Revisá las cifras, los nombres y las fechas antes de usar el texto.</p>
-    <p data-i18n-html="b15">Con chino simplificado, japonés o coreano, el <code>.txt</code> tiene las palabras, pero la capa de texto del PDF no: el sitio todavía no tiene una fuente con esos caracteres, y la herramienta salta esas palabras sin avisar. El cirílico y el griego sí quedan en el PDF. Para buscar en chino, japonés o coreano, usá el <code>.txt</code>.</p>
+    <p data-i18n-html="b15">El cirílico y el griego sí quedan en la capa de texto del PDF. El chino, el japonés y el coreano no se pueden leer por ahora.</p>
     <p data-i18n-html="b16">Si el aviso dice «No se pudo hacer OCR: undefined», el navegador no pudo abrir una de las imágenes. Pasa con formatos que Chrome o Edge no leen, como el HEIC de muchas fotos del iPhone. En la lista, esa miniatura dice «(no se pudo previsualizar)». Quitala y pasala a JPG o PNG con <a href="../herramientas/convertir-formato-imagen.html">Convertir formato de imagen</a>.</p>
     <p data-i18n-html="b17">Un PDF que pide contraseña para abrirse no se puede procesar. Si la sabés, usá <a href="../herramientas/desbloquear-pdf.html">Desbloquear PDF</a> para generar una copia sin ella.</p>
     <h2 data-i18n="b18">Qué cambia en el PDF resultante</h2>

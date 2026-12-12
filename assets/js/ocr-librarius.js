@@ -1,11 +1,11 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V4, Phone E V3, Phone C V2 y Phone O V2, con Versus Phone V3),
+// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V4, Phone E V3 y Phone C V2, con Versus Phone V3),
 // el motor de OCR del sitio (ocr.js). Corre en hilos de trabajo (Web Workers) con onnxruntime-web: el documento no sale del equipo.
 //
-//   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 32 idiomas; una mezcla de grupos usa varios modelos)
+//   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 29 idiomas; una mezcla de grupos usa varios modelos)
 //   const motor = await OcrLibrarius.crear(['spa', 'swe'], { estructura: true })   -> { leerPagina(canvas), cerrar() }   (rechaza si el navegador no puede)
 //        `estructura: true` suma Dispositor Phone V1: el texto sale por párrafos y en orden de bloques, y leerPagina devuelve además `bloques: [{ clase, texto }]`.
-//        Con chino, japonés o coreano usa Librarius Phone O V2; con cirílico, Librarius Phone C V2; con algún idioma de IDIOMAS_PHONE_E_V3,
+//        Con cirílico usa Librarius Phone C V2; con algún idioma de IDIOMAS_PHONE_E_V3,
 //        Librarius Phone E V3 (23 idiomas); con solo los seis de Librarius Phone V4, ese. Cada modelo trae el alfabeto de los seis primeros;
 //        todos leen además los signos nuevos (₡ y otras monedas, casillas, viñetas, flechas, fracciones).
 //   const r = await motor.leerPagina(canvas)      -> { texto, palabras: [{ texto, x, y, ancho, alto, angulo }] }
@@ -18,23 +18,20 @@
   const IDIOMAS = new Set(['spa', 'eng', 'por', 'fra', 'deu', 'ita']);
   // Librarius Phone E V3 lee estos 17 además de los seis anteriores (códigos de idioma ISO 639-2, los de ocr-pdf.html).
   const IDIOMAS_PHONE_E_V3 = new Set(['nld', 'swe', 'dan', 'nor', 'fin', 'pol', 'ces', 'slk', 'hun', 'ron', 'tur', 'cat', 'hrv', 'slv', 'lit', 'lav', 'est']);
-  // Librarius Phone O V2 lee chino simplificado, japonés y coreano, y también el alfabeto latino de los seis primeros (no los acentos de Phone E V3).
-  // Entrada de 32 px de alto (los demás, 24).
-  const IDIOMAS_PHONE_O_V2 = new Set(['chi_sim', 'jpn', 'kor']);
+  // El chino, el japonés y el coreano no se leen por ahora: Librarius Phone O V2 se retiró el 2026-12-12 hasta tener datos de entrenamiento sin CC BY-SA.
   // Librarius Phone C V2 lee ruso (también con la ortografía anterior a 1918), ucraniano, bielorruso, búlgaro, serbio y macedonio.
   const IDIOMAS_PHONE_C_V2 = new Set(['rus', 'ukr', 'bel', 'bul', 'srp', 'mkd']);
   // Cada clave es el nombre público del modelo (los archivos de assets/modelos/ se llaman igual): nunca el código interno del entrenamiento.
-  const FAMILIAS = [['phone-o-v2', IDIOMAS_PHONE_O_V2], ['phone-c-v2', IDIOMAS_PHONE_C_V2], ['phone-e-v3', IDIOMAS_PHONE_E_V3]];
+  const FAMILIAS = [['phone-c-v2', IDIOMAS_PHONE_C_V2], ['phone-e-v3', IDIOMAS_PHONE_E_V3]];
   const familiasDe = (idiomas) => FAMILIAS.filter(([, s]) => (idiomas || []).some((i) => s.has(i))).map(([c]) => c);
   const MODELOS = {
     'phone-v4': { lector: 'librarius-phone-v4-int8.onnx', alfabeto: 'librarius-alfabeto-phone-v4.json', alto: 24 },
     'phone-e-v3': { lector: 'librarius-phone-e-v3-int8.onnx', alfabeto: 'librarius-alfabeto-phone-e-v3.json', alto: 24 },
     'phone-c-v2': { lector: 'librarius-phone-c-v2-int8.onnx', alfabeto: 'librarius-alfabeto-phone-c-v2.json', alto: 24 },
-    'phone-o-v2': { lector: 'librarius-phone-o-v2-int8.onnx', alfabeto: 'librarius-alfabeto-phone-o-v2.json', alto: 32 },
   };
-  const LADO_MAXIMO = 3200;   // lado largo máximo de la página que se le pasa a Librarius (más no aporta: las líneas se reescalan a 24 o 32 px)
+  const LADO_MAXIMO = 3200;   // lado largo máximo de la página que se le pasa a Librarius (más no aporta: las líneas se reescalan a 24 px)
 
-  // Cualquier combinación de los 32 idiomas: los seis primeros van con cualquier modelo (todos traen su alfabeto) y una mezcla de
+  // Cualquier combinación de los 29 idiomas: los seis primeros van con cualquier modelo (todos traen su alfabeto) y una mezcla de
   // grupos (p. ej. ruso y polaco, o japonés y ruso) se lee con un modelo por grupo y se elige, línea por línea, la lectura más segura.
   // Si se pidió alguno de los seis primeros junto con otro grupo, también lee Phone V4: es el mejor en esos seis.
   const soportaIdiomas = (idiomas) => idiomas.length > 0 && idiomas.every((i) => IDIOMAS.has(i) || FAMILIAS.some(([, s]) => s.has(i)));
