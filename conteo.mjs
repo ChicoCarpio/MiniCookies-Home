@@ -13,7 +13,7 @@
 // Si queda un marcador sin resolver, el build falla: es preferible eso a
 // publicar "{{HERRAMIENTAS}} herramientas gratis" en la portada.
 
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { conteoPorCategoria } from './catalogo.mjs';
 
@@ -47,4 +47,19 @@ export function aplicarConteos(html, conteo, archivo) {
   const sobrante = html.match(/\{\{[A-Za-z0-9_:-]+\}\}/);
   if (sobrante) throw new Error(`${archivo}: quedó el marcador ${sobrante[0]} sin resolver`);
   return html;
+}
+
+/**
+ * El README de GitHub dice cuántas herramientas hay («Son N herramientas…» / «N tools…») y no pasa por los marcadores: escrito a mano se
+ * desfasaba (decía 114 con 115 publicadas). Si no coincide con el conteo real, el build falla y dice qué número poner.
+ */
+export function revisarReadme(raiz, conteo) {
+  const texto = readFileSync(join(raiz, 'README.md'), 'utf8');
+  const problemas = [];
+  for (const [patron, idioma] of [[/^Son (\d+) herramientas/m, 'español'], [/^(\d+) tools in /m, 'inglés']]) {
+    const m = patron.exec(texto);
+    if (!m) problemas.push(`README.md (${idioma}): no encontré la línea con el número de herramientas`);
+    else if (Number(m[1]) !== conteo.total) problemas.push(`README.md (${idioma}) dice ${m[1]} herramientas y hay ${conteo.total}: poner ${conteo.total}`);
+  }
+  if (problemas.length) throw new Error('README desfasado:\n  - ' + problemas.join('\n  - '));
 }
