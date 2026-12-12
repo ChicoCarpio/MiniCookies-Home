@@ -26,7 +26,7 @@ const Vestigator = (() => {
   function cargar() {
     if (!promesa) promesa = (async () => {
       await cargarOrt();
-      const [vestigator, restitutor] = await Promise.all(MODELOS.map((url) => ort.InferenceSession.create(url, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })));
+      const [vestigator, restitutor] = await Promise.all(MODELOS.map(async (url) => ort.InferenceSession.create(window.ModeloIntegridad ? await ModeloIntegridad.bytes(url) : url, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })));
       sesiones = { vestigator, restitutor };
     })().catch((error) => { promesa = null; throw error; });
     return promesa;
