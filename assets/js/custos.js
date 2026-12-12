@@ -45,7 +45,8 @@ const Custos = (() => {
     if (!promesa) promesa = (async () => {
       try {
         await cargarOrt();
-        sesion = await ort.InferenceSession.create(MODELO, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+        const datos = window.ModeloIntegridad ? await ModeloIntegridad.bytes(MODELO) : MODELO;   // los bytes, ya comprobados contra su huella
+        sesion = await ort.InferenceSession.create(datos, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
         return true;
       } catch (error) {
         console.warn('Custos no cargó; se usa el motor clásico.', error);

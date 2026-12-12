@@ -9,7 +9,7 @@ Sitio en vivo: https://www.minicookies.net
 
 ## Qué hay
 
-Son 114 herramientas en 11 categorías: PDF, Word, Excel y CSV, PowerPoint, texto,
+Son 115 herramientas en 11 categorías: PDF, Word, Excel y CSV, PowerPoint, texto,
 Markdown, EPUB, imágenes, escáner de documentos, generales y Flujos (para encadenar
 herramientas). Cada una está en español e inglés, y hay una sección de guías con
 artículos prácticos agrupados por tema.
@@ -103,7 +103,7 @@ Live site: https://www.minicookies.net
 
 ## What's in it
 
-114 tools in 11 categories: PDF, Word, Excel and CSV, PowerPoint, text, Markdown,
+115 tools in 11 categories: PDF, Word, Excel and CSV, PowerPoint, text, Markdown,
 EPUB, images, document scanner, general and Flows (to chain tools together). Each one
 is available in Spanish and English, and there is a guides section with practical
 articles grouped by topic.

@@ -10,6 +10,7 @@
 const parametros = new URLSearchParams(self.location.search);
 const rol = parametros.get('rol'), rutaOrt = parametros.get('ort'), rutaPagina = parametros.get('pag'), rutaModelo = parametros.get('modelo'), rutaDis = parametros.get('dis');
 importScripts(rutaOrt + 'ort.wasm.min.js', rutaPagina);
+importScripts(new URL('modelo-integridad.js', new URL(rutaPagina, self.location.href)).href);   // ModeloIntegridad: comprueba cada modelo contra su huella
 if (rutaDis) importScripts(rutaDis);                        // Dispositor (solo en el detector): la estructura de la página
 ort.env.wasm.wasmPaths = rutaOrt;
 ort.env.wasm.numThreads = 1;
@@ -21,7 +22,7 @@ self.onmessage = async (e) => {
   const m = e.data;
   try {
     if (m.tipo === 'cargar') {
-      const datos = new Uint8Array(await (await fetch(rutaModelo)).arrayBuffer());
+      const datos = await ModeloIntegridad.bytes(rutaModelo);
       const sesion = await ort.InferenceSession.create(datos, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
       ctx = N.contextos(Object.assign({ ort, alfabeto: m.alfabeto }, m.opciones, rol === 'detector' ? { versus: sesion } : { librarius: sesion }));
       self.postMessage({ id: m.id, mb: datos.length / 1e6 });
@@ -47,11 +48,11 @@ self.onmessage = async (e) => {
       pagina = { gris: g.gris, w: g.w, h: g.h };
       self.postMessage({ id: m.id, w: g.w, h: g.h });
     } else if (m.tipo === 'cargarDispositor') {                  // detector: la sesión de Dispositor (se pide solo con el esfuerzo alto)
-      const datos = new Uint8Array(await (await fetch(m.ruta)).arrayBuffer());
+      const datos = await ModeloIntegridad.bytes(m.ruta);
       sesionDis = await ort.InferenceSession.create(datos, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-      const sep = new Uint8Array(await (await fetch(m.rutaSeparador)).arrayBuffer());                  // el separador de párrafos (chico)
+      const sep = await ModeloIntegridad.bytes(m.rutaSeparador);                  // el separador de párrafos (chico)
       sesionSep = await ort.InferenceSession.create(sep, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-      const cls = new Uint8Array(await (await fetch(m.rutaClases)).arrayBuffer());                      // y el de la clase de cada bloque
+      const cls = await ModeloIntegridad.bytes(m.rutaClases);                      // y el de la clase de cada bloque
       sesionCl = await ort.InferenceSession.create(cls, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
       self.postMessage({ id: m.id, mb: (datos.length + sep.length + cls.length) / 1e6 });
     } else if (m.tipo === 'estructura') {                        // detector: las zonas de la página que tiene (la misma orientación que las líneas) y la estructura de las líneas que se le pasan

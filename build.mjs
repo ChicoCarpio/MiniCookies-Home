@@ -18,7 +18,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSy
 import { inyectarSeo, generarRobotsYSitemap, indiceDeCategorias, esNoIndex } from './seo.mjs';
 import { traducir, diccionarioComun, paginasConIngles, tieneIngles } from './ingles.mjs';
 import { DESTINO, ES_SEGURO, SEGURAS, CARPETA_SALIDA, SITIO_PRINCIPAL, esHerramientaSegura, urlSegura } from './destinos.mjs';
-import { contarHerramientas, aplicarConteos } from './conteo.mjs';
+import { contarHerramientas, aplicarConteos, revisarReadme } from './conteo.mjs';
 import { leerCatalogo, aplicarCatalogo } from './catalogo.mjs';
 import { revisarTerceros } from './terceros.mjs';
 import { revisarReferenciasVendor } from './referencias-vendor.mjs';
@@ -450,6 +450,15 @@ rmSync(SALIDA, { recursive: true, force: true });
 mkdirSync(SALIDA);
 if (ES_SEGURO) construirSeguro(); else recorrer(RAIZ);
 generarRobotsYSitemap(SALIDA, paginas.concat(paginasEn));
+// Huella SHA-256 de cada modelo de IA publicado (assets/modelos/integridad.json): modelo-integridad.js la comprueba al bajar el modelo.
+// Se calcula de lo que queda en la salida, así que no puede quedar desfasada de los archivos que se publican. Mismas huellas que `00-huellas.md`.
+(function escribirIntegridadModelos() {
+  const dir = join(SALIDA, 'assets', 'modelos');
+  if (!existsSync(dir)) return;
+  const huellas = {};
+  for (const n of readdirSync(dir).sort()) if (/\.(onnx|json)$/i.test(n) && n !== 'integridad.json') huellas[n] = createHash('sha256').update(readFileSync(join(dir, n))).digest('hex');
+  writeFileSync(join(dir, 'integridad.json'), JSON.stringify(huellas, null, 1) + '\n');
+})();
 // ads.txt: declara quién puede vender anuncios de este sitio (solo www; el sitio seguro no tiene anuncios).
 // La línea es la de Google AdSense para nuestro identificador de editor; f08c47fec0942fa0 es el código fijo de Google.
 if (!ES_SEGURO && ADSENSE) writeFileSync(join(SALIDA, 'ads.txt'), `google.com, ${ADSENSE.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
@@ -464,6 +473,7 @@ const rutasVendor = revisarReferenciasVendor(SALIDA, RAIZ);
 // Las páginas con el motor de PowerPoint en <script> lo traen completo (motor-pptx.mjs).
 if (!ES_SEGURO) revisarMotorPptx(RAIZ);
 if (!ES_SEGURO) revisarDependenciasScripts(RAIZ);
+if (!ES_SEGURO) revisarReadme(RAIZ, conteo);
 // Errores con código: cada uno con su texto en es y en, y el catálogo cargado antes de quien lo usa (mensajes-error.mjs).
 if (!ES_SEGURO) revisarMensajesError(RAIZ);
 // Todo módulo propio empieza con el aviso de copyright. Copiar un archivo desde una investigación lo reemplazó sin que nada avisara (2026-11-06).
