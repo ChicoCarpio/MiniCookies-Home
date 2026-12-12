@@ -21,6 +21,7 @@
 
   // opciones: { rasgosPdf: true } suma a cada bloque los rasgos que solo da un PDF digital (tamaño, negrita, cursiva, familia; dispositor.js, rasgosPdfDeBloque),
   // para un clasificador entrenado con ellos ({ rutaClases, anchoClases }: su archivo y cuántos rasgos espera; sin eso, el de siempre con sus 43).
+  // { rutaSeparador }: otro separador de párrafos (para probar uno nuevo antes de publicarlo).
   // Solo para la investigación: { rasgos: true } pagina() devuelve además, en `bloques.rasgos`,
   // los rasgos de cada bloque que ve el clasificador con las líneas del PDF que lo forman, y en `bloques.geo` la caja relativa (0–1) de cada línea usada.
   async function crear(opciones = {}) {
@@ -32,7 +33,7 @@
     hilo.onerror = (e) => { for (const p of pendientes.values()) p.mal(new Error(e.message || 'Falló el hilo de Dispositor')); pendientes.clear(); };
     const pedir = (m, transfer) => new Promise((ok, mal) => { const id = ++n; pendientes.set(id, { ok, mal }); hilo.postMessage({ ...m, id }, transfer || []); });
     const modelos = BASE + '../modelos/';
-    await pedir({ tipo: 'cargar', ruta: absoluta(modelos + 'dispositor-phone-v1.onnx' + V), rutaSeparador: absoluta(modelos + 'dispositor-phone-v1-separador.onnx' + V), rutaClases: opciones.rutaClases ? absoluta(opciones.rutaClases) : absoluta(modelos + 'dispositor-phone-v1-clases.onnx' + V), anchoClases: opciones.anchoClases });
+    await pedir({ tipo: 'cargar', ruta: absoluta(modelos + 'dispositor-phone-v1.onnx' + V), rutaSeparador: opciones.rutaSeparador ? absoluta(opciones.rutaSeparador) : absoluta(modelos + 'dispositor-phone-v1-separador.onnx' + V), rutaClases: opciones.rutaClases ? absoluta(opciones.rutaClases) : absoluta(modelos + 'dispositor-phone-v1-clases.onnx' + V), anchoClases: opciones.anchoClases });
     const D = global.Dispositor;
 
     // opcionesPagina.apartar(texto): true si ese renglón del borde se repite en el documento (repetidosDelDocumento): se aparta como encabezado antes del modelo
@@ -71,8 +72,9 @@
         const px = ctx.getImageData(0, 0, w, h).data, gris = new Uint8Array(w * h);
         for (let i = 0, j = 0; i < gris.length; i++, j += 4) gris[i] = (px[j] * 299 + px[j + 1] * 587 + px[j + 2] * 114) / 1000;
         lienzo.width = lienzo.height = 0;
-        // rasgosPdf: tamaño, negrita, cursiva y familia de cada renglón (las fuentes ya están cargadas por el dibujo de la página)
-        if (opciones.rasgosPdf) {
+        // tamaño, negrita, cursiva y familia de cada renglón (las fuentes ya están cargadas por el dibujo de la página): los usa partirPorEstilo y,
+        // con rasgosPdf, el clasificador de PDF digital (sin rasgosPdf el hilo no los mira)
+        {
           const estilos = {};
           const estiloDe = (fn) => {
             if (!(fn in estilos)) { let f = null; try { if (pag.commonObjs.has(fn)) f = pag.commonObjs.get(fn); } catch {} estilos[fn] = estiloDeFuentePdf(f && f.name, f); }
@@ -103,6 +105,9 @@
           const cajas = ls.map((l) => [(l.centro[0] - l.largo / 2) / w, (l.centro[1] - l.alto / 2) / h, (l.centro[0] + l.largo / 2) / w, (l.centro[1] + l.alto / 2) / h]);
           return { ...b, cajas, primera: Math.min(...ls.map((l) => usados.get(l))), arriba: Math.min(...cajas.map((c) => c[1])), abajo: Math.max(...cajas.map((c) => c[3])) };
         });
+        // un título pegado a su párrafo se separa por el cambio de letra (negrita o más grande → normal), que el PDF dice y el modelo no ve
+        const cuerpo = estiloDelCuerpo(util);
+        if (cuerpo && opciones.partirEstilo !== false) bloques = bloques.flatMap((b, k) => partirPorEstilo(b, aplicado.bloques[k].lineas, cuerpo, (l) => usados.get(l), w, h));
       }
       const extremos = (t) => { const ys = lineas.slice(t.primero, t.ultimo).map((l) => vp.convertToViewportPoint(0, l.y)[1] / h); return { arriba: Math.min(...ys), abajo: Math.max(...ys) }; };
       for (const t of tablas) {
@@ -113,6 +118,8 @@
       }
       // un «título» que es una frase larga (más de 90 letras empezando con un número, o más de 200) es un párrafo: «172 Nell'estate del 1043 Grimaldo…»
       for (const b of bloques) if (b.clase === 'titulo' && (b.texto.length > 200 || (b.texto.length > 90 && /^\d+\s+\S/.test(b.texto)))) b.clase = 'parrafo';
+      // un bloque que empieza como leyenda («Figure 6.6: …», «Tabla 2. …», «Fig. 3 — …») es pie de foto aunque sea largo (el modelo pasa a párrafo los de más de 8 líneas)
+      for (const b of bloques) if (b.clase === 'parrafo' && b.texto.length < 900 && LEYENDA.test(b.texto)) b.clase = 'pie_de_foto';
       return Object.assign(bloques.concat(numeros).map(({ primera, ...b }) => b), extra);
     }
     return { pagina, cerrar() { hilo.terminate(); pendientes.clear(); } };
@@ -122,6 +129,8 @@
   // 3 páginas o más (los números cuentan como iguales: «Capítulo 2 · 45» y «Capítulo 2 · 46»), un número de página suelto en el borde, o la marca de imprenta
   // de un archivo de maquetación («… .indd 76 18-07-18»). `paginas`: listas de bloques de pagina() (null = página sin IA); cambia la clase en el lugar.
   const BORDE = 0.12;
+  // Comienzo de una leyenda: la palabra (en varios idiomas), un número (1, 6.6, IV, 3a) y un signo que la separa del texto («:», «.», «—», «)»)
+  const LEYENDA = /^\s*(fig(ure|ura|\.)?|tab(le|la|leau|ella|\.)|tav(ola|\.)?|abb(ildung|\.)?|gráfico|grafico|graphique|chart|imagen|image|immagine|foto|photo|mapa?|carte|lámina|planche|plate|cuadro)\s*[\dIVXivx]+([.,]\d+)*[a-z]?\s*[:.—–\-)]\s*\S/iu;
   const claveRepetida = (t) => t.toLowerCase().replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim();
   const NUMERO_SUELTO = /^[([-]?\s*([0-9]{1,4}|[ivxlcdm]{1,7})\s*[)\]-]?$/i;
   const IMPRENTA = /\.(indd|qxd|qxp)\b/i;
@@ -141,6 +150,42 @@
       }
     }
     return paginas;
+  }
+
+  // La letra del texto normal de la página: el tamaño y la negrita que llevan más letras (null si los renglones no traen datos del PDF).
+  function estiloDelCuerpo(util) {
+    const ls = util.filter((l) => l.pdf);
+    if (ls.length < 3) return null;
+    const porTam = new Map();
+    for (const l of ls) { const k = Math.round(l.pdf.tam * 2) / 2; porTam.set(k, (porTam.get(k) || 0) + l.texto.length); }
+    const tam = [...porTam.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const total = ls.reduce((a, l) => a + l.texto.length, 0);
+    return { tam, negrita: ls.reduce((a, l) => a + l.pdf.negrita * l.texto.length, 0) / total };
+  }
+  // Parte un bloque de párrafo donde hay un tramo corto de renglones destacados (negrita, o letra un 15 % más grande que la del texto) entre renglones
+  // de letra normal, o al principio del bloque seguido de letra normal: ese tramo es un título («Direzione scientifica» + los nombres de abajo).
+  // Un tramo de más de 3 renglones o de renglones largos no se toca (un párrafo entero en negrita no es un título).
+  const unirTextos = (ts) => ts.reduce((s, t0) => { const t = (t0 || '').trim(); if (!t) return s; if (!s) return t; return /\p{L}[-‐‑]$/u.test(s) && /^\p{Ll}/u.test(t) ? s.slice(0, -1) + t : s + ' ' + t; }, '');
+  function partirPorEstilo(b, ls, cuerpo, indice, w, h) {
+    if (b.clase !== 'parrafo' || ls.length < 2) return [b];
+    const destacado = (l) => l.pdf && ((cuerpo.negrita < 0.5 && l.pdf.negrita >= 0.8) || l.pdf.tam >= cuerpo.tam * 1.15) && l.texto.trim().length <= 150;
+    const normal = (l) => l.pdf && l.pdf.negrita <= 0.2 && Math.abs(l.pdf.tam - cuerpo.tam) <= cuerpo.tam * 0.06;
+    const tramos = [];   // [desde, hasta) de cada tramo destacado que se separa
+    for (let i = 0; i < ls.length;) {
+      if (!destacado(ls[i])) { i++; continue; }
+      let j = i; while (j < ls.length && destacado(ls[j])) j++;
+      if (j - i <= 3 && j < ls.length && normal(ls[j]) && (i === 0 || normal(ls[i - 1]))) tramos.push([i, j]);
+      i = j;
+    }
+    if (!tramos.length) return [b];
+    const parte = (desde, hasta, clase) => {
+      const xs = ls.slice(desde, hasta), cajas = xs.map((l) => [(l.centro[0] - l.largo / 2) / w, (l.centro[1] - l.alto / 2) / h, (l.centro[0] + l.largo / 2) / w, (l.centro[1] + l.alto / 2) / h]);
+      return { clase, texto: unirTextos(xs.map((l) => l.texto)), cajas, primera: Math.min(...xs.map(indice)), arriba: Math.min(...cajas.map((c) => c[1])), abajo: Math.max(...cajas.map((c) => c[3])) };
+    };
+    const partes = []; let k = 0;
+    for (const [i, j] of tramos) { if (i > k) partes.push(parte(k, i, 'parrafo')); partes.push(parte(i, j, 'titulo')); k = j; }
+    if (k < ls.length) partes.push(parte(k, ls.length, 'parrafo'));
+    return partes;
   }
 
   // Una pasada rápida por el texto del documento (sin dibujar): los renglones del borde (8 %) que se repiten en 3 páginas o más, con los números
