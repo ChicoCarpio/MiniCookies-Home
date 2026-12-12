@@ -260,11 +260,13 @@
   "herramientas": {
     "escanear-documento": {
       "es": ["Escáner de documentos", "Escaneá hojas con la cámara: detecta el papel, corrige la perspectiva, quita sombras y arma un PDF de varias páginas."],
-      "en": ["Document scanner", "Scan pages with your camera: it detects the paper, fixes the perspective, removes shadows and builds a multi-page PDF."]
+      "en": ["Document scanner", "Scan pages with your camera: it detects the paper, fixes the perspective, removes shadows and builds a multi-page PDF."],
+      "palabras": ["camara", "foto de un documento", "escaner del celular", "digitalizar", "scan with phone"]
     },
     "editor-de-color-de-imagen": {
       "es": ["Editor de color", "Exposición, contraste, sombras, reflejos, saturación, blanco y negro, claridad y grano."],
-      "en": ["Color editor", "Exposure, contrast, shadows, highlights, saturation, black & white, clarity and grain."]
+      "en": ["Color editor", "Exposure, contrast, shadows, highlights, saturation, black & white, clarity and grain."],
+      "palabras": ["brillo", "ajustar brillo", "retocar foto", "filtros", "brightness", "temperatura", "enhance photo"]
     },
     "administrar-diapositivas": {
       "es": ["Administrar / reordenar diapositivas", "Reordená o eliminá diapositivas sin re-renderizar nada."],
@@ -300,7 +302,8 @@
     },
     "arreglar-codificacion-texto": {
       "es": ["Arreglar codificación", "Quitar BOM, corregir acentos rotos y normalizar saltos de línea."],
-      "en": ["Fix encoding", "Remove BOM, fix broken accents and normalize line breaks."]
+      "en": ["Fix encoding", "Remove BOM, fix broken accents and normalize line breaks."],
+      "palabras": ["simbolos raros", "caracteres raros", "letras raras", "acentos rotos", "encoding", "utf-8", "mojibake"]
     },
     "buscar-reemplazar-word": {
       "es": ["Buscar y reemplazar", "Reemplazá texto en todo el documento, conservando el formato."],
@@ -308,7 +311,8 @@
     },
     "censurar-imagen": {
       "es": ["Pixelar o difuminar una zona", "Tapá una parte de una imagen con pixelado o desenfoque."],
-      "en": ["Pixelate or blur an area", "Cover part of an image with pixelation or blur."]
+      "en": ["Pixelate or blur an area", "Cover part of an image with pixelation or blur."],
+      "palabras": ["tapar cara", "difuminar cara", "pixelar", "blur face", "anonimizar", "tapar placa"]
     },
     "collage-imagenes": {
       "es": ["Crear collage de imágenes", "Combiná tus fotos en diseños tipo Instagram y elegí qué parte de cada una se ve."],
@@ -316,7 +320,8 @@
     },
     "administrador-contrasenas": {
       "es": ["Administrador de contraseñas", "Guardá tus contraseñas en una caja fuerte cifrada con una contraseña maestra."],
-      "en": ["Password manager", "Keep your passwords in a vault encrypted with a master password."]
+      "en": ["Password manager", "Keep your passwords in a vault encrypted with a master password."],
+      "palabras": ["guardar claves", "caja fuerte", "password manager"]
     },
     "comparador-texto": {
       "es": ["Comparar dos textos", "Mirá exactamente qué cambió entre dos versiones de un texto."],
@@ -336,11 +341,13 @@
     },
     "comprimir-imagen": {
       "es": ["Comprimir imagen", "Reducí el peso de JPG/PNG/WebP sin perder demasiada calidad."],
-      "en": ["Compress image", "Shrink JPG/PNG/WebP files without losing too much quality."]
+      "en": ["Compress image", "Shrink JPG/PNG/WebP files without losing too much quality."],
+      "palabras": ["achicar foto", "reducir peso foto", "que pese menos", "shrink photo"]
     },
     "contador-palabras": {
       "es": ["Contador de palabras", "Contá palabras, caracteres, párrafos y tiempo de lectura al instante."],
-      "en": ["Word counter", "Count words, characters, paragraphs and reading time instantly."]
+      "en": ["Word counter", "Count words, characters, paragraphs and reading time instantly."],
+      "palabras": ["cuantas palabras", "caracteres", "word count", "character count", "tiempo de lectura"]
     },
     "convertidor-mayusculas": {
       "es": ["Mayúsculas / minúsculas", "Convertí un texto a MAYÚSCULAS, minúsculas, Tipo Título y más."],
@@ -364,11 +371,13 @@
     },
     "desbloquear-pdf": {
       "es": ["Desbloquear PDF", "Quitar la contraseña de un PDF protegido (si la conocés)."],
-      "en": ["Unlock PDF", "Remove the password from a protected PDF (if you know it)."]
+      "en": ["Unlock PDF", "Remove the password from a protected PDF (if you know it)."],
+      "palabras": ["abrir pdf con clave", "quitar clave", "pdf protegido", "unlock pdf"]
     },
     "dictado-voz": {
       "es": ["Dictado por voz", "Grabá tu voz y convertila a texto, 100% en tu navegador — elegí entre modelo rápido o preciso."],
-      "en": ["Voice dictation", "Record your voice and turn it into text, 100% in your browser — choose a fast or an accurate model."]
+      "en": ["Voice dictation", "Record your voice and turn it into text, 100% in your browser — choose a fast or an accurate model."],
+      "palabras": ["audio a texto", "voz a texto", "transcribir", "hablar", "speech to text"]
     },
     "dividir-epub": {
       "es": ["Dividir EPUB", "Separá un libro en un mini-EPUB por capítulo."],
@@ -408,7 +417,8 @@
     },
     "tachar-pdf": {
       "es": ["Tachar texto de un PDF", "Oculta nombres o datos de verdad: el texto se borra del archivo."],
-      "en": ["Redact text in a PDF", "Hide names or data for real: the text is removed from the file."]
+      "en": ["Redact text in a PDF", "Hide names or data for real: the text is removed from the file."],
+      "palabras": ["censurar", "redactar datos", "ocultar nombres", "tachar nombres", "redact", "blackout"]
     },
     "editor-avanzado-imagen": {
       "es": ["Editor avanzado", "Editá por capas, cada una con su propia selección (zona o color) y sus propios ajustes."],
@@ -436,11 +446,13 @@
     },
     "enviar-archivos-qr": {
       "es": ["Enviar archivos con un QR", "Pasá archivos de un dispositivo a otro con un QR, directo y cifrado de extremo a extremo."],
-      "en": ["Send files with a QR code", "Move files between devices with a QR code, direct and end-to-end encrypted."]
+      "en": ["Send files with a QR code", "Move files between devices with a QR code, direct and end-to-end encrypted."],
+      "palabras": ["celular", "telefono", "computadora", "mandar archivos del celular a la computadora", "compartir archivos", "send files to phone", "transfer files", "sin cable"]
     },
     "extractor-contacto": {
       "es": ["Extraer emails, teléfonos y links", "Sacá todos los contactos y links de un texto pegado."],
-      "en": ["Extract emails, phone numbers and links", "Pull out every contact and link from a pasted text."]
+      "en": ["Extract emails, phone numbers and links", "Pull out every contact and link from a pasted text."],
+      "palabras": ["correo", "correos", "email", "emails", "mail", "telefono", "telefonos", "contactos", "enlaces", "urls"]
     },
     "extraer-imagenes": {
       "es": ["Extraer imágenes de PDF", "Sacar las imágenes embebidas dentro de un PDF."],
@@ -468,7 +480,8 @@
     },
     "extraer-paginas": {
       "es": ["Extraer páginas", "Sacar un rango o selección de páginas a un PDF nuevo."],
-      "en": ["Extract pages", "Pull a range or selection of pages into a new PDF."]
+      "en": ["Extract pages", "Pull a range or selection of pages into a new PDF."],
+      "palabras": ["sacar paginas", "separar paginas", "pick pages"]
     },
     "extraer-texto-powerpoint": {
       "es": ["Extraer texto de PowerPoint", "Sacar todo el texto de una .pptx a texto plano, por diapositiva."],
@@ -488,7 +501,8 @@
     },
     "generador-contrasenas": {
       "es": ["Generador de contraseñas", "Contraseñas aleatorias seguras, criptográficamente robustas."],
-      "en": ["Password generator", "Secure, cryptographically strong random passwords."]
+      "en": ["Password generator", "Secure, cryptographically strong random passwords."],
+      "palabras": ["clave segura", "contrasena aleatoria", "password generator", "strong password"]
     },
     "generador-lorem-ipsum": {
       "es": ["Generador de Lorem Ipsum", "Texto de relleno para maquetas y pruebas, por párrafos, oraciones o palabras."],
@@ -500,7 +514,8 @@
     },
     "generador-stickers": {
       "es": ["Generador de stickers", "Recortá el sujeto de una foto con IA y armá un sticker con borde de color."],
-      "en": ["Sticker generator", "Cut out the subject of a photo with AI and build a sticker with a colored border."]
+      "en": ["Sticker generator", "Cut out the subject of a photo with AI and build a sticker with a colored border."],
+      "palabras": ["quitar fondo", "sin fondo", "borrar fondo", "recortar sujeto", "fondo transparente", "remove background", "background remover", "cut out"]
     },
     "generar-favicon": {
       "es": ["Generar favicon", "Generá tu favicon en todos los tamaños estándar (16 a 512px)."],
@@ -532,11 +547,13 @@
     },
     "flujos": {
       "es": ["Flujos: encadenar herramientas", "Armá una cadena de pasos (leer QR, recortar, comprimir, pasar a PDF…) y aplicala a muchos archivos de una vez."],
-      "en": ["Flows: chain tools", "Build a chain of steps (read QR, crop, compress, turn into PDF…) and apply it to many files at once."]
+      "en": ["Flows: chain tools", "Build a chain of steps (read QR, crop, compress, turn into PDF…) and apply it to many files at once."],
+      "palabras": ["automatizar", "varios pasos", "en lote", "encadenar", "automation", "batch"]
     },
     "lector-codigos": {
       "es": ["Lector de códigos QR y de barras", "Leé un código desde una imagen, un PDF o un documento, o con la cámara."],
-      "en": ["QR and barcode reader", "Read a code from an image, a PDF or a document, or with your camera."]
+      "en": ["QR and barcode reader", "Read a code from an image, a PDF or a document, or with your camera."],
+      "palabras": ["escanear qr", "leer codigo de barras", "scan qr"]
     },
     "marca-agua-epub": {
       "es": ["Agregar texto a cada capítulo", "Aviso, copyright o \"muestra gratuita\" al principio o final de cada capítulo."],
@@ -576,19 +593,23 @@
     },
     "ocr-pdf": {
       "es": ["OCR de PDF e imágenes escaneadas", "Convertí un PDF o imágenes escaneadas en un PDF con texto buscable/seleccionable, o extraelo a .txt."],
-      "en": ["OCR for scanned PDFs and images", "Turn a scanned PDF or images into a PDF with searchable/selectable text, or extract it to .txt."]
+      "en": ["OCR for scanned PDFs and images", "Turn a scanned PDF or images into a PDF with searchable/selectable text, or extract it to .txt."],
+      "palabras": ["texto de una foto", "imagen a texto", "leer texto de una imagen", "pdf escaneado", "reconocer texto", "extract text from image", "scanned pdf"]
     },
     "optimizar-pdf": {
       "es": ["Comprimir / optimizar PDF", "Reducir el peso de un PDF (distinto de comprimir imágenes sueltas)."],
-      "en": ["Compress / optimize PDF", "Reduce a PDF's file size (different from compressing standalone images)."]
+      "en": ["Compress / optimize PDF", "Reduce a PDF's file size (different from compressing standalone images)."],
+      "palabras": ["achicar pdf", "pdf pesado", "reducir peso pdf", "shrink pdf", "pdf muy grande"]
     },
     "ordenar-lineas-texto": {
       "es": ["Ordenar líneas", "Orden alfabético o numérico de las líneas de un .txt."],
-      "en": ["Sort lines", "Sort the lines of a .txt file alphabetically or numerically."]
+      "en": ["Sort lines", "Sort the lines of a .txt file alphabetically or numerically."],
+      "palabras": ["alfabeticamente", "alfabetico", "orden alfabetico", "sort lines alphabetically", "de la a a la z"]
     },
     "paleta-colores-imagen": {
       "es": ["Extraer paleta de colores", "Sacá los colores dominantes con su código, usá el cuentagotas y armá esquemas de color."],
-      "en": ["Extract color palette", "Get an image's dominant colors with their hex code, use the eyedropper and build color schemes."]
+      "en": ["Extract color palette", "Get an image's dominant colors with their hex code, use the eyedropper and build color schemes."],
+      "palabras": ["colores de una foto", "color de una imagen", "colors from an image", "color picker", "cuentagotas"]
     },
     "pdf-a-pdfa": {
       "es": ["PDF ↔ PDF/A", "Convertir a PDF/A para archivo a largo plazo, o quitar la marca PDF/A."],
@@ -616,7 +637,8 @@
     },
     "proteger-pdf": {
       "es": ["Proteger PDF", "Poner contraseña a un PDF para que no cualquiera lo abra."],
-      "en": ["Protect PDF", "Password-protect a PDF so not just anyone can open it."]
+      "en": ["Protect PDF", "Password-protect a PDF so not just anyone can open it."],
+      "palabras": ["poner clave", "cifrar pdf", "encrypt", "password protect"]
     },
     "quitar-duplicados-texto": {
       "es": ["Quitar líneas duplicadas o vacías", "Limpiá líneas repetidas y/o vacías de un .txt."],
@@ -628,7 +650,8 @@
     },
     "quitar-metadatos-imagen": {
       "es": ["Quitar metadatos EXIF", "Sacá cámara, fecha y ubicación GPS de una foto antes de compartirla."],
-      "en": ["Remove EXIF metadata", "Strip camera, date and GPS location from a photo before sharing it."]
+      "en": ["Remove EXIF metadata", "Strip camera, date and GPS location from a photo before sharing it."],
+      "palabras": ["gps", "ubicacion", "privacidad", "exif", "remove location"]
     },
     "recortar-imagen": {
       "es": ["Recortar imagen", "Recortá una imagen arrastrando la selección, libre o con relación de aspecto fija."],

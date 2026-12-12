@@ -59,6 +59,9 @@ export function leerCatalogo(raiz) {
         errores.push(`"${h}": falta título o descripción en "${idioma}"`);
       }
     }
+    if (t.palabras !== undefined && (!Array.isArray(t.palabras) || !t.palabras.length || t.palabras.some((x) => typeof x !== 'string' || !x.trim()))) {
+      errores.push(`"${h}": "palabras" tiene que ser una lista de textos no vacíos`);
+    }
   }
 
   const conCategoria = new Set();
@@ -170,8 +173,11 @@ ${tarjetas(g.herramientas).join('\n')}
     for (const lista of Object.values(catalogo.categorias)) {
       for (const [h, icono] of Object.entries(lista)) if (!vistas.has(h)) vistas.set(h, icono);
     }
+    const categoriasDe = (h) => Object.entries(catalogo.categorias).filter(([, l]) => h in l).map(([c]) => c);
     const lista = [...vistas].map(([h, icono]) => ({
       h: h + '.html', i: icono, u: (opciones.hrefDe && opciones.hrefDe(h)) || undefined, es: catalogo.herramientas[h].es, en: catalogo.herramientas[h].en,
+      c: categoriasDe(h), // para saber de qué formato es aunque su texto no lo diga
+      p: catalogo.herramientas[h].palabras, // palabras con las que la gente la llama y que no están en su título ni su descripción (buscador por intención)
     }));
     html = html.replace('{{CATALOGO_BUSCADOR}}', () => JSON.stringify(lista));
   }

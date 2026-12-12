@@ -16,7 +16,7 @@ window.i18nPagina = {
     'meta-descripcion': 'Herramientas gratis. Cero archivos subidos. {{HERRAMIENTAS}} utilidades para PDF, Word, Excel, PowerPoint, EPUB, Markdown, texto e imágenes, sin registro y sin instalar nada.',
     'hero-subtitulo': '{{HERRAMIENTAS}} herramientas gratis para PDF, Word, Excel, imágenes y más. Sin registro, sin instalar nada, sin que tus archivos salgan de tu equipo.',
     'buscador-etiqueta': 'Buscar herramienta',
-    'buscador-placeholder': 'Buscar entre las herramientas…',
+    'buscador-placeholder': 'Buscar herramienta o escribir qué querés hacer…',
     'sin-resultados': 'Ninguna herramienta coincide con esa búsqueda.',
     'resultados-titulo': 'Resultados',
     'ver-todas': 'Ver las {{HERRAMIENTAS}} herramientas en una sola página →',
@@ -83,7 +83,7 @@ window.i18nPagina = {
     'meta-descripcion': 'Free tools. Zero uploads. {{HERRAMIENTAS}} utilities for PDF, Word, Excel, PowerPoint, EPUB, Markdown, text and images — no sign-up, nothing to install.',
     'hero-subtitulo': '{{HERRAMIENTAS}} free tools for PDF, Word, Excel, images and more. No sign-up, nothing to install, and your files never leave your device.',
     'buscador-etiqueta': 'Search tools',
-    'buscador-placeholder': 'Search the tools…',
+    'buscador-placeholder': 'Search a tool or type what you want to do…',
     'sin-resultados': 'No tool matches that search.',
     'resultados-titulo': 'Results',
     'ver-todas': 'See all {{HERRAMIENTAS}} tools on one page →',
@@ -173,7 +173,7 @@ window.i18nPagina = {
       <span class="lupa" aria-hidden="true">🔍</span>
       <input type="search" id="buscador" autocomplete="off"
              aria-label="Buscar herramienta" data-i18n-attr="aria-label:buscador-etiqueta;placeholder:buscador-placeholder"
-             placeholder="Buscar entre las herramientas…">
+             placeholder="Buscar herramienta o escribir qué querés hacer…">
     </div>
 
     <div class="aviso-privacidad" data-i18n="aviso-privacidad">
@@ -347,10 +347,11 @@ window.i18nPagina = {
   </div>
 </main>
 
+<script src="assets/js/buscador-intencion.js"></script>
 <script>
-/* Buscador de herramientas: filtra en el navegador sobre la lista de abajo.
-   Sin acentos y sin distinguir mayúsculas, para que "grafico" encuentre
-   "gráfico". Mientras hay texto se ocultan los bloques de categorías. */
+/* Buscador de herramientas: busca en el navegador sobre la lista de abajo y entiende lo que
+   la persona quiere hacer ("quiero pasar un pdf a word"): assets/js/buscador-intencion.js.
+   Sin acentos y sin distinguir mayúsculas. Mientras hay texto se ocultan los bloques de categorías. */
 (function () {
   var HERRAMIENTAS = {{CATALOGO_BUSCADOR}};
   var entrada = document.getElementById('buscador');
@@ -358,10 +359,6 @@ window.i18nPagina = {
   var grid = document.getElementById('gridResultados');
   var vacio = document.getElementById('sinResultados');
   var categorias = document.getElementById('categorias');
-
-  function normalizar(s) {
-    return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
 
   // El idioma lo dice la página (/ o /en/), no localStorage: la portada tiene
   // gemela en inglés con URL propia, y en /en/ sin preferencia guardada el
@@ -371,18 +368,14 @@ window.i18nPagina = {
   }
 
   function pintar() {
-    var texto = normalizar(entrada.value.trim());
+    var texto = entrada.value.trim();
     if (!texto) {
       seccion.hidden = true;
       categorias.hidden = false;
       return;
     }
     var lang = idioma();
-    var partes = texto.split(/\s+/);
-    var hallados = HERRAMIENTAS.filter(function (t) {
-      var campo = normalizar((t[lang] || t.es).join(' '));
-      return partes.every(function (p) { return campo.indexOf(p) !== -1; });
-    });
+    var hallados = BuscadorIntencion.buscar(texto, HERRAMIENTAS).map(function (r) { return r.t; });
     grid.innerHTML = '';
     hallados.forEach(function (t) {
       var textos = t[lang] || t.es;
