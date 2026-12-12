@@ -26,6 +26,9 @@
 // Etapa 4 (2026-11-13):
 //   ordenar-lineas, quitar-lineas, encabezado-pie-texto, arreglar-codificacion   TextoRetoques (sus 4 páginas)   texto -> texto
 //   reparar-pdf         PdfReparar (reparar-pdf.html)                 pdf -> pdf
+// Etapa 5 (2026-12-12):
+//   clasificar-documento, extraer-datos, informe-tabla   DocumentoCampos (documento-campos.js)   pdf|texto -> igual; informe: todos -> .csv
+//   El OCR deja su texto en datos.texto; las condiciones de un paso (flujos.js) y estos módulos lo leen.
 //
 // Un módulo que junta (forma 'juntar', como unir-pdf) es el que se usa para unir varias entradas, pero el tramo
 // común acepta cualquier módulo que reciba lo que llega de todas: unir PDF es solo el primero de ese tipo.
@@ -406,6 +409,7 @@
   // Las piezas que miran archivo.name o archivo.type reciben un File con el nombre y el tipo de la ficha.
   const comoArchivo = (f, tipo) => new File([f.blob], f.nombre, { type: tipo || f.blob.type || '' });
   const fichaPdf = (f, bytes) => ({ ...f, blob: new Blob([bytes], { type: 'application/pdf' }), nombre: F.base(f.nombre) + '.pdf', tipo: 'pdf' });
+  const MAX_TEXTO = 200000;   // lo que se guarda del texto de un archivo en su ficha (datos.texto)
   const fichaTexto = (f, texto) => ({ ...f, blob: new Blob([texto], { type: 'text/plain;charset=utf-8' }), nombre: F.base(f.nombre) + '.txt', tipo: 'texto' });
   const SEPARADOR_PAGINA = { es: '\n\n--- Página siguiente ---\n\n', en: '\n\n--- Next page ---\n\n' };   // como en ocr-pdf y pdf-texto
   const separador = () => SEPARADOR_PAGINA[(window.idiomaActual && idiomaActual()) === 'en' ? 'en' : 'es'];
@@ -517,8 +521,8 @@
     terminar: cerrarMotoresOcr,
     simultaneos: OCR_SIMULTANEOS,
     async ejecutar(f, o) {
-      const { pdf } = await reconocer(f, o);
-      return fichaPdf(f, await pdf.save());
+      const { pdf, texto } = await reconocer(f, o);
+      return { ...fichaPdf(f, await pdf.save()), datos: { ...f.datos, texto: texto.slice(0, MAX_TEXTO) } };   // el texto sigue en la ficha: «Clasificar» y las condiciones lo leen
     },
   });
   F.registrar({
@@ -533,7 +537,7 @@
     simultaneos: OCR_SIMULTANEOS,
     async ejecutar(f, o) {
       const { texto } = await reconocer(f, o);
-      return fichaTexto(f, texto);
+      return { ...fichaTexto(f, texto), datos: { ...f.datos, texto: texto.slice(0, MAX_TEXTO) } };
     },
   });
 
@@ -1020,6 +1024,87 @@
         if (e.codigo === 'sin-nada' || e.codigo === 'sin-paginas') throw fallo({ es: 'no se pudo rescatar ninguna página', en: 'no page could be rescued' });
         throw e;
       }
+    },
+  });
+
+  // ---------- 35. Clasificar, extraer datos e informe en tabla (2026-12-12) ----------
+  // Reglas que se ven y se cambian (DocumentoCampos), sin IA: cada archivo lleva su texto en datos.texto (lo pone el OCR, o se lee del PDF
+  // o del .txt), y estos módulos le agregan datos.clase y datos.campos. Las condiciones de un paso («solo si…») también leen ese texto.
+  const prepararCampos = async () => { await PDF_LIB(); await js('pdfjs.js'); await js('tablas-texto.js'); await js('pdf-texto.js'); await js('documento-campos.js'); };
+  /** El texto de un archivo: el de su ficha, el del .txt o el del PDF (un escaneo sin texto pide pasar antes por el OCR). */
+  async function textoDeFicha(f) {
+    if (typeof f.datos.texto === 'string') return f.datos.texto;
+    if (f.tipo === 'texto') return f.blob.text();
+    if (f.tipo === 'pdf') {
+      const { texto, sinTexto } = await textoDePdf(f.blob, separador());
+      if (sinTexto) throw fallo({ es: 'es un escaneo sin texto: pasalo antes por el OCR', en: 'it is a scan with no text: run it through OCR first' });
+      return texto;
+    }
+    throw fallo({ es: 'no tiene texto: pasalo antes por el OCR', en: 'it has no text: run it through OCR first' });
+  }
+
+  F.registrar({
+    id: 'clasificar-documento',
+    icono: '🗂️',
+    nombre: { es: 'Clasificar documento por palabras', en: 'Classify document by words' },
+    descripcion: { es: 'Lee el texto del archivo (el del OCR, el del PDF o el del .txt) y le pone una clase según las palabras que aparecen: la que más palabras suma. Las reglas son tuyas, con el formato «Clase: palabra, palabra; Otra clase: palabra». Después se pueden poner condiciones («solo si su clase es…») o dejar cada archivo en una carpeta de su clase.', en: 'Reads the text of the file (from OCR, the PDF or the .txt) and gives it a class based on the words that appear: the class with the most words wins. The rules are yours, in the form “Class: word, word; Other class: word”. Later steps can have conditions (“only if its class is…”) or put each file in a folder named after its class.' },
+    entra: ['pdf', 'texto'], sale: 'igual', forma: 'uno',
+    opciones: [
+      { id: 'reglas', tipo: 'texto', defecto: 'Factura: factura, invoice, total a pagar; Recibo: recibo, receipt, comprobante; Contrato: contrato, contract, clausula; Carta: estimado, atentamente, dear sir', max: 800,
+        etiqueta: { es: 'Clases y palabras', en: 'Classes and words' } },
+      { id: 'sinClase', tipo: 'texto', defecto: 'Sin clasificar', max: 40, etiqueta: { es: 'Clase si ninguna coincide', en: 'Class if none matches' } },
+      { id: 'carpeta', tipo: 'casilla', defecto: false, etiqueta: { es: 'Poner cada archivo en una carpeta de su clase (en el .zip)', en: 'Put each file in a folder of its class (in the .zip)' } },
+    ],
+    preparar: prepararCampos,
+    async ejecutar(f, o) {
+      const texto = await textoDeFicha(f);
+      const clase = DocumentoCampos.clasificar(texto, DocumentoCampos.leerReglas(o.reglas), o.sinClase);
+      const limpia = clase.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Sin clasificar';
+      return { ...f, nombre: o.carpeta && f.nombre.indexOf('/') === -1 ? `${limpia}/${f.nombre}` : f.nombre, datos: { ...f.datos, texto: texto.slice(0, MAX_TEXTO), clase } };
+    },
+  });
+
+  F.registrar({
+    id: 'extraer-datos',
+    icono: '🔎',
+    nombre: { es: 'Extraer datos (fecha, total, número, correo)', en: 'Extract data (date, total, number, email)' },
+    descripcion: { es: 'Busca en el texto del archivo la fecha, el total, el número de factura o de recibo y el correo, y los guarda para el «Informe en tabla». Son reglas de texto, no IA: si el documento tiene un formato raro, revisá la tabla antes de usarla.', en: 'Looks in the text of the file for the date, the total, the invoice or receipt number and the email, and keeps them for the “Table report”. They are text rules, not AI: if the document has an unusual layout, check the table before relying on it.' },
+    entra: ['pdf', 'texto'], sale: 'igual', forma: 'uno',
+    opciones: [
+      { id: 'fecha', tipo: 'casilla', defecto: true, etiqueta: { es: 'Fecha', en: 'Date' } },
+      { id: 'total', tipo: 'casilla', defecto: true, etiqueta: { es: 'Total', en: 'Total' } },
+      { id: 'numero', tipo: 'casilla', defecto: true, etiqueta: { es: 'Número de factura o recibo', en: 'Invoice or receipt number' } },
+      { id: 'correo', tipo: 'casilla', defecto: false, etiqueta: { es: 'Correo electrónico', en: 'Email address' } },
+    ],
+    preparar: prepararCampos,
+    async ejecutar(f, o) {
+      const texto = await textoDeFicha(f);
+      const campos = DocumentoCampos.extraer(texto, ['fecha', 'total', 'numero', 'correo'].filter((c) => o[c]));
+      return { ...f, datos: { ...f.datos, texto: texto.slice(0, MAX_TEXTO), campos: { ...(f.datos.campos || {}), ...campos } } };
+    },
+  });
+
+  F.registrar({
+    id: 'informe-tabla',
+    icono: '📊',
+    nombre: { es: 'Informe en tabla (.csv para Excel)', en: 'Table report (.csv for Excel)' },
+    descripcion: { es: 'Junta todos los archivos en una tabla: una fila por archivo, con su clase, la fecha, el total, el número y los códigos que tenga. Se abre en Excel. Los archivos en sí no siguen: el resultado es solo la tabla.', en: 'Gathers all the files into one table: one row per file, with its class, date, total, number and any codes it has. It opens in Excel. The files themselves do not go on: the result is just the table.' },
+    entra: ['imagen', 'pdf', 'documento', 'texto'], sale: 'documento', forma: 'juntar',
+    opciones: [
+      { id: 'separador', tipo: 'select', defecto: ';', etiqueta: { es: 'Separador de columnas', en: 'Column separator' },
+        valores: [{ valor: ';', es: 'Punto y coma (Excel en español)', en: 'Semicolon (Excel in Spanish)' }, { valor: ',', es: 'Coma (Excel en inglés)', en: 'Comma (Excel in English)' }] },
+    ],
+    preparar: async () => { await js('documento-campos.js'); },
+    async ejecutar(fichas, o) {
+      const en = (window.idiomaActual && idiomaActual()) === 'en';
+      const columnas = en ? ['File', 'Class', 'Date', 'Total', 'Number', 'Email', 'Codes'] : ['Archivo', 'Clase', 'Fecha', 'Total', 'Número', 'Correo', 'Códigos'];
+      const filas = fichas.map((f) => {
+        const c = f.datos.campos || {};
+        return [f.origen || f.nombre, f.datos.clase || '', c.fecha || '', c.total || '', c.numero || '', c.correo || '', (f.datos.codigos || []).map((x) => x.texto).join(' | ')];
+      });
+      const nombre = en ? 'report.csv' : 'informe.csv';
+      const blob = new Blob([DocumentoCampos.csv(columnas, filas, o.separador)], { type: 'text/csv;charset=utf-8' });
+      return { nombre, blob, tipo: 'documento', datos: {}, origen: nombre };
     },
   });
 

@@ -8,6 +8,7 @@
 //   FlujosPagina.CLAVE_ACTUAL               clave de localStorage del flujo abierto en el editor
 //   FlujosPagina.texto(obj) / rellenar(clave, valores) / nombreTipos(tipos) / textoError(error)
 //   FlujosPagina.campoOpcion(paso, op, alCambiar)   label.campo con el control de una opción (cambia paso.opciones)
+//   FlujosPagina.campoCondicion(paso, alCambiar) / textoCondicion(si)   los controles de «solo si…» de un paso (cambia paso.si) y su texto
 //   FlujosPagina.pintarDiagrama(contenedor, flujo)  el diagrama de cajas y flechas (.diagrama-flujo), solo para mirar
 //   FlujosPagina.aceptaDe(flujo)            el accept del <input type="file"> según lo que reciben las entradas
 //   FlujosPagina.ejecutar({ flujo, archivos, elementos, ocupar })   corre el flujo y pinta el resultado
@@ -43,6 +44,11 @@ window.i18nPieza = {
     'listo-nota-opciones': 'Podés cambiar las opciones de cada paso antes de ejecutar.',
     'boton-personalizar': '✏️ Personalizar este flujo',
     'listo-recibe': 'Recibe {tipos}.',
+    // Condiciones de un paso
+    'cond-cuando': 'Cuándo ejecutar este paso', 'cond-siempre': 'Con todos los archivos', 'cond-solo-si': 'Solo con los archivos que cumplan una condición',
+    'cond-criterio': 'Condición', 'cond-valor': 'Valor', 'cond-resultado': 'Se ejecuta si', 'cond-cumple': 'la cumple', 'cond-no-cumple': 'no la cumple',
+    'cond-nota': 'Los archivos que no entran en el paso siguen su camino sin cambios.', 'cond-si': 'solo si {c}', 'cond-no': 'solo si NO: {c}',
+    'error-condicion': 'El paso {n} junta todo en uno y no puede tener una condición.',
   },
   en: {
     'titulo-diagrama': 'Your flow at a glance', 'boton-ampliar': '⤢ See it large', 'boton-cerrar': 'Close',
@@ -67,6 +73,11 @@ window.i18nPieza = {
     'listo-nota-opciones': 'You can change the options of each step before running it.',
     'boton-personalizar': '✏️ Customize this flow',
     'listo-recibe': 'Takes {tipos}.',
+    // Step conditions
+    'cond-cuando': 'When to run this step', 'cond-siempre': 'With every file', 'cond-solo-si': 'Only with files that meet a condition',
+    'cond-criterio': 'Condition', 'cond-valor': 'Value', 'cond-resultado': 'Runs if', 'cond-cumple': 'it meets it', 'cond-no-cumple': 'it does not meet it',
+    'cond-nota': 'Files that do not enter the step go on unchanged.', 'cond-si': 'only if {c}', 'cond-no': 'only if NOT: {c}',
+    'error-condicion': 'Step {n} joins everything into one and cannot have a condition.',
   },
 };
 
@@ -87,6 +98,77 @@ window.i18nPieza = {
 
   // «imágenes», «imágenes o PDF», «imágenes, PDF o documentos»… en un orden fijo.
   const ORDEN_TIPOS = ['imagen', 'pdf', 'documento', 'texto'];
+  // ---------- condición de un paso ----------
+  /** La condición en palabras («El texto reconocido contiene «factura»»), o '' si el paso no tiene. */
+  function textoCondicion(si) {
+    const c = F.condicionValida(si);
+    if (!c) return '';
+    const def = F.CRITERIOS.find((x) => x.id === c.criterio);
+    let v = '';
+    if (def.valor) {
+      const sel = def.valor.tipo === 'select' ? def.valor.valores.find((x) => x.valor === c.valor) : null;
+      v = sel ? texto(sel) : def.valor.tipo === 'texto' ? `«${c.valor}»` : String(c.valor);
+    }
+    return rellenar(c.negar ? 'cond-no' : 'cond-si', { c: (texto(def.etiqueta).toLowerCase() + ' ' + v).trim() });
+  }
+
+  /** Los controles de la condición de un paso (cambia paso.si). */
+  function campoCondicion(paso, alCambiar) {
+    const avisar = alCambiar || (() => {});
+    const raiz = el('div', 'controles');
+    const pintar = () => {
+      raiz.textContent = '';
+      const cuando = document.createElement('select');
+      [['siempre', t('cond-siempre')], ['si', t('cond-solo-si')]].forEach(([v, x]) => { const o = el('option', '', x); o.value = v; cuando.appendChild(o); });
+      cuando.value = paso.si ? 'si' : 'siempre';
+      cuando.addEventListener('change', () => {
+        if (cuando.value === 'siempre') delete paso.si;
+        else paso.si = { criterio: 'tipo', valor: 'imagen', negar: false };
+        avisar(); pintar();
+      });
+      const lab = el('label', 'campo'); lab.append(el('span', '', t('cond-cuando')), cuando); raiz.appendChild(lab);
+      if (!paso.si) return;
+      const def = F.CRITERIOS.find((x) => x.id === paso.si.criterio);
+      const criterio = document.createElement('select');
+      F.CRITERIOS.forEach((c) => { const o = el('option', '', texto(c.etiqueta)); o.value = c.id; criterio.appendChild(o); });
+      criterio.value = def.id;
+      criterio.addEventListener('change', () => {
+        const nuevo = F.CRITERIOS.find((x) => x.id === criterio.value);
+        paso.si = { criterio: nuevo.id, valor: nuevo.valor ? nuevo.valor.defecto : null, negar: paso.si.negar };
+        avisar(); pintar();
+      });
+      const l1 = el('label', 'campo'); l1.append(el('span', '', t('cond-criterio')), criterio); raiz.appendChild(l1);
+      if (def.valor) {
+        let valor;
+        if (def.valor.tipo === 'select') {
+          valor = document.createElement('select');
+          def.valor.valores.forEach((v) => { const o = el('option', '', texto(v)); o.value = v.valor; valor.appendChild(o); });
+          valor.value = paso.si.valor;
+        } else {
+          valor = document.createElement('input');
+          valor.type = def.valor.tipo === 'numero' ? 'number' : 'text';
+          if (def.valor.tipo === 'numero') Object.assign(valor, { min: def.valor.min, max: def.valor.max, step: 0.5 });
+          else valor.maxLength = 100;
+          valor.value = paso.si.valor == null ? '' : paso.si.valor;
+        }
+        valor.addEventListener('change', () => {
+          // Un texto vacío no filtra nada: la condición vuelve a «con todos los archivos» hasta que haya una palabra.
+          paso.si.valor = def.valor.tipo === 'numero' ? Number(valor.value) : valor.value;
+          avisar();
+        });
+        const l2 = el('label', 'campo'); l2.append(el('span', '', t('cond-valor')), valor); raiz.appendChild(l2);
+      }
+      const resultado = document.createElement('select');
+      [[false, t('cond-cumple')], [true, t('cond-no-cumple')]].forEach(([v, x]) => { const o = el('option', '', x); o.value = String(v); resultado.appendChild(o); });
+      resultado.value = String(!!paso.si.negar);
+      resultado.addEventListener('change', () => { paso.si.negar = resultado.value === 'true'; avisar(); });
+      const l3 = el('label', 'campo'); l3.append(el('span', '', t('cond-resultado')), resultado); raiz.appendChild(l3);
+      raiz.appendChild(el('p', 'nota-suave', t('cond-nota')));
+    };
+    pintar();
+    return raiz;
+  }
+
   function nombreTipos(tipos) {
     if (!tipos || !tipos.length) return t('tipo-nada');
     const nombres = ORDEN_TIPOS.filter((x) => tipos.includes(x)).map((x) => t('tipo-' + x));
@@ -95,6 +177,7 @@ window.i18nPieza = {
 
   function textoError(e) {
     if (e.motivo === 'juntar') return rellenar('error-juntar', { n: e.paso + 1, e: e.entrada + 1 });
+    if (e.motivo === 'condicion') return rellenar('error-condicion', { n: e.paso + 1 });
     if (e.motivo === 'vacia') return rellenar('error-entrada-vacia', { e: e.entrada + 1 });
     if (e.entrada === 'comun') return rellenar('error-tipo-comun', { n: e.paso + 1 });
     return rellenar('error-tipo', { n: e.paso + 1, e: e.entrada + 1 });
@@ -333,5 +416,5 @@ window.i18nPieza = {
     pintar();
   }
 
-  window.FlujosPagina = { CLAVE_ACTUAL, texto, rellenar, nombreTipos, textoError, campoOpcion, pintarDiagrama, aceptaDe, ejecutar, limpiarResultado, montarListo };
+  window.FlujosPagina = { CLAVE_ACTUAL, texto, rellenar, nombreTipos, textoError, campoOpcion, campoCondicion, textoCondicion, pintarDiagrama, aceptaDe, ejecutar, limpiarResultado, montarListo };
 })();

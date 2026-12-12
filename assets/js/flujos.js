@@ -26,6 +26,7 @@
 //   Flujos.tipoDeArchivo(archivo)            'imagen' | 'pdf' | 'documento' | 'texto' | null
 //                                            documento: Word, Excel/CSV, PowerPoint, EPUB o Markdown (los formatos de
 //                                            ArchivoAPdf, que la página carga); texto: .txt
+//   Flujos.CRITERIOS / cumple(ficha, si) / condicionValida(si)   condiciones de un paso (`paso.si`): ver «condiciones» más abajo
 //   Flujos.normalizar(flujo)                 flujo limpio { entradas, comun, recibe? }; acepta también la forma vieja (una lista de pasos)
 //   Flujos.guardadas() / guardar(nombre, flujo) / borrar(nombre)       en este navegador (localStorage)
 //   Flujos.exportar(nombre, flujo) -> Blob   archivo .json para guardar o pasar a otro equipo
@@ -73,6 +74,26 @@
   // ---------- tipos ----------
   const salida = (m, tipo) => (m.sale === 'igual' ? tipo : m.sale);
 
+  /**
+   * Tipos que siguen a un paso `p` (módulo `m`) si le entran los de `t`. Un paso con condición (`p.si`) deja pasar sin cambios lo que no
+   * cumple y lo que no recibe: a lo que sale se le suman los tipos de entrada. null si el paso no recibe nada de lo que le llega o, sin
+   * condición, si algún tipo no lo recibe.
+   */
+  function tiposTras(p, m, t) {
+    const sirven = t.filter((x) => m.entra.includes(x));
+    if (!sirven.length) return p.si ? t.slice() : null;   // con condición, lo que el módulo no recibe pasa de largo
+    if (p.si) return [...new Set([...t, ...sirven.map((x) => salida(m, x))])];
+    return sirven.length === t.length ? [...new Set(t.map((x) => salida(m, x)))] : null;
+  }
+  /** Como tiposTras pero descartando lo que el paso no recibe (para ofrecer el paso siguiente); [] si no recibe nada. */
+  function tiposTrasLaxo(p, m, t) {
+    const sirven = t.filter((x) => m.entra.includes(x));
+    if (!sirven.length) return p.si ? t.slice() : [];
+    return [...new Set([...(p.si ? t : []), ...sirven.map((x) => salida(m, x))])];
+  }
+  /** Los tipos que recibe el primer paso de una entrada: con condición, cualquiera (lo que no cumple pasa de largo). */
+  const tiposAlInicio = (pasos) => (pasos.length && modulo(pasos[0].id) && !pasos[0].si ? modulo(pasos[0].id).entra.slice() : TIPOS.slice());
+
   /** Módulos que reciben todos los tipos dados (lo que llega puede ser una mezcla, p. ej. al tramo común). */
   function compatibles(tipos) {
     const t = Array.isArray(tipos) ? tipos : tipos ? [tipos] : [];
@@ -84,8 +105,9 @@
     let t = [...new Set(tipos)];
     for (const p of pasos) {
       const m = modulo(p.id);
-      if (!m || !t.length || !t.every((x) => m.entra.includes(x))) return null;
-      t = [...new Set(t.map((x) => salida(m, x)))];
+      if (!m || !t.length) return null;
+      t = tiposTras(p, m, t);
+      if (!t) return null;
     }
     return t;
   }
@@ -95,13 +117,12 @@
    * no pase, se avisa al cargar los archivos). Sin pasos: todos los tipos. Sirve para ofrecer el paso siguiente.
    */
   function tiposTrasPasos(pasos) {
-    let t = pasos.length && modulo(pasos[0].id) ? modulo(pasos[0].id).entra.slice() : TIPOS.slice();
+    let t = tiposAlInicio(pasos);
     for (const p of pasos) {
       const m = modulo(p.id);
       if (!m) return [];
-      t = t.filter((x) => m.entra.includes(x));
+      t = tiposTrasLaxo(p, m, t);
       if (!t.length) return [];
-      t = [...new Set(t.map((x) => salida(m, x)))];
     }
     return t;
   }
@@ -163,25 +184,25 @@
         const m = modulo(pasos[k].id);
         if (!m) return { entrada: i, paso: k, motivo: 'modulo' };
         if (varias && m.forma === 'juntar') return { entrada: i, paso: k, motivo: 'juntar' };
+        if (pasos[k].si && m.forma === 'juntar') return { entrada: i, paso: k, motivo: 'condicion' };
       }
       // La entrada dice qué recibe y su primer paso no recibe nada de eso.
       if (pasos.length && !recibeDe(flujo, i).some((x) => modulo(pasos[0].id).entra.includes(x))) return { entrada: i, paso: 0, motivo: 'tipo' };
       // El primer paso que no recibe lo que le llega (con cualquiera de los tipos que admite el primero).
-      let t = pasos.length ? modulo(pasos[0].id).entra.slice() : TIPOS.slice();
+      let t = tiposAlInicio(pasos);
       for (let k = 0; k < pasos.length; k++) {
         const m = modulo(pasos[k].id);
-        const sirven = t.filter((x) => m.entra.includes(x));
-        if (!sirven.length) return { entrada: i, paso: k, motivo: 'tipo' };
-        t = [...new Set(sirven.map((x) => salida(m, x)))];
+        const siguen = tiposTrasLaxo(pasos[k], m, t);
+        if (!siguen.length) return { entrada: i, paso: k, motivo: 'tipo' };
+        t = siguen;
       }
       if (!tiposDeEntrada(flujo, i).length) {
         // Nada de lo que sale de esta entrada llega al final del tramo común: se marca el paso donde se corta.
         let k = 0;
         for (; k < flujo.comun.length - 1; k++) {
           const m = modulo(flujo.comun[k].id);
-          t = m ? t.filter((x) => m.entra.includes(x)) : [];
+          t = m ? tiposTrasLaxo(flujo.comun[k], m, t) : [];
           if (!t.length) break;
-          t = [...new Set(t.map((x) => salida(m, x)))];
         }
         return { entrada: 'comun', paso: k, motivo: 'tipo' };
       }
@@ -190,10 +211,77 @@
     for (let k = 0; k < flujo.comun.length; k++) {
       const m = modulo(flujo.comun[k].id);
       if (!m) return { entrada: 'comun', paso: k, motivo: 'modulo' };
-      if (!t.every((x) => m.entra.includes(x))) return { entrada: 'comun', paso: k, motivo: 'tipo' };
-      t = [...new Set(t.map((x) => salida(m, x)))];
+      if (flujo.comun[k].si && m.forma === 'juntar') return { entrada: 'comun', paso: k, motivo: 'condicion' };
+      const siguen = tiposTras(flujo.comun[k], m, t);
+      if (!siguen) return { entrada: 'comun', paso: k, motivo: 'tipo' };
+      t = siguen;
     }
     return null;
+  }
+
+  // ---------- condiciones ----------
+  // Cualquier paso (menos los que juntan) puede llevar `si: { criterio, valor, negar }`: se ejecuta solo con los archivos que cumplen la
+  // condición; los demás siguen su camino sin cambios (y sin pasar por ese paso). `negar` invierte la condición («no tiene códigos»).
+  // `valor` es lo que pide el criterio: un texto, un número o una de sus opciones (`valor` del criterio: null si no pide nada).
+  const SELECT_TIPO = [
+    { valor: 'imagen', es: 'una imagen', en: 'an image' }, { valor: 'pdf', es: 'un PDF', en: 'a PDF' },
+    { valor: 'documento', es: 'un documento (Word, Excel…)', en: 'a document (Word, Excel…)' }, { valor: 'texto', es: 'un archivo de texto', en: 'a text file' },
+  ];
+  const CRITERIOS = [
+    { id: 'tipo', etiqueta: { es: 'El archivo es', en: 'The file is' }, valor: { tipo: 'select', valores: SELECT_TIPO, defecto: 'imagen' } },
+    { id: 'codigos', etiqueta: { es: 'Tiene códigos QR o de barras', en: 'Has QR or barcodes' }, valor: null },
+    { id: 'codigo-texto', etiqueta: { es: 'Un código contiene', en: 'A code contains' }, valor: { tipo: 'texto', defecto: '' } },
+    { id: 'texto', etiqueta: { es: 'El texto reconocido contiene', en: 'The recognized text contains' }, valor: { tipo: 'texto', defecto: '' } },
+    { id: 'clase', etiqueta: { es: 'Su clase es', en: 'Its class is' }, valor: { tipo: 'texto', defecto: '' } },
+    { id: 'nombre', etiqueta: { es: 'El nombre contiene', en: 'The name contains' }, valor: { tipo: 'texto', defecto: '' } },
+    { id: 'tamano', etiqueta: { es: 'Pesa más de (MB)', en: 'Is larger than (MB)' }, valor: { tipo: 'numero', min: 0, max: 1000, defecto: 1 } },
+    { id: 'orientacion', etiqueta: { es: 'La imagen es', en: 'The image is' }, valor: { tipo: 'select', defecto: 'vertical', valores: [{ valor: 'vertical', es: 'vertical', en: 'portrait' }, { valor: 'horizontal', es: 'horizontal', en: 'landscape' }] } },
+  ];
+  /** Minúsculas y sin acentos, para comparar textos. */
+  const plano = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  /** La condición de un paso limpia (criterio conocido, valor dentro de lo que pide), o null si no sirve. */
+  function condicionValida(si) {
+    if (!si || typeof si !== 'object') return null;
+    const c = CRITERIOS.find((x) => x.id === si.criterio);
+    if (!c) return null;
+    let valor = null;
+    if (c.valor) {
+      valor = si.valor;
+      if (c.valor.tipo === 'select' && !c.valor.valores.some((x) => x.valor === valor)) valor = c.valor.defecto;
+      if (c.valor.tipo === 'numero') { valor = Number(valor); if (!Number.isFinite(valor)) valor = c.valor.defecto; valor = Math.min(c.valor.max, Math.max(c.valor.min, valor)); }
+      if (c.valor.tipo === 'texto') { valor = typeof valor === 'string' ? valor.slice(0, 100) : ''; if (!valor.trim()) return null; }   // una palabra vacía no filtra nada
+    }
+    return { criterio: c.id, valor, negar: si.negar === true };
+  }
+
+  /** El texto que la ficha trae (de un OCR, del PDF o del propio archivo de texto), o '' si todavía no lo tiene. */
+  async function textoDe(ficha) {
+    if (ficha.datos && typeof ficha.datos.texto === 'string') return ficha.datos.texto;
+    if (ficha.tipo === 'texto') return ficha.blob.text();
+    return '';
+  }
+
+  /** ¿La ficha cumple la condición? Lo que no se puede saber (una imagen sin OCR no tiene texto) no la cumple. */
+  async function cumple(ficha, si) {
+    const c = condicionValida(si);
+    if (!c) return true;
+    const d = ficha.datos || {};
+    let r = false;
+    if (c.criterio === 'tipo') r = ficha.tipo === c.valor;
+    else if (c.criterio === 'codigos') r = (d.codigos || []).length > 0;
+    else if (c.criterio === 'codigo-texto') r = (d.codigos || []).some((x) => plano(x.texto).includes(plano(c.valor)));
+    else if (c.criterio === 'texto') r = plano(await textoDe(ficha)).includes(plano(c.valor));
+    else if (c.criterio === 'clase') r = plano(d.clase) === plano(c.valor);
+    else if (c.criterio === 'nombre') r = plano(ficha.nombre).includes(plano(c.valor));
+    else if (c.criterio === 'tamano') r = ficha.blob.size > c.valor * 1048576;
+    else if (c.criterio === 'orientacion' && ficha.tipo === 'imagen') {
+      const img = await createImageBitmap(ficha.blob);
+      const horizontal = img.width >= img.height;
+      if (img.close) img.close();
+      r = c.valor === 'horizontal' ? horizontal : !horizontal;
+    }
+    return c.negar ? !r : r;
   }
 
   // ---------- normalizar ----------
@@ -223,7 +311,11 @@
     return (Array.isArray(pasos) ? pasos : [])
       .filter((p) => p && typeof p.id === 'string' && registro.has(p.id))
       .slice(0, MAX_PASOS)
-      .map((p) => ({ id: p.id, opciones: opcionesValidas(registro.get(p.id), p.opciones) }));
+      .map((p) => {
+        const paso = { id: p.id, opciones: opcionesValidas(registro.get(p.id), p.opciones) };
+        const si = condicionValida(p.si);
+        return si ? { ...paso, si } : paso;
+      });
   }
 
   function normalizar(flujo) {
@@ -516,6 +608,13 @@
       if (k >= fin) return [ficha];
       avisar(ficha.origen, entrada, k);
       let r, fallo = false;
+      // Paso con condición: el archivo que no la cumple (o que el módulo no recibe) sigue sin pasar por él.
+      const m0 = modulo(pasos[k].id);
+      if (pasos[k].si) {
+        let pasa = false;
+        try { pasa = m0.entra.includes(ficha.tipo) && await cumple(ficha, pasos[k].si); } catch (e) { pasa = false; }
+        if (!pasa) { hechos++; return recorrer(ficha, pasos, k + 1, fin, entrada, orden); }
+      }
       try {
         r = await ejecutarPaso(modulo(pasos[k].id), ficha, pasos[k].opciones, { paso: k, entrada });
       } catch (e) {
@@ -647,7 +746,7 @@
   const rutaJs = (archivo) => BASE_JS + archivo;
 
   window.Flujos = {
-    registrar, modulos, modulo, compatibles, tiposDeEntrada, recibeDe, tiposAlFinal, tiposTrasPasos, tiposAlComun, repartir, salidaDe, validar, ejecutar,
+    CRITERIOS, cumple, condicionValida, tiposTrasLaxo, registrar, modulos, modulo, compatibles, tiposDeEntrada, recibeDe, tiposAlFinal, tiposTrasPasos, tiposAlComun, repartir, salidaDe, validar, ejecutar,
     tipoDeArchivo, normalizar, guardadas, guardar, borrar, exportar, importar, cargarScript, rutaJs, base,
   };
 })();
