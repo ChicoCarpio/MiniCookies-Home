@@ -69,6 +69,39 @@ npm run build     # genera dist/ (sitio principal) y dist-seguro/ (sitio seguro)
 npm run preview   # vuelve a compilar y sirve dist/ en http://localhost:8899
 ```
 
+Cómo está organizado el repositorio:
+
+- Cada herramienta es una página de `herramientas/` con su guion en `assets/js/`. El
+  catálogo (`catalogo.json`) es la lista única: de ahí salen las tarjetas, el buscador
+  y los conteos.
+- `build.mjs` arma `dist/` y `dist-seguro/`. Falla, a propósito, si hay un error de
+  sintaxis, un marcador sin resolver, un servidor externo sin declarar (`terceros.mjs`)
+  o un archivo de `vendor/` que no se publicaría; así Cloudflare conserva la versión
+  anterior. También falla si el número de herramientas de este archivo se desfasa.
+- `vendor/` tiene las librerías de terceros, copiadas con su licencia. Nada se carga
+  desde una CDN. Las revisiones de vulnerabilidades conocidas (`npm audit`) de esas
+  versiones salieron limpias el 2026-12-12.
+- `SISTEMA-DE-INTERFAZ.md` explica las piezas de interfaz compartidas.
+- Las pruebas del sitio (`npm run probar`, que abre las herramientas en Edge sin
+  internet, y `npm run revisar`, que recorre 120 páginas a 390 y 1366 píxeles) viven en
+  un repositorio privado aparte. Quien clone este repositorio puede compilar y revisar
+  el resultado, pero no correrlas.
+
+Los modelos de IA se descargan de `assets/modelos/` la primera vez que se necesitan.
+Cada compilación escribe `assets/modelos/integridad.json` con el SHA-256 de cada
+archivo, y el navegador lo comprueba antes de ejecutar el modelo. Si la descarga falla
+o no coincide, el modelo no se ejecuta: la herramienta usa su motor clásico cuando lo
+tiene (el escáner, por ejemplo) o muestra el error.
+
+Los modelos se entrenan en otro repositorio privado. Cada modelo tiene además un
+repositorio público con su ficha y el código sin datos privados:
+[Custos](https://github.com/ChicoCarpio/custos),
+[Librarius](https://github.com/ChicoCarpio/librarius),
+[Versus](https://github.com/ChicoCarpio/versus),
+[Dispositor](https://github.com/ChicoCarpio/dispositor),
+[Vestigator](https://github.com/ChicoCarpio/vestigator) y
+[Restitutor](https://github.com/ChicoCarpio/restitutor).
+
 ## Cómo participar
 
 Si encontrás un error, te falta una herramienta o tenés una idea para mejorar una, abrí un
@@ -160,6 +193,38 @@ npm install
 npm run build     # builds dist/ (main site) and dist-seguro/ (secure site)
 npm run preview   # builds again and serves dist/ at http://localhost:8899
 ```
+
+How the repository is organized:
+
+- Each tool is a page in `herramientas/` with its script in `assets/js/`. The catalog
+  (`catalogo.json`) is the single list: the cards, the search and the counts come from it.
+- `build.mjs` produces `dist/` and `dist-seguro/`. It fails on purpose when there is a
+  syntax error, an unresolved marker, an undeclared outside server (`terceros.mjs`) or a
+  `vendor/` file that would not be published, so Cloudflare keeps the previous version.
+  It also fails if the tool count in this file drifts.
+- `vendor/` holds the third-party libraries, copied with their license. Nothing is loaded
+  from a CDN. Known-vulnerability checks (`npm audit`) on those versions came back clean
+  on 2026-12-12.
+- `SISTEMA-DE-INTERFAZ.md` explains the shared interface pieces.
+- The site's tests (`npm run probar`, which opens the tools in Edge with no internet, and
+  `npm run revisar`, which walks 120 pages at 390 and 1366 pixels) live in a separate
+  private repository. Anyone cloning this repository can build and inspect the result but
+  not run them.
+
+The AI models are downloaded from `assets/modelos/` the first time they are needed. Every
+build writes `assets/modelos/integridad.json` with the SHA-256 of each file, and the
+browser checks it before running the model. If the download fails or doesn't match, the
+model does not run: the tool uses its classic engine when it has one (the scanner, for
+example) or shows the error.
+
+The models are trained in another private repository. Each model also has a public
+repository with its datasheet and the code with no private data:
+[Custos](https://github.com/ChicoCarpio/custos),
+[Librarius](https://github.com/ChicoCarpio/librarius),
+[Versus](https://github.com/ChicoCarpio/versus),
+[Dispositor](https://github.com/ChicoCarpio/dispositor),
+[Vestigator](https://github.com/ChicoCarpio/vestigator) and
+[Restitutor](https://github.com/ChicoCarpio/restitutor).
 
 ## How to take part
 
