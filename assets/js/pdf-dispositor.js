@@ -21,7 +21,7 @@
 
   // opciones: { rasgosPdf: true } suma a cada bloque los rasgos que solo da un PDF digital (tamaño, negrita, cursiva, familia; dispositor.js, rasgosPdfDeBloque),
   // para un clasificador entrenado con ellos ({ rutaClases, anchoClases }: su archivo y cuántos rasgos espera; sin eso, el de siempre con sus 43).
-  // { rutaSeparador }: otro separador de párrafos (para probar uno nuevo antes de publicarlo).
+  // { rutaSeparador }, { rutaZonas }: otro separador de párrafos u otro modelo de zonas (para probar uno nuevo antes de publicarlo).
   // Solo para la investigación: { rasgos: true } pagina() devuelve además, en `bloques.rasgos`,
   // los rasgos de cada bloque que ve el clasificador con las líneas del PDF que lo forman, y en `bloques.geo` la caja relativa (0–1) de cada línea usada.
   async function crear(opciones = {}) {
@@ -33,7 +33,7 @@
     hilo.onerror = (e) => { for (const p of pendientes.values()) p.mal(new Error(e.message || 'Falló el hilo de Dispositor')); pendientes.clear(); };
     const pedir = (m, transfer) => new Promise((ok, mal) => { const id = ++n; pendientes.set(id, { ok, mal }); hilo.postMessage({ ...m, id }, transfer || []); });
     const modelos = BASE + '../modelos/';
-    await pedir({ tipo: 'cargar', ruta: absoluta(modelos + 'dispositor-phone-v1.onnx' + V), rutaSeparador: opciones.rutaSeparador ? absoluta(opciones.rutaSeparador) : absoluta(modelos + 'dispositor-phone-v1-separador.onnx' + V), rutaClases: opciones.rutaClases ? absoluta(opciones.rutaClases) : absoluta(modelos + 'dispositor-phone-v1-clases.onnx' + V), anchoClases: opciones.anchoClases });
+    await pedir({ tipo: 'cargar', ruta: opciones.rutaZonas ? absoluta(opciones.rutaZonas) : absoluta(modelos + 'dispositor-phone-v1.onnx' + V), rutaSeparador: opciones.rutaSeparador ? absoluta(opciones.rutaSeparador) : absoluta(modelos + 'dispositor-phone-v1-separador.onnx' + V), rutaClases: opciones.rutaClases ? absoluta(opciones.rutaClases) : absoluta(modelos + 'dispositor-phone-v1-clases.onnx' + V), anchoClases: opciones.anchoClases });
     const D = global.Dispositor;
 
     // opcionesPagina.apartar(texto): true si ese renglón del borde se repite en el documento (repetidosDelDocumento): se aparta como encabezado antes del modelo
