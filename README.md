@@ -39,7 +39,14 @@ para este proyecto, sin pesos de terceros:
   de 2026 no usa ningún otro: hay un modelo para los seis idiomas principales y otros
   para los demás idiomas latinos, los cirílicos y el chino, el japonés y el coreano.
 - **Versus** encuentra las líneas de texto de una página y su inclinación.
-- **Custos** encuentra las esquinas de un documento en una foto, en el escáner.
+- **Custos** encuentra las esquinas de cada documento en una foto, también cuando hay
+  varios, en el escáner y en el paso «Recortar documento» de Flujos. Desde el 2026-12-14
+  se entrena sin material con licencia CC BY-SA y las hojas se pueden guardar por
+  separado, juntas en una página o una sola.
+- **Dispositor** reconoce la estructura de una página (párrafos, títulos, imágenes con su
+  pie, tablas y listas) cuando el esfuerzo está en «Alto».
+- **Vestigator** y **Restitutor** encuentran un código QR en una foto y limpian su recorte
+  para leerlo.
 
 Corren en el navegador con onnxruntime-web, así que los documentos tampoco salen de la
 computadora para eso. Los archivos de los modelos están en `assets/modelos/` y cada
@@ -164,7 +171,14 @@ third-party weights:
   2026 the only one: there is a model for the six main languages and others for the
   remaining Latin-alphabet languages, Cyrillic, and Chinese, Japanese and Korean.
 - **Versus** finds the text lines of a page and their skew.
-- **Custos** finds the corners of a document in a photo, in the scanner.
+- **Custos** finds the corners of each document in a photo, also when there are several,
+  in the scanner and in the “Crop document” step of Flows. Since 2026-12-14 it is trained
+  without CC BY-SA material, and the sheets can be saved separately, together on one page
+  or just one.
+- **Dispositor** recognizes the structure of a page (paragraphs, headings, images with their
+  caption, tables and lists) when the effort is set to “High”.
+- **Vestigator** and **Restitutor** find a QR code in a photo and clean up its crop so it
+  can be read.
 
 They run in the browser with onnxruntime-web, so documents don't leave the computer
 for this either. The model files are in `assets/modelos/`, and each one carries its
