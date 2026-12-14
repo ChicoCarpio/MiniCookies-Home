@@ -67,7 +67,7 @@
   const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
   const conExtension = (nombre, tipo) => F.base(nombre) + (EXT[tipo] || '.png');
   // Partes de los nombres de archivo que genera este archivo (también corre en el hilo de trabajo, donde no existe t): se eligen por idioma.
-  const NOMBRES = { es: { unido: 'unido', pagina: 'pagina', diapositiva: 'diapositiva' }, en: { unido: 'merged', pagina: 'page', diapositiva: 'slide' } };
+  const NOMBRES = { es: { unido: 'unido', pagina: 'pagina', diapositiva: 'diapositiva', hoja: 'hoja' }, en: { unido: 'merged', pagina: 'page', diapositiva: 'slide', hoja: 'sheet' } };
   const nom = (clave) => NOMBRES[(window.idiomaActual && idiomaActual()) === 'en' ? 'en' : 'es'][clave];
 
   // ---------- 1. Leer códigos QR y de barras ----------
@@ -119,10 +119,15 @@
     id: 'recortar-documento',
     icono: '📄',
     nombre: { es: 'Recortar documento (escáner con IA)', en: 'Crop document (AI scanner)' },
-    descripcion: { es: 'Encuentra la hoja en la foto, la endereza y recorta el fondo.', en: 'Finds the sheet in the photo, straightens it and crops the background.' },
-    entra: ['imagen'], sale: 'imagen', hilo: true, forma: 'uno',
+    descripcion: { es: 'Encuentra la hoja en la foto, la endereza y recorta el fondo. Si hay varias hojas, guarda solo la principal, cada una por separado o todas juntas.',
+      en: 'Finds the sheet in the photo, straightens it and crops the background. If there are several sheets, it keeps only the main one, each one separately or all together.' },
+    entra: ['imagen'], sale: 'imagen', hilo: true, forma: 'abrir',
     opciones: [
       { id: 'mejora', tipo: 'select', defecto: 'color', etiqueta: { es: 'Mejora', en: 'Enhancement' }, valores: MEJORAS },
+      { id: 'hojas', tipo: 'select', defecto: 'mejor', etiqueta: { es: 'Si la foto trae varias hojas', en: 'If the photo has several sheets' },
+        valores: [{ valor: 'mejor', es: 'Solo la hoja principal (una imagen por foto)', en: 'Only the main sheet (one image per photo)' },
+          { valor: 'separadas', es: 'Cada hoja por separado (una imagen por hoja)', en: 'Each sheet separately (one image per sheet)' },
+          { valor: 'grupo', es: 'Todas juntas en una sola imagen (el grupo)', en: 'All together in a single image (the group)' }] },
       { id: 'sinHoja', tipo: 'select', defecto: 'dejar', etiqueta: { es: 'Si no encuentra la hoja', en: 'If no sheet is found' },
         valores: [{ valor: 'dejar', es: 'Dejar la foto como está', en: 'Keep the photo as is' }, { valor: 'quitar', es: 'Quitarla del flujo', en: 'Drop it from the flow' }] },
     ],
@@ -138,22 +143,45 @@
     async ejecutar(f, o) {
       const lienzo = await lienzoDe(f.blob, LADO_MAX_FUENTE);
       const datos = lienzo.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, lienzo.width, lienzo.height);
+      const areaFoto = lienzo.width * lienzo.height;
+      // Recorta y endereza un cuadrilátero y lo guarda como JPG.
+      const recortar = async (esquinas) => {
+        const { ancho, alto } = EscanerDocumento.tamanoSalida(esquinas, 2400);
+        const recta = EscanerDocumento.enderezar(datos, esquinas, ancho, alto);
+        EscanerDocumento.mejorar(recta, o.mejora, {});
+        const salida = document.createElement('canvas');
+        salida.width = recta.width; salida.height = recta.height;
+        salida.getContext('2d').putImageData(new ImageData(recta.data, recta.width, recta.height), 0, 0);
+        return aBlob(salida, 'image/jpeg', 0.88);
+      };
       // Igual que el escáner: primero el motor clásico y, si Custos está listo, se combinan los dos.
       let hallazgo = EscanerDocumento.detectarEsquinas(datos);
+      let custos = null;
       if (await Custos.esperar(15000)) {
-        try { hallazgo = Custos.combinar(await Custos.detectar(lienzo, lienzo.width, lienzo.height), hallazgo); } catch (e) { /* queda el clásico */ }
+        try { custos = await Custos.detectar(lienzo, lienzo.width, lienzo.height); } catch (e) { /* queda el clásico */ }
       }
+      // Varias hojas en la foto (solo las ve Custos): por separado o todas juntas, si la persona lo pidió.
+      if (custos && o.hojas && o.hojas !== 'mejor') {
+        const lista = Custos.hojasDe(custos).filter((h) => areaCuadrilatero(h.esquinas) <= 0.92 * areaFoto);
+        if (lista.length >= 2) {
+          if (o.hojas === 'grupo') {
+            const xs = lista.flatMap((h) => h.esquinas.map((p) => p.x)), ys = lista.flatMap((h) => h.esquinas.map((p) => p.y));
+            const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(lienzo.width - 1, Math.max(...xs)), y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(lienzo.height - 1, Math.max(...ys));
+            return { ...f, blob: await recortar([{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]), nombre: conExtension(f.nombre, 'image/jpeg'), tipo: 'imagen' };
+          }
+          const salidas = [];
+          for (let k = 0; k < lista.length; k++) {
+            salidas.push({ ...f, blob: await recortar(lista[k].esquinas), nombre: conExtension(`${F.base(f.nombre)}-${nom('hoja')}${k + 1}.jpg`, 'image/jpeg'), tipo: 'imagen' });
+          }
+          return salidas;
+        }
+      }
+      if (custos) hallazgo = Custos.combinar(custos, hallazgo);
       if (!hallazgo.encontrado) return o.sinHoja === 'quitar' ? null : f;
       // Un «documento» que ocupa casi toda la foto suele ser el borde de la foto misma (madera, una pared):
       // recortar un par de por ciento no aporta y no es motivo para quitarla. Pasa tal cual.
-      if (areaCuadrilatero(hallazgo.esquinas) > 0.92 * lienzo.width * lienzo.height) return f;
-      const { ancho, alto } = EscanerDocumento.tamanoSalida(hallazgo.esquinas, 2400);
-      const recta = EscanerDocumento.enderezar(datos, hallazgo.esquinas, ancho, alto);
-      EscanerDocumento.mejorar(recta, o.mejora, {});
-      const salida = document.createElement('canvas');
-      salida.width = recta.width; salida.height = recta.height;
-      salida.getContext('2d').putImageData(new ImageData(recta.data, recta.width, recta.height), 0, 0);
-      return { ...f, blob: await aBlob(salida, 'image/jpeg', 0.88), nombre: conExtension(f.nombre, 'image/jpeg'), tipo: 'imagen' };
+      if (areaCuadrilatero(hallazgo.esquinas) > 0.92 * areaFoto) return f;
+      return { ...f, blob: await recortar(hallazgo.esquinas), nombre: conExtension(f.nombre, 'image/jpeg'), tipo: 'imagen' };
     },
   });
 

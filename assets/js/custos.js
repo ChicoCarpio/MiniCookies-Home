@@ -8,6 +8,8 @@
 //   Custos.esperar(ms)                     -> Promise<boolean>  (listo antes de ms milisegundos)
 //   Custos.detectar(fuente, ancho, alto)   -> Promise<{ esquinas, duda, encontrado, documentos }>   (la hoja de mayor puntuación)
 //   Custos.combinar(custos, clasico)       -> { esquinas, encontrado, origen }
+//   Custos.hojasDe(resultado)              -> [{ esquinas, puntuacion, tipo }]  las hojas seguras de detectar(), sin repetidas, en orden de lectura (arriba a abajo, izquierda a derecha)
+//   Custos.PUNTUACION_MIN                  puntuación desde la que una hoja es «segura»
 //
 // `fuente` es algo que se pueda dibujar en un canvas (canvas, video, imagen) y ancho/alto son sus
 // medidas: las esquinas vuelven en píxeles de esa medida, en el orden arriba-izquierda, arriba-derecha,
@@ -181,6 +183,22 @@ const Custos = (() => {
     return tarea;
   }
 
+  /** Las hojas seguras de un resultado de detectar(), sin las repetidas (dos cajas sobre la misma hoja) y en orden de lectura. */
+  function hojasDe(resultado) {
+    const seguras = ((resultado && resultado.documentos) || []).filter((d) => d.puntuacion >= PUNTUACION_MIN).sort((a, b) => b.puntuacion - a.puntuacion);
+    const unicas = [];
+    for (const d of seguras) if (!unicas.some((u) => iou(aPares(u.esquinas), aPares(d.esquinas)) >= 0.6)) unicas.push(d);
+    const caja = (d) => { const ys = d.esquinas.map((p) => p.y), xs = d.esquinas.map((p) => p.x); return { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2, alto: Math.max(...ys) - Math.min(...ys) }; };
+    const info = unicas.map((d) => ({ d, ...caja(d) })).sort((a, b) => a.cy - b.cy);
+    const filas = [];   // una fila nueva cuando el centro baja más de la mitad del alto de la hoja más baja de esa fila
+    for (const h of info) {
+      const fila = filas[filas.length - 1];
+      if (fila && h.cy - fila.cy < 0.5 * Math.min(fila.alto, h.alto)) { fila.items.push(h); fila.cy = (fila.cy * (fila.items.length - 1) + h.cy) / fila.items.length; fila.alto = Math.min(fila.alto, h.alto); }
+      else filas.push({ items: [h], cy: h.cy, alto: h.alto });
+    }
+    return filas.flatMap((f) => f.items.sort((a, b) => a.cx - b.cx).map((h) => h.d));
+  }
+
   /** custos: lo que devolvió detectar(); clasico: lo que devolvió EscanerDocumento.detectarEsquinas(). */
   function combinar(custos, clasico) {
     const c = custos && custos.encontrado ? ordenar(aPares(custos.esquinas)) : null;
@@ -191,5 +209,5 @@ const Custos = (() => {
     return { esquinas: null, encontrado: false, origen: 'ninguno' };
   }
 
-  return { cargar, listo, esperar, detectar, combinar, iou };
+  return { cargar, listo, esperar, detectar, combinar, iou, hojasDe, PUNTUACION_MIN };
 })();
