@@ -1,41 +1,42 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Custos Phone V2 (2026-11-10; reemplaza a Custos Phone V1): red neuronal propia que encuentra las 4 esquinas
-// de un documento en una foto. También el área de objetos rectangulares: pizarras, pantallas, cuadros (el lienzo sin el
-// marco), pósters, rótulos, proyecciones, portadas y hojas de libros y cuadernos.
+// Custos Phone V3 (2026-12-14; reemplaza a Custos Phone V2): red neuronal propia que encuentra el documento en una foto: las 4
+// esquinas de cada hoja y, si hay varias, cada una por separado. También el área de objetos rectangulares: pizarras, pantallas,
+// cuadros (el lienzo sin el marco), pósters, rótulos, proyecciones, portadas y hojas de libros y cuadernos.
 //
 //   Custos.cargar()                        -> Promise<boolean>  (descarga el modelo y onnxruntime-web una vez)
 //   Custos.listo()                         -> boolean
 //   Custos.esperar(ms)                     -> Promise<boolean>  (listo antes de ms milisegundos)
-//   Custos.detectar(fuente, ancho, alto)   -> Promise<{ esquinas, duda, encontrado }>
+//   Custos.detectar(fuente, ancho, alto)   -> Promise<{ esquinas, duda, encontrado, documentos }>   (la hoja de mayor puntuación)
 //   Custos.combinar(custos, clasico)       -> { esquinas, encontrado, origen }
 //
 // `fuente` es algo que se pueda dibujar en un canvas (canvas, video, imagen) y ancho/alto son sus
 // medidas: las esquinas vuelven en píxeles de esa medida, en el orden arriba-izquierda, arriba-derecha,
-// abajo-derecha, abajo-izquierda (el mismo que EscanerDocumento).
+// abajo-derecha, abajo-izquierda (el mismo que EscanerDocumento). `documentos` trae todas las hojas halladas
+// ({ esquinas, puntuacion, tipo: 'suelta' | 'interior' }), de mayor a menor puntuación; `duda` es 1 - puntuación.
 //
 // Cómo funciona: la foto se pone sobre un margen gris del 25 % por lado (así una esquina cortada por el
-// borde cae dentro del cuadro), se reduce a 224x224 y la red (MobileNetV3-Small entrenada desde cero con
-// 7.371 fotos reales de documentos y 1.840 de objetos marcadas, más sintéticas; ~1 millón de parámetros) devuelve
-// un mapa de calor por esquina; la
-// esquina es el promedio del mapa y su dispersión es la «duda». Con duda alta no hay hoja a la vista.
+// borde cae dentro del cuadro), se reduce a 224x224 y la red (MobileNetV3-Small entrenada con fotos reales de documentos y de
+// objetos marcadas a mano, más escenas sintéticas de uno y de varios documentos; ~1 millón de parámetros) devuelve un mapa de
+// centros de hoja, los desplazamientos del centro a sus 4 esquinas y un mapa de esquinas. Los centros son los picos del
+// mapa; cada esquina sale del desplazamiento y se afina con el mapa de esquinas. Con puntuación baja no hay hoja a la vista.
 // Corre con onnxruntime-web (WebAssembly, un hilo) dentro del navegador: la foto no sale del equipo.
 // Si algo falla al cargar, listo() queda en false y la página sigue con el motor clásico.
 //
 // Combinación con el motor clásico: si los dos cuadriláteros coinciden (IoU >= 0,9) se promedian; si no, manda Custos.
-// V2 contra V1 (mismas fotos nunca usadas para entrenar): 196 de documentos IoU 0,908 / 81 % bien (V1 0,901 / 74 %);
-// banco de 186 objetos, como el sitio, 0,855 / 69 % (V1 0,762 / 39 %); banco de 17: 13 bien (V1 11). Igual de rápida
-// (~9 ms en PC, ~62 ms con la CPU frenada x6) y del mismo peso (3,9 MB).
-// Investigación y mediciones: Investigaciones\investigacion-escaner\05-estado-y-como-retomar.md
+// V3 contra V2 (mismas fotos nunca usadas para entrenar): 196 de documentos IoU 0,921 / 89 % bien (V2 0,909 / 81 %); 39 objetos
+// 0,943 (V2 0,948); 67 fotos con 159 hojas: encuentra 57 % de las hojas con 77 % de precisión (IoU >= 0,7).
+// ~62 ms con la CPU frenada x6; 4,0 MB.
+// Investigación y mediciones: Investigaciones\investigacion-escaner-estado-y-como-retomar.md y 09-custos-multidocumento.md
 // Necesita assets/js/vendor.js y ort-pagina.js antes.
 
 const Custos = (() => {
   const S = 224, MARGEN = 0.25;
-  // Por encima: «no hay hoja». V2 con 0,0045: detecta el 96,8 % de los fondos sin papel y pierde el 3,5 % de las fotos
-  // con documento, que salían mal de todos modos (IoU medio 0,67). V1 usaba 0,006 (95,5 % / 2,0 %).
-  const DUDA_MAX = 0.0045;
+  // Puntuación mínima de un centro para contarlo como hoja. Con 0,9: rechaza el 94,1 % de 255 imágenes sin papel (fotos, animales,
+  // paisajes, edificios) y pierde 2 de 219 fotos de documentos y objetos de prueba que salían bien (IoU >= 0,8).
+  const PUNTUACION_MIN = 0.9, UMBRAL_PICO = 0.3, MAX_DOCUMENTOS = 16, GRILLA = 56, RADIO_AFINADO = 3;
   const ACUERDO = 0.9;
   const MEDIA = [0.485, 0.456, 0.406], DESV = [0.229, 0.224, 0.225];
-  const MODELO = new URL('../modelos/custos-phone-v2.onnx', document.currentScript.src).href;
+  const MODELO = new URL('../modelos/custos-phone-v3.onnx', document.currentScript.src).href;
 
   let sesion = null, promesa = null, cola = Promise.resolve();
   let lienzo = null, ctx = null;
@@ -128,19 +129,53 @@ const Custos = (() => {
     return new ort.Tensor('float32', entrada, [1, 3, S, S]);
   }
 
+  /** salida (14 x 56 x 56): centros (0-1), desplazamientos (2-9) y mapas de esquinas (10-13) -> hojas, de mayor a menor puntuación. */
+  function decodificar(o) {
+    const G = GRILLA, n = G * G, hojas = [];
+    for (let t = 0; t < 2; t++) {
+      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+        const p = o[t * n + y * G + x];
+        if (p < UMBRAL_PICO) continue;
+        let pico = true;
+        for (let dy = -1; dy <= 1 && pico; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const yy = y + dy, xx = x + dx;
+          if ((dx || dy) && yy >= 0 && yy < G && xx >= 0 && xx < G && o[t * n + yy * G + xx] > p) { pico = false; break; }
+        }
+        if (!pico) continue;
+        const cx = (x + 0.5) / G, cy = (y + 0.5) / G, q = [];
+        for (let k = 0; k < 4; k++) q.push(afinar(o, k, cx + o[(2 + k * 2) * n + y * G + x], cy + o[(3 + k * 2) * n + y * G + x]));
+        hojas.push({ q, score: p, tipo: t ? 'interior' : 'suelta' });
+      }
+    }
+    return hojas.sort((a, b) => b.score - a.score).slice(0, MAX_DOCUMENTOS);
+  }
+
+  /** Lleva la esquina gruesa (fracción del lienzo) al centroide del mapa de esquinas k en una ventana de ±RADIO_AFINADO celdas. */
+  function afinar(o, k, qx, qy) {
+    const G = GRILLA, n = G * G, base = (10 + k) * n;
+    const x0 = Math.max(0, Math.floor(qx * G - RADIO_AFINADO)), x1 = Math.min(G, Math.floor(qx * G + RADIO_AFINADO) + 1);
+    const y0 = Math.max(0, Math.floor(qy * G - RADIO_AFINADO)), y1 = Math.min(G, Math.floor(qy * G + RADIO_AFINADO) + 1);
+    let w = 0, sx = 0, sy = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const v = o[base + y * G + x];
+      if (v > 0.2) { w += v; sx += v * (x + 0.5); sy += v * (y + 0.5); }
+    }
+    return w < 0.3 ? [qx, qy] : [sx / w / G, sy / w / G];
+  }
+
   function detectar(fuente, ancho, alto) {
     // Una sola corrida a la vez: la sesión de WebAssembly no admite dos en paralelo.
     const tarea = cola.then(async () => {
       if (!sesion) throw new Error('Custos no está cargado');
       const r = await sesion.run({ imagen: preparar(fuente) });
-      const xy = r.xy.data, v = r.var.data, q = [];
-      for (let k = 0; k < 4; k++) {
-        const fx = Math.min(1, Math.max(0, xy[k * 2] * (1 + 2 * MARGEN) - MARGEN));
-        const fy = Math.min(1, Math.max(0, xy[k * 2 + 1] * (1 + 2 * MARGEN) - MARGEN));
-        q.push([Math.min(ancho - 1, fx * ancho), Math.min(alto - 1, fy * alto)]);
-      }
-      const duda = (v[0] + v[1] + v[2] + v[3]) / 4;
-      return { esquinas: aPuntos(ordenar(q)), duda, encontrado: duda <= DUDA_MAX };
+      const docs = decodificar(r.salida.data).map((d) => ({
+        esquinas: aPuntos(ordenar(d.q.map(([x, y]) => {
+          const fx = Math.min(1, Math.max(0, x * (1 + 2 * MARGEN) - MARGEN)), fy = Math.min(1, Math.max(0, y * (1 + 2 * MARGEN) - MARGEN));
+          return [Math.min(ancho - 1, fx * ancho), Math.min(alto - 1, fy * alto)];
+        }))), puntuacion: d.score, tipo: d.tipo,
+      }));
+      const mejor = docs[0] || null;
+      return { esquinas: mejor ? mejor.esquinas : null, duda: mejor ? 1 - mejor.puntuacion : 1, encontrado: !!mejor && mejor.puntuacion >= PUNTUACION_MIN, documentos: docs };
     });
     cola = tarea.catch(() => {});
     return tarea;
