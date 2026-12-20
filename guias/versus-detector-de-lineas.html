@@ -19,7 +19,7 @@ window.i18nPagina = {
     'b2': 'Versus es el modelo que hace ese paso. No tiene pantalla propia: corre dentro de <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a> y en los módulos de OCR de Flujos, antes que el lector. Esta guía explica qué hace y qué puede salir mal.',
     'b3': 'Qué devuelve Versus',
     'b4': 'Versus mira la página reducida, con 1024 píxeles como máximo en su lado largo, y marca los puntos que son tinta de texto. Cada mancha de tinta se convierte en una línea, con su centro, su largo, su alto y su ángulo. Los trozos de un mismo renglón, separados por un hueco chico, se vuelven a unir.',
-    'b5': 'Versus se entrenó con páginas a varias escalas, rotadas 90, 180 y 270 grados, con inclinaciones de hasta 15 grados y con defectos de escáner simulados. En un 35 % de los ejemplos, además, se cambió la polaridad: la página entera era oscura, o tenía franjas, recuadros o columnas oscuras dentro de una página clara. Desde Versus Phone V3, en otro 25 % la letra iba sobre una foto, en la página entera o en una franja o un recuadro.',
+    'b5': 'Versus se entrenó con páginas a varias escalas, rotadas 90, 180 y 270 grados, con inclinaciones de hasta 15 grados y con defectos de escáner simulados. En parte de los ejemplos, además, se cambió la polaridad: la página entera era oscura, o tenía franjas, recuadros o columnas oscuras dentro de una página clara. En otra parte la letra iba sobre una foto, en la página entera o en una franja o un recuadro. Versus Phone V4 aprendió también de 770 páginas escaneadas de 89 obras de dominio público publicadas hasta 1870, cuyas líneas marcaron modelos propios de Mini Cookies.',
     'visual-mezcla': 'Página ↔ mapa de tinta',
     'visual-pasos': 'Pasos del diagrama',
     'b6-1': '<strong>La página llega reducida.</strong> Versus no ve la hoja a tamaño completo: la recibe en gris y reducida a 1024 píxeles como máximo en su lado largo. Esta página de ejemplo se dibujó a propósito, con texto de dominio público, una inclinación leve, un título, dos columnas y un recuadro oscuro.',
@@ -49,7 +49,7 @@ window.i18nPagina = {
     'rel2': 'Escáner de documentos',
     'rel3': 'Rotar PDF',
     'rel4': 'Recortar imagen',
-    'firma': '<span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-11">11 de diciembre de 2026</time>'
+    'firma': '<span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-20">20 de diciembre de 2026</time>'
   },
   en: {
     'titulo-pagina': 'Why OCR skips lines: how Versus finds the text on a page — Mini Cookies',
@@ -59,7 +59,7 @@ window.i18nPagina = {
     'b2': 'Versus is the model that does that step. It has no screen of its own: it runs inside <a href="../herramientas/ocr-pdf.html">OCR for scanned PDFs and images</a> and in the OCR modules of Flows, before the reader. This guide explains what it does and what can go wrong.',
     'b3': 'What Versus returns',
     'b4': 'Versus looks at the page reduced to at most 1024 pixels on its long side, and marks the points that are text ink. Each patch of ink becomes a line, with its centre, length, height and angle. Pieces of the same line, separated by a small gap, are joined again.',
-    'b5': 'Versus was trained on pages at several scales, rotated 90, 180 and 270 degrees, with tilts of up to 15 degrees and with simulated scanner defects. In 35 % of the examples, the polarity was also changed: the whole page was dark, or it had dark bands, boxes or columns inside a light page. Since Versus Phone V3, in another 25 % the text sat on a photo, across the whole page or in a band or a box.',
+    'b5': 'Versus was trained on pages at several scales, rotated 90, 180 and 270 degrees, with tilts of up to 15 degrees and with simulated scanner defects. In part of the examples, the polarity was also changed: the whole page was dark, or it had dark bands, boxes or columns inside a light page. In another part the text sat on a photo, across the whole page or in a band or a box. Versus Phone V4 also learned from 770 scanned pages of 89 public domain works published up to 1870, whose lines were marked by Mini Cookies\' own models.',
     'visual-mezcla': 'Page ↔ ink map',
     'visual-pasos': 'Diagram steps',
     'b6-1': '<strong>The page arrives shrunk.</strong> Versus doesn\'t see the sheet at full size: it gets it in grey, reduced to at most 1024 pixels on its long side. This example page was drawn on purpose, with public-domain text, a slight tilt, a title, two columns and a dark box.',
@@ -89,7 +89,7 @@ window.i18nPagina = {
     'rel2': 'Document scanner',
     'rel3': 'Rotate PDF',
     'rel4': 'Crop an image',
-    'firma': '<span class="etiqueta-guia">Explainer</span> By Daniels Torres Solano · Published <time datetime="2026-11-16">November 16, 2026</time> · Updated <time datetime="2026-12-11">December 11, 2026</time>'
+    'firma': '<span class="etiqueta-guia">Explainer</span> By Daniels Torres Solano · Published <time datetime="2026-11-16">November 16, 2026</time> · Updated <time datetime="2026-12-20">December 20, 2026</time>'
   }
 };
 </script>
@@ -113,12 +113,12 @@ window.i18nPagina = {
   <article class="guia-uso articulo">
     <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
     <h1 data-i18n="h1">Por qué el OCR se saltea líneas: cómo encuentra Versus el texto de una página</h1>
-    <p class="guia-firma" data-i18n-html="firma"><span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-11">11 de diciembre de 2026</time></p>
+    <p class="guia-firma" data-i18n-html="firma"><span class="etiqueta-guia">Explicación</span> Por Daniels Torres Solano · Publicada el <time datetime="2026-11-16">16 de noviembre de 2026</time> · Actualizada el <time datetime="2026-12-20">20 de diciembre de 2026</time></p>
     <p data-i18n-html="b1">El OCR no empieza por las letras. Primero necesita saber dónde está cada línea y hacia qué lado apunta. Si esa parte se equivoca, el texto sale con líneas que faltan, un párrafo partido en dos o una página entera leída de cabeza.</p>
     <p data-i18n-html="b2">Versus es el modelo que hace ese paso. No tiene pantalla propia: corre dentro de <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a> y en los módulos de OCR de Flujos, antes que el lector. Esta guía explica qué hace y qué puede salir mal.</p>
     <h2 data-i18n="b3">Qué devuelve Versus</h2>
     <p data-i18n-html="b4">Versus mira la página reducida, con 1024 píxeles como máximo en su lado largo, y marca los puntos que son tinta de texto. Cada mancha de tinta se convierte en una línea, con su centro, su largo, su alto y su ángulo. Los trozos de un mismo renglón, separados por un hueco chico, se vuelven a unir.</p>
-    <p data-i18n-html="b5">Versus se entrenó con páginas a varias escalas, rotadas 90, 180 y 270 grados, con inclinaciones de hasta 15 grados y con defectos de escáner simulados. En un 35 % de los ejemplos, además, se cambió la polaridad: la página entera era oscura, o tenía franjas, recuadros o columnas oscuras dentro de una página clara. Desde Versus Phone V3, en otro 25 % la letra iba sobre una foto, en la página entera o en una franja o un recuadro.</p>
+    <p data-i18n-html="b5">Versus se entrenó con páginas a varias escalas, rotadas 90, 180 y 270 grados, con inclinaciones de hasta 15 grados y con defectos de escáner simulados. En parte de los ejemplos, además, se cambió la polaridad: la página entera era oscura, o tenía franjas, recuadros o columnas oscuras dentro de una página clara. En otra parte la letra iba sobre una foto, en la página entera o en una franja o un recuadro. Versus Phone V4 aprendió también de 770 páginas escaneadas de 89 obras de dominio público publicadas hasta 1870, cuyas líneas marcaron modelos propios de Mini Cookies.</p>
     <figure class="guia-visual" data-visual="versus">
       <ol class="visual-pasos" aria-label="Pasos del diagrama" data-i18n-attr="aria-label:visual-pasos">
         <li data-i18n-html="b6-1"><strong>La página llega reducida.</strong> Versus no ve la hoja a tamaño completo: la recibe en gris y reducida a 1024 píxeles como máximo en su lado largo. Esta página de ejemplo se dibujó a propósito, con texto de dominio público, una inclinación leve, un título, dos columnas y un recuadro oscuro.</li>
