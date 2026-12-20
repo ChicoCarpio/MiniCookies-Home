@@ -40,9 +40,8 @@ para este proyecto, sin pesos de terceros:
   para los demás idiomas latinos, los cirílicos y el chino, el japonés y el coreano.
 - **Versus** encuentra las líneas de texto de una página y su inclinación.
 - **Custos** encuentra las esquinas de cada documento en una foto, también cuando hay
-  varios, en el escáner y en el paso «Recortar documento» de Flujos. Desde el 2026-12-14
-  se entrena sin material con licencia CC BY-SA y las hojas se pueden guardar por
-  separado, juntas en una página o una sola.
+  varios, en el escáner y en el paso «Recortar documento» de Flujos. Las hojas se pueden
+  guardar por separado, juntas en una página o una sola.
 - **Dispositor** reconoce la estructura de una página (párrafos, títulos, imágenes con su
   pie, tablas y listas) cuando el esfuerzo está en «Alto».
 - **Vestigator** y **Restitutor** encuentran un código QR en una foto y limpian su recorte
@@ -172,9 +171,8 @@ third-party weights:
   remaining Latin-alphabet languages, Cyrillic, and Chinese, Japanese and Korean.
 - **Versus** finds the text lines of a page and their skew.
 - **Custos** finds the corners of each document in a photo, also when there are several,
-  in the scanner and in the “Crop document” step of Flows. Since 2026-12-14 it is trained
-  without CC BY-SA material, and the sheets can be saved separately, together on one page
-  or just one.
+  in the scanner and in the “Crop document” step of Flows. The sheets can be saved separately,
+  together on one page or just one.
 - **Dispositor** recognizes the structure of a page (paragraphs, headings, images with their
   caption, tables and lists) when the effort is set to “High”.
 - **Vestigator** and **Restitutor** find a QR code in a photo and clean up its crop so it
