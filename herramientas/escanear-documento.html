@@ -19,6 +19,7 @@ window.i18nPagina = {
     'archivo-escaneo': 'escaneo',
     'inicio-texto': 'Elegí fotos que ya tengas o abrí la cámara para escanear.',
     'boton-activar': '📷 Abrir la cámara',
+    'boton-camara-telefono': '📱 Cámara del teléfono',
     'cambiar-camara': 'Cambiar de cámara',
     'boton-galeria': 'Elegir fotos',
     'ver-documento': 'Ver las páginas',
@@ -62,8 +63,11 @@ window.i18nPagina = {
     'error-imagen': 'No se pudo leer esa imagen: ',
     'lienzo-esquinas-aria': 'Foto con las esquinas de la hoja',
     'ayuda-esquinas': 'Arrastrá las esquinas hasta los vértices del papel, o tocá la hoja que querés.',
+    'aviso-buscando': 'Buscando hojas…',
     'boton-detectar': 'Detectar de nuevo',
     'boton-cuadro': 'Usar toda la foto',
+    'boton-esfuerzo-alto': '🔎 Esfuerzo alto',
+    'title-esfuerzo-alto': 'Busca hojas que no aparecieron mirando la foto también por partes. Tarda un poco más.',
     'boton-otra': 'Probar otra hoja ({n}/{total})',
     'boton-girar-izq': '↺ Girar',
     'boton-girar-der': '↻ Girar',
@@ -97,7 +101,7 @@ window.i18nPagina = {
     'guia-titulo': 'Cómo escanear un documento con la cámara',
     'guia-intro': 'Convierte la foto de una hoja en una página limpia: encuentra los bordes del papel, corrige la perspectiva para que quede recta, quita las sombras y deja el fondo blanco. Podés sumar varias páginas y descargarlas juntas en un solo PDF. Funciona con la cámara del celular o de la computadora y también con fotos que ya tengas guardadas.',
     'guia-pasos': 'Paso a paso',
-    'guia-paso-1': 'Permití el acceso a la cámara cuando el navegador lo pida. Si preferís usar fotos que ya tenés, tocá 🖼️ al lado del obturador; en la computadora también podés arrastrarlas.',
+    'guia-paso-1': 'Permití el acceso a la cámara cuando el navegador lo pida. En el celular también podés tocar «📱 Cámara del teléfono»: se abre la app de cámara de siempre y la foto vuelve acá. Si preferís usar fotos que ya tenés, tocá 🖼️ al lado del obturador; en la computadora también podés arrastrarlas.',
     'guia-paso-2': 'Poné la hoja sobre una superficie de otro color y apuntá. Si hay más de una hoja, tocá la que querés: la cámara enfoca ahí. Cuando el marco verde la rodea, tocá el obturador.',
     'guia-paso-3': 'Aparece la foto con el recorte. Si las esquinas no coinciden, arrastralas o tocá la hoja correcta; si la foto salió mal, tocá «Repetir». En «Resultado» la página queda tal como salió de la foto (Original); si querés un filtro, tocá su miniatura (Color, Grises o Blanco y negro) y, si hace falta, girá la página.',
     'guia-paso-4': 'Tocá «Usar» y seguí con la próxima hoja. Para ver lo que llevás, tocá la miniatura de la derecha: aparecen todas las páginas en mosaico. Arrastralas (o usá ◀ ▶) para ordenarlas, tocá una para verla en grande, elegí el tamaño y descargá el PDF, imprimilo o tocá «Compartir» para mandarlo por WhatsApp, correo u otra aplicación.',
@@ -106,6 +110,7 @@ window.i18nPagina = {
     'guia-consejo-2': '«Blanco y negro» da el archivo más liviano y es el mejor para texto; «Color» sirve si hay sellos, firmas o fotos.',
     'guia-consejo-3': 'Una superficie que contraste con el papel (una hoja blanca sobre una mesa oscura) hace que la detección sea más precisa.',
     'guia-consejo-4': 'Con «Brillo» en blanco y negro se decide cuánto del trazo suave (lápiz, tinta clara) se conserva.',
+    'guia-consejo-5': 'Si hay varias hojas en la foto y falta alguna, tocá «🔎 Esfuerzo alto»: la foto se revisa también por partes. Queda activado para las fotos siguientes.',
     'guia-faq': 'Preguntas frecuentes',
     'guia-p1': '¿Las fotos se suben a algún servidor?',
     'guia-r1': 'No. La imagen de la cámara se procesa en el propio navegador, y el PDF se arma en tu dispositivo.',
@@ -122,6 +127,7 @@ window.i18nPagina = {
     'archivo-escaneo': 'scan',
     'inicio-texto': 'Pick photos you already have or open the camera to scan.',
     'boton-activar': '📷 Open the camera',
+    'boton-camara-telefono': '📱 Phone camera',
     'cambiar-camara': 'Switch camera',
     'boton-galeria': 'Pick photos',
     'ver-documento': 'See the pages',
@@ -165,8 +171,11 @@ window.i18nPagina = {
     'error-imagen': 'That image could not be read: ',
     'lienzo-esquinas-aria': 'Photo with the corners of the page',
     'ayuda-esquinas': 'Drag the corners to the corners of the paper, or tap the page you want.',
+    'aviso-buscando': 'Looking for sheets…',
     'boton-detectar': 'Detect again',
     'boton-cuadro': 'Use the whole photo',
+    'boton-esfuerzo-alto': '🔎 High effort',
+    'title-esfuerzo-alto': 'Looks for sheets that did not show up by also checking the photo in parts. It takes a little longer.',
     'boton-otra': 'Try another page ({n}/{total})',
     'boton-girar-izq': '↺ Rotate',
     'boton-girar-der': '↻ Rotate',
@@ -200,7 +209,7 @@ window.i18nPagina = {
     'guia-titulo': 'How to scan a document with your camera',
     'guia-intro': 'It turns the photo of a page into a clean page: it finds the edges of the paper, fixes the perspective so it is straight, removes shadows and leaves a white background. You can add several pages and download them together in a single PDF. It works with a phone or computer camera and with photos you already have.',
     'guia-pasos': 'Step by step',
-    'guia-paso-1': 'Allow camera access when the browser asks. If you would rather use photos you already have, tap 🖼️ next to the shutter; on a computer you can also drag them in.',
+    'guia-paso-1': 'Allow camera access when the browser asks. On a phone you can also tap “📱 Phone camera”: your usual camera app opens and the photo comes back here. If you would rather use photos you already have, tap 🖼️ next to the shutter; on a computer you can also drag them in.',
     'guia-paso-2': 'Put the page on a surface of a different color and point at it. If there is more than one page, tap the one you want: the camera focuses there. When the green frame surrounds it, tap the shutter.',
     'guia-paso-3': 'The photo appears with the crop. If the corners do not match, drag them or tap the right page; if the photo came out badly, tap “Retake”. In “Result” the page stays as the photo came out (Original); if you want a filter, tap its thumbnail (Color, Grayscale or Black and white) and rotate the page if needed.',
     'guia-paso-4': 'Tap “Use” and go on with the next page. To see what you have so far, tap the thumbnail on the right: all the pages appear as tiles. Drag them (or use ◀ ▶) to sort them, tap one to see it large, choose the size and download the PDF, print it or tap “Share” to send it by WhatsApp, email or another app.',
@@ -209,6 +218,7 @@ window.i18nPagina = {
     'guia-consejo-2': '“Black and white” gives the lightest file and is best for text; “Color” is for stamps, signatures or photos.',
     'guia-consejo-3': 'A surface that contrasts with the paper (a white page on a dark table) makes detection more precise.',
     'guia-consejo-4': 'With “Brightness” in black and white you decide how much of a soft stroke (pencil, light ink) is kept.',
+    'guia-consejo-5': 'If there are several sheets in the photo and one is missing, tap “🔎 High effort”: the photo is also checked in parts. It stays on for the next photos.',
     'guia-faq': 'Frequently asked questions',
     'guia-p1': 'Are the photos uploaded to a server?',
     'guia-r1': 'No. The camera image is processed in the browser itself, and the PDF is built on your device.',
@@ -258,6 +268,9 @@ window.i18nPagina = {
           <input type="file" id="entradaArchivos" accept="image/*" multiple hidden>
         </div>
         <button class="camara-accion principal" id="botonActivar" type="button" data-i18n="boton-activar">📷 Abrir la cámara</button>
+        <!-- Solo en celulares: abre la app de cámara del teléfono; la foto vuelve a esta página (no se sube a ningún lado) -->
+        <button class="camara-accion secundaria" id="botonCamaraTelefono" type="button" hidden data-i18n="boton-camara-telefono">📱 Cámara del teléfono</button>
+        <input type="file" id="entradaCamaraTelefono" accept="image/*" capture="environment" hidden>
       </div>
       <!-- En vivo -->
       <video id="video" muted playsinline hidden></video>
@@ -278,6 +291,7 @@ window.i18nPagina = {
     <div class="camara-chips" id="chipsRecorte" hidden>
       <button class="camara-chip" id="botonDetectar" type="button" data-i18n="boton-detectar">Detectar de nuevo</button>
       <button class="camara-chip" id="botonCuadro" type="button" data-i18n="boton-cuadro">Usar toda la foto</button>
+      <button class="camara-chip" id="botonEsfuerzo" type="button" aria-pressed="false" title="Busca hojas que no aparecieron mirando la foto también por partes. Tarda un poco más." data-i18n="boton-esfuerzo-alto" data-i18n-attr="title:title-esfuerzo-alto">🔎 Esfuerzo alto</button>
       <button class="camara-chip" id="botonOtra" type="button" hidden></button>
     </div>
     <div class="camara-chips" id="chipsHojas" role="group" aria-label="Hojas encontradas" data-i18n-attr="aria-label:hojas-aria" hidden></div>
@@ -361,7 +375,7 @@ window.i18nPagina = {
     <p data-i18n="guia-intro">Convierte la foto de una hoja en una página limpia: encuentra los bordes del papel, corrige la perspectiva para que quede recta, quita las sombras y deja el fondo blanco. Podés sumar varias páginas y descargarlas juntas en un solo PDF. Funciona con la cámara del celular o de la computadora y también con fotos que ya tengas guardadas.</p>
     <h3 data-i18n="guia-pasos">Paso a paso</h3>
     <ol>
-      <li data-i18n="guia-paso-1">Permití el acceso a la cámara cuando el navegador lo pida. Si preferís usar fotos que ya tenés, tocá 🖼️ al lado del obturador; en la computadora también podés arrastrarlas.</li>
+      <li data-i18n="guia-paso-1">Permití el acceso a la cámara cuando el navegador lo pida. En el celular también podés tocar «📱 Cámara del teléfono»: se abre la app de cámara de siempre y la foto vuelve acá. Si preferís usar fotos que ya tenés, tocá 🖼️ al lado del obturador; en la computadora también podés arrastrarlas.</li>
       <li data-i18n="guia-paso-2">Poné la hoja sobre una superficie de otro color y apuntá. Si hay más de una hoja, tocá la que querés: la cámara enfoca ahí. Cuando el marco verde la rodea, tocá el obturador.</li>
       <li data-i18n="guia-paso-3">Aparece la foto con el recorte. Si las esquinas no coinciden, arrastralas o tocá la hoja correcta; si la foto salió mal, tocá «Repetir». En «Resultado» la página queda tal como salió de la foto (Original); si querés un filtro, tocá su miniatura (Color, Grises o Blanco y negro) y, si hace falta, girá la página.</li>
       <li data-i18n="guia-paso-4">Tocá «Usar» y seguí con la próxima hoja. Para ver lo que llevás, tocá la miniatura de la derecha: aparecen todas las páginas en mosaico. Arrastralas (o usá ◀ ▶) para ordenarlas, tocá una para verla en grande, elegí el tamaño y descargá el PDF, imprimilo o tocá «Compartir» para mandarlo por WhatsApp, correo u otra aplicación.</li>
@@ -372,6 +386,7 @@ window.i18nPagina = {
       <li data-i18n="guia-consejo-2">«Blanco y negro» da el archivo más liviano y es el mejor para texto; «Color» sirve si hay sellos, firmas o fotos.</li>
       <li data-i18n="guia-consejo-3">Una superficie que contraste con el papel (una hoja blanca sobre una mesa oscura) hace que la detección sea más precisa.</li>
       <li data-i18n="guia-consejo-4">Con «Brillo» en blanco y negro se decide cuánto del trazo suave (lápiz, tinta clara) se conserva.</li>
+      <li data-i18n="guia-consejo-5">Si hay varias hojas en la foto y falta alguna, tocá «🔎 Esfuerzo alto»: la foto se revisa también por partes. Queda activado para las fotos siguientes.</li>
     </ul>
     <h3 data-i18n="guia-faq">Preguntas frecuentes</h3>
     <details>
@@ -696,6 +711,18 @@ $('app').addEventListener('drop', (e) => {
   siguienteDeLaCola();
 });
 $('botonGaleria').addEventListener('click', () => $('entradaArchivos').click());
+// La app de cámara del teléfono (mejor resolución, HDR, flash; sin permiso de cámara del navegador). En una computadora `capture`
+// no hace nada distinto del selector de archivos, así que el botón solo aparece con pantalla táctil.
+if (window.matchMedia && matchMedia('(pointer: coarse)').matches) $('botonCamaraTelefono').hidden = false;
+$('botonCamaraTelefono').addEventListener('click', () => $('entradaCamaraTelefono').click());
+$('entradaCamaraTelefono').addEventListener('change', (e) => {
+  const archivos = Array.from(e.target.files || []).filter(esArchivoDeImagen);
+  e.target.value = '';
+  if (!archivos.length) return;
+  Custos.cargar();
+  cola.push(...archivos);
+  siguienteDeLaCola();
+});
 
 // ===================== Revisión de una foto =====================
 
@@ -743,7 +770,7 @@ async function detectar(punto) {
   const firma = JSON.stringify(esquinas);   // si cambia mientras se espera, la persona movió una esquina
   if (punto || !(await Custos.esperar(3000)) || fuente !== actual) return;
   let c;
-  try { c = await Custos.detectar(fuente.canvas, fuente.canvas.width, fuente.canvas.height); } catch { return; }
+  try { c = await Custos.buscarHojas(fuente.canvas, fuente.canvas.width, fuente.canvas.height, esfuerzo, animarBusqueda(actual)); } catch { dibujarEsquinas(); return; }
   if (fuente !== actual || JSON.stringify(esquinas) !== firma) return;
   const lista = Custos.hojasDe(c);
   if (lista.length >= 2) { mostrarHojas(lista.map((h) => h.esquinas)); return; }   // varias hojas: se ofrece guardarlas por separado, en grupo o una sola
@@ -752,6 +779,36 @@ async function detectar(punto) {
   // «Probar otra hoja» sigue ofreciendo las del motor clásico que no se parecen a la elegida.
   const otras = (r.alternativas || []).filter((q) => Custos.iou(q.map((p) => [p.x, p.y]), f.esquinas.map((p) => [p.x, p.y])) < 0.8);
   mostrarDeteccion(true, f.esquinas, otras.length ? [f.esquinas, ...otras] : []);
+}
+
+// Mientras Custos busca en la foto, se ve qué parte mira (el resto se oscurece) y las hojas que ya encontró, en azul.
+// Cada paso dura al menos ~45 ms para que se vea aun en una computadora rápida; con «menos movimiento» del sistema no se anima.
+const SIN_ANIMACION = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animarBusqueda(actual) {
+  let ultimo = performance.now(), previo = null;
+  return async ({ caja, hojas: halladas }) => {
+    if (fuente !== actual || lienzoEsquinas.hidden) return;
+    if (!caja) {
+      dibujarEsquinas();
+      if (previo !== null && $('aviso').textContent === t('aviso-buscando')) aviso(previo);
+      return;
+    }
+    if (previo === null) { previo = $('aviso').hidden ? '' : $('aviso').textContent; aviso(t('aviso-buscando')); }
+    if (SIN_ANIMACION) return;
+    const w = lienzoEsquinas.width, h = lienzoEsquinas.height, k = w / fuente.canvas.width, px = 1 / zonaDibujada().k;
+    const c = lienzoEsquinas.getContext('2d');
+    c.drawImage(fuente.canvas, 0, 0, w, h);
+    const [x, y, cw, ch] = caja.map((v) => v * k);
+    c.beginPath(); c.rect(0, 0, w, h); c.rect(x, y, cw, ch); c.fillStyle = 'rgba(0, 0, 0, 0.45)'; c.fill('evenodd');
+    c.lineWidth = 3 * px; c.strokeStyle = '#38bdf8'; c.setLineDash([10 * px, 6 * px]); c.strokeRect(x, y, cw, ch); c.setLineDash([]);
+    for (const q of halladas) {
+      c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.closePath();
+      c.fillStyle = 'rgba(96, 165, 250, 0.18)'; c.fill(); c.lineWidth = 2.5 * px; c.strokeStyle = 'rgba(96, 165, 250, 0.95)'; c.stroke();
+    }
+    const espera = Math.max(0, 45 - (performance.now() - ultimo));
+    await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, espera)));
+    ultimo = performance.now();
+  };
 }
 
 function mostrarDeteccion(encontrado, esq, alternativas) {
@@ -1031,6 +1088,16 @@ $('pestanaRecorte').addEventListener('click', () => mostrarVista('recorte'));
 $('pestanaResultado').addEventListener('click', () => mostrarVista('resultado'));
 $('botonDetectar').addEventListener('click', () => detectar());
 $('botonCuadro').addEventListener('click', usarTodaLaFoto);
+// Esfuerzo alto: la foto capturada se revisa también por partes (Custos.buscarHojas). Queda elegido para las fotos siguientes.
+let esfuerzo = 'normal';
+try { if (localStorage.getItem('mc-escaner-esfuerzo') === 'alto') esfuerzo = 'alto'; } catch { /* sin almacenamiento */ }
+$('botonEsfuerzo').setAttribute('aria-pressed', String(esfuerzo === 'alto'));
+$('botonEsfuerzo').addEventListener('click', () => {
+  esfuerzo = esfuerzo === 'alto' ? 'normal' : 'alto';
+  $('botonEsfuerzo').setAttribute('aria-pressed', String(esfuerzo === 'alto'));
+  try { localStorage.setItem('mc-escaner-esfuerzo', esfuerzo); } catch { /* sin almacenamiento */ }
+  detectar();
+});
 $('botonOtra').addEventListener('click', probarOtra);
 $('botonGirarIzq').addEventListener('click', () => { giro = (giro + 3) % 4; actualizarVista(); });
 $('botonGirarDer').addEventListener('click', () => { giro = (giro + 1) % 4; actualizarVista(); });

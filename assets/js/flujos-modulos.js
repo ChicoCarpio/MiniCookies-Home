@@ -128,6 +128,8 @@
         valores: [{ valor: 'mejor', es: 'Solo la hoja principal (una imagen por foto)', en: 'Only the main sheet (one image per photo)' },
           { valor: 'separadas', es: 'Cada hoja por separado (una imagen por hoja)', en: 'Each sheet separately (one image per sheet)' },
           { valor: 'grupo', es: 'Todas juntas en una sola imagen (el grupo)', en: 'All together in a single image (the group)' }] },
+      { id: 'esfuerzo', tipo: 'select', defecto: 'normal', etiqueta: { es: 'Esfuerzo', en: 'Effort' },
+        valores: [{ valor: 'normal', es: 'Normal', en: 'Normal' }, { valor: 'alto', es: 'Alto (revisa la foto también por partes)', en: 'High (also checks the photo in parts)' }] },
       { id: 'sinHoja', tipo: 'select', defecto: 'dejar', etiqueta: { es: 'Si no encuentra la hoja', en: 'If no sheet is found' },
         valores: [{ valor: 'dejar', es: 'Dejar la foto como está', en: 'Keep the photo as is' }, { valor: 'quitar', es: 'Quitarla del flujo', en: 'Drop it from the flow' }] },
     ],
@@ -158,7 +160,7 @@
       let hallazgo = EscanerDocumento.detectarEsquinas(datos);
       let custos = null;
       if (await Custos.esperar(15000)) {
-        try { custos = await Custos.detectar(lienzo, lienzo.width, lienzo.height); } catch (e) { /* queda el clásico */ }
+        try { custos = await Custos.buscarHojas(lienzo, lienzo.width, lienzo.height, o.esfuerzo); } catch (e) { /* queda el clásico */ }
       }
       // Varias hojas en la foto (solo las ve Custos): por separado o todas juntas, si la persona lo pidió.
       if (custos && o.hojas && o.hojas !== 'mejor') {
