@@ -484,4 +484,24 @@ if (!ES_SEGURO) revisarMensajesError(RAIZ);
     else if (e.name.endsWith('.js') && !readFileSync(ruta, 'utf8').replace(/^﻿/, '').startsWith(AVISO)) throw new Error('Falta el aviso de copyright de package.json al principio de ' + relative(RAIZ, ruta));
   }
 })(join(RAIZ, 'assets', 'js'));
+// Todo modelo propio publicado lleva dentro la licencia VIGENTE (la versión de LICENSE.md, en es y en). Varios modelos siguieron con el texto
+// de la 1.1 después de publicar la 1.3 (2026-12-20): se arreglan con Investigaciones\investigacion-ocr-ia\ia\velocidad\actualizar-licencia.py.
+(function revisarLicenciaModelos() {
+  const version = (readFileSync(join(RAIZ, 'LICENSE.md'), 'utf8').match(/Versión (\d+\.\d+)/) || [])[1];
+  if (!version) throw new Error('No se encontró «Versión X.Y» en LICENSE.md');
+  const es = Buffer.from(`Licencia de Código Fuente y Modelos de Mini Cookies, versión ${version}:`);
+  const en = Buffer.from(`Mini Cookies Source Code and Models License, version ${version}:`);
+  const viejos = [];
+  (function recorrer(dir) {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const ruta = join(dir, e.name);
+      if (e.isDirectory()) recorrer(ruta);
+      else if (e.name.endsWith('.onnx')) {
+        const b = readFileSync(ruta);
+        if (!b.includes(es) || !b.includes(en)) viejos.push(relative(RAIZ, ruta));
+      }
+    }
+  })(join(RAIZ, 'assets', 'modelos'));
+  if (viejos.length) throw new Error(`Modelos sin la licencia vigente (${version}) dentro del archivo:\n  - ` + viejos.join('\n  - '));
+})();
 console.log(`Build ${DESTINO} listo en ${CARPETA_SALIDA}/ — ${conteo.total} herramientas en el catálogo, ${paginas.length} páginas + ${paginasEn.length} en inglés bajo /en/, sitemap.xml y robots.txt generados; servidores externos declarados: ${[...terceros.keys()].sort().join(', ') || 'ninguno'}; ${rutasVendor} rutas de vendor/ comprobadas`);
