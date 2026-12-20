@@ -1,5 +1,5 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V5, Phone E V3, Phone C V2 y Phone O V3, con Versus Phone V3),
+// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V5, Phone E V3, Phone C V2 y Phone O V3, con Versus Phone V4),
 // el motor de OCR del sitio (ocr.js). Corre en hilos de trabajo (Web Workers) con onnxruntime-web: el documento no sale del equipo.
 //
 //   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 32 idiomas; una mezcla de grupos usa varios modelos)
@@ -174,7 +174,7 @@
         rutaOrt: absoluta(rutaVendor('onnxruntime-web/1.20.1/')),
         rutaPagina: BASE + 'librarius-pagina.js' + V,
         rutaHilo: BASE + 'librarius-hilo.js',
-        modeloVersus: BASE + '../modelos/versus-phone-v3.onnx' + V,
+        modeloVersus: BASE + '../modelos/versus-phone-v4.onnx' + V,
         modeloLibrarius: BASE + '../modelos/' + MODELOS[clave].lector + V,
         alfabeto,
         opciones: { alto: MODELOS[clave].alto },
@@ -267,7 +267,7 @@
       const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
       for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
       grisConColor(d, g, w, h);
-      // Ya no se invierte la página entera cuando es oscura: Versus Phone V3 encuentra las líneas con cualquier polaridad y cada línea de letra clara
+      // Ya no se invierte la página entera cuando es oscura: Versus encuentra las líneas con cualquier polaridad y cada línea de letra clara
       // sobre fondo oscuro se invierte sola al recortarla (letraClaraLinea en librarius-pagina.js), así también se leen las páginas con fondos mezclados.
       return { gris: g, w, h, factor: f };
     }
