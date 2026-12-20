@@ -7,6 +7,8 @@
 //   Custos.listo()                         -> boolean
 //   Custos.esperar(ms)                     -> Promise<boolean>  (listo antes de ms milisegundos)
 //   Custos.detectar(fuente, ancho, alto)   -> Promise<{ esquinas, duda, encontrado, documentos }>   (la hoja de mayor puntuación)
+//   Custos.buscarHojas(fuente, ancho, alto, esfuerzo)   -> lo mismo, para una foto capturada: rescate de hojas dudosas y, con
+//                       esfuerzo «alto», recortes de la mitad del lado (ver «búsqueda en la foto capturada»)
 //   Custos.combinar(custos, clasico)       -> { esquinas, encontrado, origen }
 //   Custos.hojasDe(resultado)              -> [{ esquinas, puntuacion, tipo }]  las hojas seguras de detectar(), sin repetidas, en orden de lectura (arriba a abajo, izquierda a derecha)
 //   Custos.PUNTUACION_MIN                  puntuación desde la que una hoja es «segura»
@@ -113,7 +115,8 @@ const Custos = (() => {
   const aPuntos = (q) => q.map(([x, y]) => ({ x, y }));
 
   // ---------- red ----------
-  function preparar(fuente) {
+  /** recorte: [x, y, ancho, alto] en píxeles de la propia fuente (sin él, la fuente entera). */
+  function preparar(fuente, recorte) {
     if (!lienzo) {
       lienzo = document.createElement('canvas');
       lienzo.width = lienzo.height = S;
@@ -124,7 +127,8 @@ const Custos = (() => {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     const m = (S * MARGEN) / (1 + 2 * MARGEN);
-    ctx.drawImage(fuente, m, m, S - 2 * m, S - 2 * m);
+    if (recorte) ctx.drawImage(fuente, recorte[0], recorte[1], recorte[2], recorte[3], m, m, S - 2 * m, S - 2 * m);
+    else ctx.drawImage(fuente, m, m, S - 2 * m, S - 2 * m);
     const d = ctx.getImageData(0, 0, S, S).data, n = S * S;
     for (let i = 0; i < n; i++)
       for (let c = 0; c < 3; c++) entrada[c * n + i] = (d[i * 4 + c] / 255 - MEDIA[c]) / DESV[c];
@@ -183,6 +187,103 @@ const Custos = (() => {
     return tarea;
   }
 
+  // ---------- búsqueda en la foto capturada (no en el video en vivo) ----------
+  // Medido el 2026-12-20 con Investigaciones\investigacion-escaner\ia\velocidad\medir-mosaico.py (fotos de prueba que nunca entrenaron):
+  // en 67 fotos con 159 hojas, la vista completa sola (detectar) encuentra 43 % de las hojas con 84 % de precisión. Muchas las ve con
+  // menos de 0,9: «rescate» las mira de nuevo en un recorte centrado en ellas y las acepta si ahí pasan de 0,9 -> 62 % y 88 %.
+  // Con esfuerzo alto, además, la foto se mira en 9 recortes de la mitad del lado que se enciman (desde 0, 1/4 y 1/2) -> 65 % y 89 %.
+  // Con una hoja no empeora (IoU 0,892 -> 0,904 y 0,898) y en 250 imágenes sin papel sigue sin inventar hojas en el 93 % (antes 94 %).
+  // Validación (14 fotos con varias hojas, 270 de una): 38 % -> 65 % (normal) y 68 % (alto), precisión 96 %. Los recortes de 2/3 y de
+  // 1/3 no sumaban hojas y agregaban falsas: quedaron fuera.
+  const RESCATE = 0.3, CONFIRMA = 0.8, REPETIDA = 0.6, BORDE = 0.02, LLENA = 0.85, AMPLIA = 1.6;
+  const MITADES = { lado: 0.5, desde: [0, 0.25, 0.5] };
+
+  function tamanoFuente(f) {
+    return [f.naturalWidth || f.videoWidth || f.width, f.naturalHeight || f.videoHeight || f.height];
+  }
+
+  /** Corre la red en caja = [x, y, ancho, alto] (coordenadas de ancho x alto) -> hojas con q en esas coordenadas. */
+  async function correrEn(fuente, ancho, alto, caja) {
+    const [fw, fh] = tamanoFuente(fuente), ex = fw / ancho, ey = fh / alto;
+    const [x0, y0, w, h] = caja;
+    const r = await sesion.run({ imagen: preparar(fuente, [x0 * ex, y0 * ey, w * ex, h * ey]) });
+    return decodificar(r.salida.data).map((d) => ({
+      q: ordenar(d.q.map(([x, y]) => [x0 + Math.min(1, Math.max(0, x * (1 + 2 * MARGEN) - MARGEN)) * w, y0 + Math.min(1, Math.max(0, y * (1 + 2 * MARGEN) - MARGEN)) * h])),
+      score: d.score, tipo: d.tipo, caja,
+    }));
+  }
+
+  /** Una hoja de un recorte sirve si no toca un borde del recorte que esté dentro de la foto (estaría cortada) y no lo llena. */
+  function sirveDelRecorte(d, ancho, alto) {
+    const [x0, y0, w, h] = d.caja, tol = BORDE * Math.min(w, h);
+    for (const [x, y] of d.q) {
+      if ((x - x0 < tol && x0 > 1) || (x0 + w - x < tol && x0 + w < ancho - 1) || (y - y0 < tol && y0 > 1) || (y0 + h - y < tol && y0 + h < alto - 1)) return false;
+    }
+    return area(d.q) <= LLENA * w * h;
+  }
+
+  /** Mira de nuevo la hoja en un recorte centrado en ella; devuelve la hoja confirmada (con su forma y puntuación de cerca) o null. */
+  async function confirmar(fuente, ancho, alto, d, mirar) {
+    const xs = d.q.map((p) => p[0]), ys = d.q.map((p) => p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const mw = (Math.max(...xs) - Math.min(...xs)) * AMPLIA / 2, mh = (Math.max(...ys) - Math.min(...ys)) * AMPLIA / 2;
+    const x0 = Math.max(0, cx - mw), y0 = Math.max(0, cy - mh), x1 = Math.min(ancho, cx + mw), y1 = Math.min(alto, cy + mh);
+    if (x1 - x0 < 8 || y1 - y0 < 8) return null;
+    for (const e of await mirar([x0, y0, x1 - x0, y1 - y0], 'confirmar')) {
+      if (e.score >= PUNTUACION_MIN && iou(e.q, d.q) >= CONFIRMA) return { ...d, q: e.q, confirmada: e.score };
+    }
+    return null;
+  }
+
+  /**
+   * Para una foto ya capturada (no para el video en vivo): la vista completa con rescate y, con esfuerzo 'alto', también los recortes.
+   * Devuelve lo mismo que detectar(), pero `documentos` trae solo las hojas aceptadas (todas con puntuación >= PUNTUACION_MIN).
+   * alMirar (opcional): se llama antes de cada mirada con { caja: [x, y, ancho, alto] | null al terminar, fase: 'completa' | 'recorte' |
+   * 'confirmar' | 'listo', hojas: [[{x, y} x4], ...] las encontradas hasta ahora }; si devuelve una promesa, se espera (para animar).
+   */
+  function buscarHojas(fuente, ancho, alto, esfuerzo = 'normal', alMirar = null) {
+    const tarea = cola.then(async () => {
+      if (!sesion) throw new Error('Custos no está cargado');
+      const halladas = [];
+      const avisar = async (caja, fase) => { if (alMirar) { try { await alMirar({ caja, fase, hojas: halladas.map((q) => aPuntos(q)) }); } catch { /* la animación no frena la búsqueda */ } } };
+      const mirar = async (caja, fase) => { await avisar(caja, fase); return correrEn(fuente, ancho, alto, caja); };
+      let cand = (await mirar([0, 0, ancho, alto], 'completa')).filter((d) => d.score >= RESCATE).map((d) => ({ ...d, completa: true }));
+      for (const d of cand) if (d.score >= PUNTUACION_MIN && !halladas.some((q) => iou(q, d.q) >= REPETIDA)) halladas.push(d.q);
+      if (esfuerzo === 'alto') {
+        const w = ancho * MITADES.lado, h = alto * MITADES.lado;
+        for (const fy of MITADES.desde) for (const fx of MITADES.desde) {
+          for (const d of await mirar([fx * ancho, fy * alto, w, h], 'recorte')) {
+            if (d.score >= PUNTUACION_MIN && sirveDelRecorte(d, ancho, alto)) cand.push(d);
+          }
+        }
+      }
+      // Primero las que la vista completa ve con seguridad; después las dudosas y las de los recortes, de mayor a menor puntuación.
+      const segura = (d) => d.completa && d.score >= PUNTUACION_MIN;
+      cand = cand.sort((a, b) => (segura(b) - segura(a)) || (b.score - a.score));
+      const unicas = [];
+      const repetida = (d) => unicas.some((u) => iou(u.q, d.q) >= REPETIDA);
+      for (let d of cand) {
+        if (repetida(d)) continue;
+        if (!segura(d)) {
+          d = await confirmar(fuente, ancho, alto, d, mirar);
+          if (!d || repetida(d)) continue;
+          halladas.push(d.q);
+        }
+        unicas.push(d);
+      }
+      await avisar(null, 'listo');
+      // El orden (la hoja «principal») sigue la puntuación de la primera mirada, como detectar().
+      const docs = unicas.sort((a, b) => b.score - a.score).map((d) => ({
+        esquinas: aPuntos(d.q.map(([x, y]) => [Math.min(ancho - 1, Math.max(0, x)), Math.min(alto - 1, Math.max(0, y))])),
+        puntuacion: Math.max(d.score, d.confirmada || 0), tipo: d.tipo,
+      }));
+      const mejor = docs[0] || null;
+      return { esquinas: mejor ? mejor.esquinas : null, duda: mejor ? 1 - mejor.puntuacion : 1, encontrado: !!mejor, documentos: docs };
+    });
+    cola = tarea.catch(() => {});
+    return tarea;
+  }
+
   /** Las hojas seguras de un resultado de detectar(), sin las repetidas (dos cajas sobre la misma hoja) y en orden de lectura. */
   function hojasDe(resultado) {
     const seguras = ((resultado && resultado.documentos) || []).filter((d) => d.puntuacion >= PUNTUACION_MIN).sort((a, b) => b.puntuacion - a.puntuacion);
@@ -209,5 +310,5 @@ const Custos = (() => {
     return { esquinas: null, encontrado: false, origen: 'ninguno' };
   }
 
-  return { cargar, listo, esperar, detectar, combinar, iou, hojasDe, PUNTUACION_MIN };
+  return { cargar, listo, esperar, detectar, buscarHojas, combinar, iou, hojasDe, PUNTUACION_MIN };
 })();
