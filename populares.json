@@ -1,17 +1,17 @@
 {
-  "actualizado": "2026-12-15",
+  "actualizado": "2026-12-21",
   "herramientas": [
     "unir-pdf",
-    "flujos",
+    "formateador-formulas-excel",
     "escanear-documento",
-    "hojas",
-    "recortar-imagen",
-    "lector-codigos",
-    "dividir-epub",
+    "editor-de-color-de-imagen",
+    "reparar-epub",
+    "editor-avanzado-imagen",
     "extraer-paginas",
-    "redimensionar-imagen",
+    "extraer-imagenes-excel",
     "generador-stickers",
-    "reparar-pdf",
-    "word-pdf"
+    "recortar-imagen",
+    "redondear-esquinas",
+    "extraer-imagenes-epub"
   ]
 }
