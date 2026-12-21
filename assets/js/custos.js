@@ -8,7 +8,7 @@
 //   Custos.esperar(ms)                     -> Promise<boolean>  (listo antes de ms milisegundos)
 //   Custos.detectar(fuente, ancho, alto)   -> Promise<{ esquinas, duda, encontrado, documentos }>   (la hoja de mayor puntuación)
 //   Custos.buscarHojas(fuente, ancho, alto, esfuerzo)   -> lo mismo, para una foto capturada: rescate de hojas dudosas y, con
-//                       esfuerzo «alto», recortes de la mitad del lado (ver «búsqueda en la foto capturada»)
+//                       esfuerzo «alto», recortes del 80 % y de la mitad del lado (ver «búsqueda en la foto capturada»)
 //   Custos.combinar(custos, clasico)       -> { esquinas, encontrado, origen }
 //   Custos.hojasDe(resultado)              -> [{ esquinas, puntuacion, tipo }]  las hojas seguras de detectar(), sin repetidas, en orden de lectura (arriba a abajo, izquierda a derecha)
 //   Custos.PUNTUACION_MIN                  puntuación desde la que una hoja es «segura»
@@ -191,12 +191,15 @@ const Custos = (() => {
   // Medido el 2026-12-20 con Investigaciones\investigacion-escaner\ia\velocidad\medir-mosaico.py (fotos de prueba que nunca entrenaron):
   // en 67 fotos con 159 hojas, la vista completa sola (detectar) encuentra 43 % de las hojas con 84 % de precisión. Muchas las ve con
   // menos de 0,9: «rescate» las mira de nuevo en un recorte centrado en ellas y las acepta si ahí pasan de 0,9 -> 62 % y 88 %.
-  // Con esfuerzo alto, además, la foto se mira en 9 recortes de la mitad del lado que se enciman (desde 0, 1/4 y 1/2) -> 65 % y 89 %.
+  // Con esfuerzo alto, además, la foto se miraba en 9 recortes de la mitad del lado que se enciman (desde 0, 1/4 y 1/2) -> 65 % y 89 %.
   // Con una hoja no empeora (IoU 0,892 -> 0,904 y 0,898) y en 250 imágenes sin papel sigue sin inventar hojas en el 93 % (antes 94 %).
   // Validación (14 fotos con varias hojas, 270 de una): 38 % -> 65 % (normal) y 68 % (alto), precisión 96 %. Los recortes de 2/3 y de
   // 1/3 no sumaban hojas y agregaban falsas: quedaron fuera.
+  // Una hoja que ocupa cerca del 70 % de la foto (un comprobante pegado en un cuaderno) sale cortada en todos esos recortes: por
+  // eso, antes, 4 recortes del 80 % (desde 0 y 0,2). Medido aparte: 66,0 % -> 68,6 % de las hojas, precisión 86,8 -> 86,5 %, una
+  // hoja 0,894 -> 0,899, sin papel igual; validación 67,6 % -> 70,3 %.
   const RESCATE = 0.3, CONFIRMA = 0.8, REPETIDA = 0.6, BORDE = 0.02, LLENA = 0.85, AMPLIA = 1.6;
-  const MITADES = { lado: 0.5, desde: [0, 0.25, 0.5] };
+  const RECORTES = [{ lado: 0.8, desde: [0, 0.2] }, { lado: 0.5, desde: [0, 0.25, 0.5] }];
 
   function tamanoFuente(f) {
     return [f.naturalWidth || f.videoWidth || f.width, f.naturalHeight || f.videoHeight || f.height];
@@ -250,9 +253,8 @@ const Custos = (() => {
       let cand = (await mirar([0, 0, ancho, alto], 'completa')).filter((d) => d.score >= RESCATE).map((d) => ({ ...d, completa: true }));
       for (const d of cand) if (d.score >= PUNTUACION_MIN && !halladas.some((q) => iou(q, d.q) >= REPETIDA)) halladas.push(d.q);
       if (esfuerzo === 'alto') {
-        const w = ancho * MITADES.lado, h = alto * MITADES.lado;
-        for (const fy of MITADES.desde) for (const fx of MITADES.desde) {
-          for (const d of await mirar([fx * ancho, fy * alto, w, h], 'recorte')) {
+        for (const { lado, desde } of RECORTES) for (const fy of desde) for (const fx of desde) {
+          for (const d of await mirar([fx * ancho, fy * alto, ancho * lado, alto * lado], 'recorte')) {
             if (d.score >= PUNTUACION_MIN && sirveDelRecorte(d, ancho, alto)) cand.push(d);
           }
         }
