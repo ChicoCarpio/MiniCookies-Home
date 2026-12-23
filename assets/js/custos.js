@@ -1,5 +1,5 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Custos Phone V4 (2026-12-14; reemplaza a Custos Phone V3, que había reemplazado a V2): red neuronal propia que encuentra el documento en una foto: las 4
+// Custos Phone V5 (2026-12-23; reemplaza a Custos Phone V4): red neuronal propia que encuentra el documento en una foto: las 4
 // esquinas de cada hoja y, si hay varias, cada una por separado. También el área de objetos rectangulares: pizarras, pantallas,
 // cuadros (el lienzo sin el marco), pósters, rótulos, proyecciones, portadas y hojas de libros y cuadernos.
 //
@@ -27,20 +27,21 @@
 // Si algo falla al cargar, listo() queda en false y la página sigue con el motor clásico.
 //
 // Combinación con el motor clásico: si los dos cuadriláteros coinciden (IoU >= 0,9) se promedian; si no, manda Custos.
-// V4 contra V3 (mismas fotos nunca usadas para entrenar): 196 de documentos IoU 0,914 / 87 % bien (V3 0,921 / 89 %); 39 objetos
-// 0,944 (V3 0,943); 67 fotos con 159 hojas: encuentra 71 % de las hojas con 84 % de precisión (IoU >= 0,7; V3 57 % y 77 %).
+// V5 contra V4 con la búsqueda de este archivo (fotos nunca usadas para entrenar; 2026-12-23): en 67 fotos con 159 hojas, esfuerzo normal 74 % de las
+// hojas con 93 % de precisión (V4 62 % y 88 %), alto 77 % y 93 % (V4 69 % y 89 %). En 196 de una hoja, IoU 0,904-0,907, como V4. En 250 imágenes sin papel no
+// inventa hojas en el 92-93 % (V4 93-94 %).
 // ~62 ms con la CPU frenada x6; 4,0 MB.
 // Investigación y mediciones: Investigaciones\investigacion-escaner-estado-y-como-retomar.md y 09-custos-multidocumento.md
 // Necesita assets/js/vendor.js y ort-pagina.js antes.
 
 const Custos = (() => {
   const S = 224, MARGEN = 0.25;
-  // Puntuación mínima de un centro para contarlo como hoja. Con 0,9: rechaza el 94,5 % de 255 imágenes sin papel (fotos, animales,
-  // paisajes, edificios) y pierde 2 de 218 fotos de documentos y objetos de prueba que salían bien (IoU >= 0,8).
+  // Puntuación mínima de un centro para contarlo como hoja. Con 0,9: rechaza cerca del 93 % de las imágenes sin papel (fotos, animales,
+  // paisajes, edificios) y pierde 2 o 3 de 196 fotos de documentos de prueba.
   const PUNTUACION_MIN = 0.9, UMBRAL_PICO = 0.3, MAX_DOCUMENTOS = 16, GRILLA = 56, RADIO_AFINADO = 3;
   const ACUERDO = 0.9;
   const MEDIA = [0.485, 0.456, 0.406], DESV = [0.229, 0.224, 0.225];
-  const MODELO = new URL('../modelos/custos-phone-v4.onnx', document.currentScript.src).href;
+  const MODELO = new URL('../modelos/custos-phone-v5.onnx', document.currentScript.src).href;
 
   let sesion = null, promesa = null, cola = Promise.resolve();
   let lienzo = null, ctx = null;
