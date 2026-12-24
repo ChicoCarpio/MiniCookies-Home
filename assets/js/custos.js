@@ -26,7 +26,9 @@
 // Corre con onnxruntime-web (WebAssembly, un hilo) dentro del navegador: la foto no sale del equipo.
 // Si algo falla al cargar, listo() queda en false y la página sigue con el motor clásico.
 //
-// Combinación con el motor clásico: si los dos cuadriláteros coinciden (IoU >= 0,9) se promedian; si no, manda Custos.
+// Combinación con el motor clásico (fotos ya capturadas): si los dos cuadriláteros coinciden (IoU >= 0,9) se promedian; si no, manda Custos.
+// Si Custos no ve ninguna hoja, no hay hoja: el clásico no propone en su lugar (2026-12-23; en 250 imágenes sin papel, con él se marcaba
+// una hoja que no existía en 1 de cada 4 y sin él en menos de 1 de cada 10, a cambio de 1 punto en SmartDoc).
 // V5 contra V4 con la búsqueda de este archivo (fotos nunca usadas para entrenar; 2026-12-23): en 67 fotos con 159 hojas, esfuerzo normal 74 % de las
 // hojas con 93 % de precisión (V4 62 % y 88 %), alto 77 % y 93 % (V4 69 % y 89 %). En 196 de una hoja, IoU 0,904-0,907, como V4. En 250 imágenes sin papel no
 // inventa hojas en el 92-93 % (V4 93-94 %).
@@ -309,7 +311,6 @@ const Custos = (() => {
     const v = clasico && clasico.encontrado ? ordenar(aPares(clasico.esquinas)) : null;
     if (c && v && iou(c, v) >= ACUERDO) return { esquinas: aPuntos(c.map((p, i) => [(p[0] + v[i][0]) / 2, (p[1] + v[i][1]) / 2])), encontrado: true, origen: 'ambos' };
     if (c) return { esquinas: aPuntos(c), encontrado: true, origen: 'custos' };
-    if (v) return { esquinas: aPuntos(v), encontrado: true, origen: 'clasico' };
     return { esquinas: null, encontrado: false, origen: 'ninguno' };
   }
 

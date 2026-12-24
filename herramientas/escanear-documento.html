@@ -758,22 +758,35 @@ function textoInfoPagina() {
 }
 
 // punto: {x, y} en píxeles de la foto que la persona tocó (opcional).
-// Primero el motor clásico (al instante); después, si Custos está o llega a estar listo en poco tiempo,
-// se combinan los dos (assets/js/custos.js) y se reemplaza la propuesta, salvo que la persona ya la haya
-// cambiado. Con un punto tocado manda el motor clásico: es el que elige la hoja que contiene ese punto.
+// La foto la analiza Custos (assets/js/custos.js). El motor clásico solo propone por su cuenta si la persona tocó la foto (elige la hoja
+// que contiene ese punto) o si Custos no está; si Custos no ve ninguna hoja queda la foto entera. La propuesta de Custos no pisa
+// lo que la persona haya cambiado mientras se esperaba.
 async function detectar(punto) {
   const actual = fuente;
   const r = E.detectarEsquinas(fuente.datos, punto ? { punto } : {});
-  mostrarDeteccion(r.encontrado, r.esquinas, r.encontrado && r.alternativas && r.alternativas.length > 1 ? r.alternativas : []);
+  const clasico = () => mostrarDeteccion(r.encontrado, r.esquinas, r.encontrado && r.alternativas && r.alternativas.length > 1 ? r.alternativas : []);
+  if (punto) { clasico(); return; }
+  const { width: w, height: h } = fuente.datos;
+  const entera = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+  mostrarDeteccion(false, entera, []);
+  aviso(t('aviso-buscando'));
   const firma = JSON.stringify(esquinas);   // si cambia mientras se espera, la persona movió una esquina
-  if (punto || !(await Custos.esperar(3000)) || fuente !== actual) return;
+  const tocada = () => {
+    if (fuente !== actual) return true;
+    if (JSON.stringify(esquinas) === firma) return false;
+    aviso(t('ayuda-esquinas'));
+    return true;
+  };
+  const hayCustos = await Custos.esperar(3000);
+  if (tocada()) return;
+  if (!hayCustos) { clasico(); return; }
   let c;
-  try { c = await Custos.buscarHojas(fuente.canvas, fuente.canvas.width, fuente.canvas.height, esfuerzo, animarBusqueda(actual)); } catch { dibujarEsquinas(); return; }
-  if (fuente !== actual || JSON.stringify(esquinas) !== firma) return;
+  try { c = await Custos.buscarHojas(fuente.canvas, fuente.canvas.width, fuente.canvas.height, esfuerzo, animarBusqueda(actual)); } catch { if (!tocada()) clasico(); return; }
+  if (tocada()) return;
   const lista = Custos.hojasDe(c);
   if (lista.length >= 2) { mostrarHojas(lista.map((h) => h.esquinas)); return; }   // varias hojas: se ofrece guardar las marcadas por separado o en grupo
   const f = Custos.combinar(c, r);
-  if (!f.encontrado || f.origen === 'clasico') return;   // nada nuevo: queda lo del motor clásico
+  if (!f.encontrado) { mostrarDeteccion(false, entera, []); return; }
   // «Probar otra hoja» sigue ofreciendo las del motor clásico que no se parecen a la elegida.
   const otras = (r.alternativas || []).filter((q) => Custos.iou(q.map((p) => [p.x, p.y]), f.esquinas.map((p) => [p.x, p.y])) < 0.8);
   mostrarDeteccion(true, f.esquinas, otras.length ? [f.esquinas, ...otras] : []);
