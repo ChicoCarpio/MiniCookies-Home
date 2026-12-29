@@ -5,6 +5,7 @@
 //   await RevisionDoc.leer(bytes)                 → { cambios: número, comentarios: [{ id, autor, fecha, texto }] }
 //   await RevisionDoc.resolver(bytes, 'aceptar' | 'rechazar') → Uint8Array
 //   await RevisionDoc.quitarComentarios(bytes, ids?)          → Uint8Array (sin ids: todos)
+//   await RevisionDoc.leerNotas(bytes) → [{ tipo: 'pie' | 'final', id, texto, editable }];  cambiarNota(bytes, tipo, id, texto) y quitarNota(bytes, tipo, id) → Uint8Array
 //
 // Requiere zip-propio.js. Usa DOMParser: solo en una página.
 (function () {
@@ -169,5 +170,78 @@
     return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   }
 
-  globalThis.RevisionDoc = { leer, resolver, quitarComentarios };
+  // ───────── Notas al pie y al final ─────────
+  const NOTAS = [['pie', 'word/footnotes.xml', 'footnote', 'footnoteReference'], ['final', 'word/endnotes.xml', 'endnote', 'endnoteReference']];
+  // Una nota con enlaces, campos, dibujos o tablas no se reescribe desde un cuadro de texto: se muestra, pero no se cambia.
+  const sencilla = (nota) => !todos(nota).some((e) => /^(drawing|pict|object|hyperlink|fldSimple|instrText|tbl|sdt|ins|del|footnoteReference|endnoteReference)$/.test(e.localName));
+  const textoDeNota = (nota) => [...nota.getElementsByTagNameNS(W, 'p')].map((p) => [...p.getElementsByTagNameNS(W, '*')].map((e) => (e.localName === 't' ? e.textContent : e.localName === 'tab' && e.parentNode.localName === 'r' ? '\t' : '')).join('')).join('\n').replace(/^[ \t]+/, '');
+  const notasDe = (doc, etiqueta) => [...doc.getElementsByTagNameNS(W, etiqueta)].filter((n) => !n.getAttributeNS(W, 'type') || n.getAttributeNS(W, 'type') === 'normal');
+
+  async function leerNotas(bytes) {
+    const { partes } = await abrir(bytes);
+    const salida = [];
+    for (const [tipo, ruta, etiqueta] of NOTAS) {
+      const p = partes.find((x) => x.ruta === ruta);
+      if (p) for (const n of notasDe(p.doc, etiqueta)) salida.push({ tipo, id: n.getAttributeNS(W, 'id'), texto: textoDeNota(n), editable: sencilla(n) });
+    }
+    return salida;
+  }
+
+  async function cambiarNota(bytes, tipo, id, texto) {
+    const { zip, partes } = await abrir(bytes);
+    const [, ruta, etiqueta] = NOTAS.find((x) => x[0] === tipo);
+    const parte = partes.find((x) => x.ruta === ruta);
+    const nota = parte && notasDe(parte.doc, etiqueta).find((n) => n.getAttributeNS(W, 'id') === String(id));
+    if (!nota || !sencilla(nota)) throw new Error('nota ' + id);
+    const doc = parte.doc, crear = (nombre) => doc.createElementNS(W, nota.prefix + ':' + nombre);
+    const parrafos = [...nota.children].filter((c) => esW(c, 'p'));
+    const primero = parrafos[0] || nota.appendChild(crear('p'));
+    const runs = [...primero.getElementsByTagNameNS(W, 'r')];
+    const marca = runs.find((r) => [...r.children].some((c) => c.localName === 'footnoteRef' || c.localName === 'endnoteRef'));
+    const conTexto = runs.find((r) => r !== marca && hijo(r, 't') && hijo(r, 't').textContent.trim()) || runs.find((r) => r !== marca);
+    const formato = conTexto && hijo(conTexto, 'rPr'), pPr = hijo(primero, 'pPr');
+    const tramo = (linea) => {
+      const r = crear('r');
+      if (formato) r.appendChild(formato.cloneNode(true));
+      linea.split('\t').forEach((parteDeLinea, i) => {
+        if (i) r.appendChild(crear('tab'));
+        const t = r.appendChild(crear('t'));
+        t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+        t.textContent = parteDeLinea;
+      });
+      return r;
+    };
+    for (const c of [...primero.children]) if (c !== pPr && c !== marca) c.remove();
+    for (const p of parrafos.slice(1)) p.remove();
+    const lineas = String(texto).replace(/\r/g, '').split('\n');
+    primero.appendChild(tramo((marca ? ' ' : '') + lineas[0]));
+    for (const linea of lineas.slice(1)) {
+      const p = nota.appendChild(crear('p'));
+      if (pPr) p.appendChild(pPr.cloneNode(true));
+      p.appendChild(tramo(linea));
+    }
+    escribir(zip, ruta, doc);
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+
+  // Quita la nota y su llamada en el texto.
+  async function quitarNota(bytes, tipo, id) {
+    const { zip, partes } = await abrir(bytes);
+    const [, ruta, etiqueta, referencia] = NOTAS.find((x) => x[0] === tipo);
+    for (const p of partes) {
+      let tocada = false;
+      if (p.ruta === ruta) for (const n of notasDe(p.doc, etiqueta)) if (n.getAttributeNS(W, 'id') === String(id)) { n.remove(); tocada = true; }
+      for (const e of [...p.doc.getElementsByTagNameNS(W, referencia)]) {
+        if (e.getAttributeNS(W, 'id') !== String(id)) continue;
+        const run = e.parentNode;
+        e.remove();
+        if (esW(run, 'r') && [...run.children].every((c) => esW(c, 'rPr'))) run.remove();
+        tocada = true;
+      }
+      if (tocada) escribir(zip, p.ruta, p.doc);
+    }
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+
+  globalThis.RevisionDoc = { leer, resolver, quitarComentarios, leerNotas, cambiarNota, quitarNota };
 })();
