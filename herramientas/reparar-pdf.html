@@ -31,10 +31,10 @@ window.i18nPagina = {
     'progreso-nivel1-fallo': 'Nivel 1 falló. Probando nivel 2 (reconstrucción visual)...',
     'progreso-nivel2-pagina': 'Reconstruyendo página {actual} de {total}...',
     'mensaje-nivel1-ok': '✅ Reparado con el nivel 1 (se mantiene el texto y la calidad original).',
-    'paginas-recuperadas': 'Páginas recuperadas: {x} de {y}.',
+    'aviso-sin-texto': 'En {n} de ellas se perdió la fuente y no se puede reemplazar: su texto no se ve (las imágenes y los dibujos se conservan).', 'aviso-sin-letra': 'En {n} de ellas se perdió alguna fuente: su texto puede faltar o verse distinto.', 'paginas-recuperadas': 'Páginas recuperadas: {x} de {y}.',
     'mensaje-nivel2-ok': '⚠️ Se pudo reparar solo con el nivel 2: el resultado son imágenes de cada página (se perdió el texto seleccionable).',
     'error-sin-paginas': 'El PDF no tiene páginas legibles.',
-    'error-sin-nada': 'No se pudo leer ninguna página, ni siquiera para reconstruir visualmente.',
+    'error-sin-texto': 'Encontramos las páginas, pero sus fuentes estaban en la parte perdida y no hay imágenes: no queda nada que mostrar. Probá conseguir el archivo completo otra vez.', 'error-sin-nada': 'No se pudo leer ninguna página, ni siquiera para reconstruir visualmente.',
     'error-reparar': 'No se pudo reparar el PDF con ninguno de los dos niveles',
     'guia-titulo': 'Cómo reparar un PDF dañado',
     'guia-mas-link': 'Cómo recuperar un archivo de Word, Excel, PowerPoint o PDF dañado',
@@ -50,7 +50,7 @@ window.i18nPagina = {
     'guia-p1': '¿Qué diferencia hay entre el nivel 1 y el nivel 2?',
     'guia-r1': 'El nivel 1 vuelve a escribir el archivo y mantiene texto y calidad originales. El nivel 2 dibuja cada página y la guarda como imagen JPG, así que suele pesar más y no tiene texto seleccionable.',
     'guia-p2': '¿Qué pasa si el PDF está cortado al final?',
-    'guia-r2': 'La herramienta quita el último objeto, que quedó a medias, y agrega un cierre nuevo (el trailer) que apunta al catálogo del documento. Después aplica los dos niveles. Si ese objeto era una página, esa página no vuelve.',
+    'guia-r2': 'La herramienta quita el último objeto, que quedó a medias, y vuelve a armar el índice de las páginas con las que quedaron enteras. Si las fuentes estaban en la parte perdida, esas páginas conservan imágenes y dibujos, pero su texto puede no verse. Si ese objeto era una página, esa página no vuelve.',
     'guia-p3': '¿Siempre logra repararlo?',
     'guia-r3': 'No. Si alguna página no se puede leer ni reconstruir, aparece el aviso «No se pudo reparar el PDF con ninguno de los dos niveles». En ese caso, el daño es mayor de lo que esta herramienta puede rescatar.',
     'guia-p4': '¿Acepta varios archivos a la vez?',
@@ -75,10 +75,10 @@ window.i18nPagina = {
     'progreso-nivel1-fallo': 'Level 1 failed. Trying level 2 (visual reconstruction)...',
     'progreso-nivel2-pagina': 'Rebuilding page {actual} of {total}...',
     'mensaje-nivel1-ok': '✅ Repaired with level 1 (original text and quality kept).',
-    'paginas-recuperadas': 'Pages recovered: {x} of {y}.',
+    'aviso-sin-texto': 'In {n} of them the font was lost and cannot be replaced: their text does not show (pictures and drawings are kept).', 'aviso-sin-letra': 'In {n} of them a font was lost: the text there may be missing or look different.', 'paginas-recuperadas': 'Pages recovered: {x} of {y}.',
     'mensaje-nivel2-ok': '⚠️ Could only be repaired with level 2: the result is an image of each page (selectable text was lost).',
     'error-sin-paginas': 'The PDF has no readable pages.',
-    'error-sin-nada': 'Couldn’t read any page, not even to rebuild it visually.',
+    'error-sin-texto': 'The pages were found, but their fonts were in the lost part and there are no pictures: there is nothing to show. Try to get the complete file again.', 'error-sin-nada': 'Couldn’t read any page, not even to rebuild it visually.',
     'error-reparar': 'Couldn’t repair the PDF with either level',
     'guia-titulo': 'How to repair a damaged PDF',
     'guia-mas-link': 'How to recover a damaged Word, Excel, PowerPoint or PDF file',
@@ -94,7 +94,7 @@ window.i18nPagina = {
     'guia-p1': 'What’s the difference between level 1 and level 2?',
     'guia-r1': 'Level 1 rewrites the file and keeps the original text and quality. Level 2 draws each page and saves it as a JPG image, so it’s usually heavier and has no selectable text.',
     'guia-p2': 'What happens if the PDF is cut off at the end?',
-    'guia-r2': 'The tool removes the last object, which was left incomplete, and adds a new ending (the trailer) that points to the document’s catalog. Then it applies the two levels. If that object was a page, that page doesn’t come back.',
+    'guia-r2': 'The tool removes the last object, which was left incomplete, and rebuilds the page index from the pages that survived whole. If the fonts were in the lost part, those pages keep pictures and drawings, but their text may not show. If that object was a page, that page doesn’t come back.',
     'guia-p3': 'Does it always manage to repair it?',
     'guia-r3': 'No. If a page can’t be read or rebuilt, the notice “Couldn’t repair the PDF with either level” appears. In that case the damage is greater than this tool can rescue.',
     'guia-p4': 'Does it accept several files at once?',
@@ -172,7 +172,7 @@ window.i18nPagina = {
     </details>
     <details>
       <summary data-i18n="guia-p2">¿Qué pasa si el PDF está cortado al final?</summary>
-      <p data-i18n="guia-r2">La herramienta quita el último objeto, que quedó a medias, y agrega un cierre nuevo (el trailer) que apunta al catálogo del documento. Después aplica los dos niveles. Si ese objeto era una página, esa página no vuelve.</p>
+      <p data-i18n="guia-r2">La herramienta quita el último objeto, que quedó a medias, y vuelve a armar el índice de las páginas con las que quedaron enteras. Si las fuentes estaban en la parte perdida, esas páginas conservan imágenes y dibujos, pero su texto puede no verse. Si ese objeto era una página, esa página no vuelve.</p>
     </details>
     <details>
       <summary data-i18n="guia-p3">¿Siempre logra repararlo?</summary>
@@ -247,11 +247,12 @@ botonReparar.addEventListener('click', async () => {
       });
     } catch (error) {
       if (error.codigo === 'sin-nada') throw new Error(t('error-sin-nada'));
+      if (error.codigo === 'sin-texto') throw new Error(t('error-sin-texto'));
       if (error.codigo === 'sin-paginas') throw new Error(t('error-sin-paginas'));
       throw error;
     }
     enlaceDescarga.href = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' }));
-    mensajeResultado.textContent = t(r.nivel === 1 ? 'mensaje-nivel1-ok' : 'mensaje-nivel2-ok') + ' ' + t('paginas-recuperadas').replace('{x}', r.recuperadas).replace('{y}', r.posibles);
+    mensajeResultado.textContent = t(r.nivel === 1 ? 'mensaje-nivel1-ok' : 'mensaje-nivel2-ok') + ' ' + t('paginas-recuperadas').replace('{x}', r.recuperadas).replace('{y}', r.posibles) + (r.sinLetra ? ' ' + t('aviso-sin-letra').replace('{n}', r.sinLetra) : '') + (r.sinTexto ? ' ' + t('aviso-sin-texto').replace('{n}', r.sinTexto) : '');
     resultado.classList.add('visible');
   } catch (error) {
     alert(t('error-reparar') + ': ' + detalleError(error));
