@@ -271,9 +271,10 @@
           // (Salvo que aquel termine en una palabra que nunca cierra una frase:
           // "en el / Calabozo" sigue siendo el mismo párrafo.)
           const ultimaPalabra = (finPrevio.split(/\s+/).at(-1) || '').toLowerCase().replace(/[^\p{L}]/gu, '');
-          const alLimite = sobrante > -r.tamano * 0.6 && /^\p{Lu}/u.test(palabra) && !/[,;\-–]$/.test(finPrevio) && !PALABRAS_DE_ENLACE.has(ultimaPalabra)
-            && !quedaAbierto(previo.trozos.map((t) => t.texto).join(''), r.trozos.map((t) => t.texto).join(''));
-          const llenaba = previo.x1 > columna.x1 - anchoCol * 0.25 && sobrante < 0 && !alLimite;
+          const alLimite = sobrante > -r.tamano * 0.6 && /^\p{Lu}/u.test(palabra) && !/[,;\-–]$/.test(finPrevio) && !PALABRAS_DE_ENLACE.has(ultimaPalabra);
+          // Con un signo abierto no importa lo que diga la medida: la frase sigue.
+          const abierto = quedaAbierto(previo.trozos.map((t) => t.texto).join(''), r.trozos.map((t) => t.texto).join(''));
+          const llenaba = previo.x1 > columna.x1 - anchoCol * 0.25 && (abierto || (sobrante < 0 && !alLimite));
           const margen = p.renglones.length > 1 ? p.renglones[1].x0 : r.x0;
           unir = huecoNormal && llenaba && Math.abs(r.x0 - margen) < r.tamano * 1.5;
         } else if (r.alineacion === 'centro') {
