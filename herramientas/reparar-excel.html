@@ -31,6 +31,7 @@ window.i18nPagina = {
     'mensaje-sano': '✅ El archivo no tiene partes dañadas: no hace falta repararlo (el archivo de abajo es igual al original). Si Excel igual no lo abre, podés reconstruirlo solo con los datos.',
     'mensaje-nivel1': '✅ Reparado con el nivel 1: se quitaron las hojas dañadas ({hojas}) y el resto del libro quedó intacto, con su formato, gráficos e imágenes.',
     'mensaje-ilegibles': 'No se pudieron leer: {hojas}.',
+    'mensaje-crudo': '⚠️ El archivo estaba muy dañado: en {hojas} se rescataron textos y números celda por celda, sin fórmulas ni formato (las fechas salen como números) y puede faltar el final. Revisá el resultado.',
     'mensaje-vacias': 'Se omitieron por estar vacías: {hojas}.',
     'boton-forzar': 'Reconstruir solo con los datos (nivel 2)',
     'error-tipo-archivo': 'Ese archivo no es una planilla (.xlsx, .xlsm, .xlsb, .xls, .xml u .ods). Elegí un archivo de Excel.',
@@ -74,6 +75,7 @@ window.i18nPagina = {
     'mensaje-sano': '✅ The file has no damaged parts: it doesn’t need repairing (the file below is the same as the original). If Excel still won’t open it, you can rebuild it from its data only.',
     'mensaje-nivel1': '✅ Repaired with level 1: the damaged sheets were removed ({hojas}) and the rest of the workbook was kept intact, with its formatting, charts and images.',
     'mensaje-ilegibles': 'Couldn’t be read: {hojas}.',
+    'mensaje-crudo': '⚠️ The file was badly damaged: in {hojas}, text and numbers were recovered cell by cell, without formulas or formatting (dates show up as numbers), and the end may be missing. Check the result.',
     'mensaje-vacias': 'Skipped because they were empty: {hojas}.',
     'boton-forzar': 'Rebuild from data only (level 2)',
     'error-tipo-archivo': 'That file is not a spreadsheet (.xlsx, .xlsm, .xlsb, .xls, .xml or .ods). Pick an Excel file.',
@@ -269,10 +271,70 @@ async function repararConservandoFormato(bytes) {
   return { bytes: await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE', mimeType: tipo }), quitadas };
 }
 
+// Último recurso: cuando el motor no puede abrir el libro o una hoja está cortada, se sacan del XML las celdas que estén completas,
+// sin pedir que el archivo sea válido. Devuelve Map(nombre de hoja → filas de valores).
+async function rescatarCeldas(bytes) {
+  const zip = await ZipPropio.loadAsync(bytes);
+  const texto = async (ruta) => (zip.file(ruta) ? zip.file(ruta).async('string') : '');
+  const entidades = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  const decodificar = (t) => t.replace(/&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos);/g, (todo, e) => {
+    if (e[0] !== '#') return entidades[e];
+    const n = e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return n <= 0x10FFFF ? String.fromCodePoint(n) : todo;
+  });
+  const textosDe = (xml) => decodificar((xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').match(/<t(?:\s[^>]*)?>[^<]*(?=<\/t>)/g) || []).map((t) => t.slice(t.indexOf('>') + 1)).join(''));
+  const compartidos = [];
+  for (const m of (await texto('xl/sharedStrings.xml')).matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>|<si\s*\/>/g)) compartidos.push(textosDe(m[1] || ''));
+  // Nombres: el enlace del libro con sus hojas, si se puede leer; si no, "Hoja N".
+  const libro = await texto('xl/workbook.xml'), rels = await texto('xl/_rels/workbook.xml.rels');
+  const nombres = new Map();
+  for (const m of libro.matchAll(/<sheet\b[^>]*>/g)) {
+    const nombre = /\bname="([^"]*)"/.exec(m[0]), id = /\br:id="([^"]*)"/.exec(m[0]);
+    const rel = id && [...rels.matchAll(/<Relationship\b[^>]*>/g)].find((r) => r[0].includes('Id="' + id[1] + '"'));
+    const destino = rel && /\bTarget="([^"]*)"/.exec(rel[0]);
+    if (nombre && destino) nombres.set('xl/' + destino[1].replace(/^\/?(xl\/)?/, ''), decodificar(nombre[1]));
+  }
+  const rutas = Object.keys(zip.files).filter((r) => /^xl\/worksheets\/[^/]+\.xml$/.test(r)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const hojas = new Map();
+  let total = 0;
+  for (const [i, ruta] of rutas.entries()) {
+    const xml = await texto(ruta);
+    const filas = [];
+    for (const m of xml.matchAll(/<c\b([^>]*?)(?<!\/)>([\s\S]*?)<\/c>/g)) {
+      const ref = /\br="([A-Z]{1,3})(\d{1,7})"/.exec(m[1]);
+      if (!ref) continue;
+      const f = +ref[2] - 1, c = LibroXlsx.colANumero(ref[1]);
+      if (f < 0 || f >= 1048576 || c >= 16384) continue;
+      const tipo = (/\bt="(\w+)"/.exec(m[1]) || [])[1];
+      const v = /<v(?:\s[^>]*)?>([^<]*)<\/v>/.exec(m[2]);
+      let valor;
+      if (tipo === 'inlineStr') valor = textosDe(m[2]);
+      else if (!v) continue;
+      else if (tipo === 's') valor = compartidos[+v[1]];
+      else if (tipo === 'b') valor = v[1] === '1';
+      else if (tipo === 'str' || tipo === 'e' || tipo === 'd') valor = decodificar(v[1]);
+      else valor = Number.isFinite(+v[1]) ? +v[1] : decodificar(v[1]);
+      if (valor === undefined || valor === '') continue;
+      if (++total > 2e6) break;
+      (filas[f] = filas[f] || [])[c] = typeof valor === 'string' ? valor.slice(0, 32767) : valor;
+    }
+    if (filas.length) hojas.set(nombres.get(ruta) || 'Hoja ' + (i + 1), Array.from(filas, (fila) => fila || []));
+  }
+  return hojas;
+}
+
 // Nivel 2: vuelve a armar el libro con los datos que se puedan leer con el motor propio (conserva fechas y formato de número, anchos y celdas
 // combinadas, y las fórmulas que solo citen hojas que quedan). Una hoja que no se puede leer se salta.
 async function repararSoloDatos(archivo) {
-  const libro = await LectorHojas.abrir(archivo);
+  const esOoxml = /\.(xlsx|xlsm)$/i.test(archivo.name);
+  const crudo = async () => (esOoxml ? rescatarCeldas(await archivo.arrayBuffer()) : new Map());
+  let libro;
+  try { libro = await LectorHojas.abrir(archivo); } catch (error) {
+    let rescatadas = new Map();
+    try { rescatadas = await crudo(); } catch (e) { console.warn('No se pudo rescatar nada:', e); }
+    if (!rescatadas.size) throw error;
+    return { bytes: await XlsxEscritor.crearLibro([...rescatadas].map(([nombre, filas]) => ({ nombre, filas }))), mensaje: t('mensaje-crudo').replace('{hojas}', [...rescatadas.keys()].join(', ')) };
+  }
   const hojasConDatos = [];
   const leidas = [];
   const vacias = [], ilegibles = [];   // nombres de las hojas sin datos y de las que no se pudieron leer
@@ -285,12 +347,25 @@ async function repararSoloDatos(archivo) {
   // Las fórmulas se conservan mientras solo citen hojas que quedan en el libro reparado (sin nombres definidos ni tablas: no viajan).
   const formulas = { hojas: new Set(leidas.map(({ h }) => h.nombre.toLowerCase())) };
   for (const { h, hoja } of leidas) hojasConDatos.push({ nombre: h.nombre, filas: hoja.matrizValores(true, { formulas }), ...hoja.opcionesLibro(), estado: h.estado });
+  // Las hojas que el motor no pudo leer se intentan celda por celda.
+  const aMano = [];
+  if (ilegibles.length) {
+    let rescatadas = new Map();
+    try { rescatadas = await crudo(); } catch (e) { console.warn('No se pudo rescatar nada:', e); }
+    for (const nombre of ilegibles.slice()) {
+      if (!rescatadas.has(nombre)) continue;
+      hojasConDatos.push({ nombre, filas: rescatadas.get(nombre) });
+      ilegibles.splice(ilegibles.indexOf(nombre), 1);
+      aMano.push(nombre);
+    }
+  }
   if (hojasConDatos.length === 0) throw new Error(t('error-sin-datos'));
   // Las hojas vacías no cuentan como perdidas: se mencionan aparte. El 'parcial' es solo para las que no se pudieron leer.
   let mensaje = ilegibles.length === 0
     ? t('mensaje-todo-ok')
     : t('mensaje-parcial').replace('{n}', hojasConDatos.length).replace('{total}', hojasConDatos.length + ilegibles.length);
   if (ilegibles.length) mensaje += ' ' + t('mensaje-ilegibles').replace('{hojas}', ilegibles.join(', '));
+  if (aMano.length) mensaje += ' ' + t('mensaje-crudo').replace('{hojas}', aMano.join(', '));
   if (vacias.length) mensaje += ' ' + t('mensaje-vacias').replace('{hojas}', vacias.join(', '));
   return { bytes: await XlsxEscritor.crearLibro(hojasConDatos), mensaje };
 }
