@@ -336,6 +336,8 @@
       for (const h of diseno.paginas) for (const grupo of [h.items, h.encabezado && h.encabezado.items, h.pie && h.pie.items, ...(h.notas || []).map((n) => n.items || [])]) for (const it of grupo || []) if (it.b && it.b.tipo === 'p') parrafos.add(it.b);
       const primera = diseno.paginas[0];
       await new LienzoPdf.Lienzo({ ancho: primera.ancho, alto: primera.alto, anchoPt: primera.ancho, altoPt: primera.alto }).precargarFuentes(mqDoc.motor.fuentesDe([...parrafos]));
+      // chino, japonés y coreano: sus fuentes, para que en el PDF sea texto
+      await LienzoPdf.precargarRespaldo([...parrafos].map((b) => b.texto || '').join(''));
       let comoImagen = 0;
       for (const hoja of diseno.paginas) {
         try {

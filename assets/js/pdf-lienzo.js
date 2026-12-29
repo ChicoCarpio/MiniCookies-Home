@@ -214,6 +214,31 @@ const LienzoPdf = (() => {
       try { await promesa; } catch (e) { fuentesCargadas.delete(url); console.warn('Fuente sin cargar para el PDF:', e); }
     }));
   }
+  // Chino, japonés y coreano: las fuentes de las hojas no los tienen y sin esto ese texto va como imagen (no se puede seleccionar ni buscar).
+  // Se cargan las Noto Sans CJK del sitio solo si el texto las pide.
+  const respaldos = [];
+  async function precargarRespaldo(texto) {
+    const kana = /[\u3040-\u30ff\uff66-\uff9f]/.test(texto), hangul = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(texto);
+    const han = /[\u2e80-\u2fdf\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]|[\ud840-\ud87f][\udc00-\udfff]/.test(texto);
+    const regiones = [...(kana ? ['JP'] : []), ...(hangul ? ['KR'] : []), ...(han ? ['SC'] : [])];
+    if (!regiones.length) return;
+    await cargarFontkit();
+    for (const region of regiones) for (const peso of ['Regular', 'Bold']) {
+      const url = rutaVendor(`noto-sans-cjk/2.004/NotoSans${region}-${peso}.ttf`);
+      if (!fuentesCargadas.has(url)) {
+        const promesa = (async () => {
+          const r = await fetch(url);
+          if (!r.ok) throw errorMC('carga-no-se-pudo', { archivo: url }, 'No se pudo cargar {archivo}');
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          return { bytes, fk: window.fontkit.create(bytes) };
+        })();
+        fuentesCargadas.set(url, promesa);
+        try { await promesa; } catch (e) { fuentesCargadas.delete(url); console.warn('Fuente de respaldo sin cargar:', e); continue; }
+      }
+      if (!respaldos.some((x) => x.url === url)) respaldos.push({ url, negrita: peso === 'Bold' });
+    }
+    await sincronizar();
+  }
   // Las ya cargadas: lo que el dibujo necesita es síncrono.
   const fuenteLista = new Map();
   async function sincronizar() { for (const [u, p] of fuentesCargadas) if (!fuenteLista.has(u)) { try { fuenteLista.set(u, await p); } catch (e) { /* sin ella */ } } }
@@ -490,7 +515,13 @@ const LienzoPdf = (() => {
         let x0 = x;
         if (e.textAlign === 'center') x0 = x - w / 2; else if (e.textAlign === 'right' || e.textAlign === 'end') x0 = x - w;
         const ls = parseFloat(e.letterSpacing) || 0;
-        const completa = cargada && [...texto].every((ch) => cargada.fk.hasGlyphForCodePoint(ch.codePointAt(0)));
+        const tiene = (f) => !!f && [...texto].every((ch) => f.fk.hasGlyphForCodePoint(ch.codePointAt(0)));
+        let completa = tiene(cargada), url = arch && arch.url;
+        if (!completa && respaldos.length) {
+          const negrita = /\bbold\b/.test(e.font);
+          const otra = [...respaldos].sort((a, b) => Number(b.negrita === negrita) - Number(a.negrita === negrita)).find((r) => tiene(fuenteLista.get(r.url)));
+          if (otra) { completa = true; url = otra.url; }
+        }
         const vector = completa && esColor(rell) && e.textBaseline === 'alphabetic' && px > 0 && w > 0;
         const h = (px || 16);
         const pintarTexto = (c) => {
@@ -508,8 +539,8 @@ const LienzoPdf = (() => {
         if (!vector) { this._respaldo(cajaTexto(2), pintarTexto, false, !cargada ? 'texto con fuente sin archivo' : !completa ? 'texto con letras que la fuente no tiene' : 'texto en otra forma'); return; }
         const c = color(rell);
         this._fijarRelleno(c);
-        let f = this.indiceFuente.get(arch.url);
-        if (f === undefined) { f = this.fuentes.length; this.fuentes.push(arch.url); this.indiceFuente.set(arch.url, f); }
+        let f = this.indiceFuente.get(url);
+        if (f === undefined) { f = this.fuentes.length; this.fuentes.push(url); this.indiceFuente.set(url, f); }
         const n = [...texto].length;
         this.sal.push((rec) => {
           const fuente = rec.fuentes[f];
@@ -809,5 +840,5 @@ const LienzoPdf = (() => {
     });
   }
 
-  return { Lienzo, Ruta, precargarFuentes, cargarFontkit };
+  return { Lienzo, Ruta, precargarFuentes, precargarRespaldo, cargarFontkit };
 })();
