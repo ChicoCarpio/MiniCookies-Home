@@ -104,8 +104,19 @@
   // Las filas de sheetData, de una en una y sin armar el árbol de toda la hoja (con un millón de filas pesaba más de medio GB).
   function buscarDatos(xml) {
     // comentarios y CDATA se tapan con espacios, sin mover posiciones, para no confundir lo que traigan dentro con etiquetas
-    const plano = xml.includes('<!') ? xml.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, (t) => ' '.repeat(t.length)) : xml;
-    const m = /<((?:[\w.-]+:)?)sheetData(?=[\s/>])[^>]*?(\/?)>/.exec(plano);
+    let plano = xml;
+    if (xml.includes('<!')) { // con indexOf y no con una sola expresión: miles de "<!--" sin cerrar la hacían cuadrática
+      const re = /<!--|<!\[CDATA\[/g, partes = [];
+      let a, pos = 0;
+      while ((a = re.exec(xml))) {
+        const k = xml.indexOf(a[0] === '<!--' ? '-->' : ']]>', re.lastIndex);
+        if (k < 0) break;
+        partes.push(xml.slice(pos, a.index), ' '.repeat(k + 3 - a.index));
+        pos = re.lastIndex = k + 3;
+      }
+      plano = partes.join('') + xml.slice(pos);
+    }
+    const m = /<((?:[\w.-]+:)?)sheetData(?=[\s/>])[^<>]*?(\/?)>/.exec(plano);
     if (!m) return null;
     const sd = { plano, pfx: m[1], ini: m.index, finApertura: m.index + m[0].length, iniCierre: -1, fin: m.index + m[0].length };
     if (!m[2]) {
@@ -128,7 +139,7 @@
         fila.fin = sd.plano.indexOf('>', fila.iniCierre) + 1;
         re.lastIndex = fila.fin;
       }
-      const r = /\sr\s*=\s*["'](\d+)["']/.exec(m[0]);
+      const r = /^<[^\s>]+(?:\s+(?!r[\s=])[^\s=]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s+r\s*=\s*["'](\d+)["']/.exec(m[0]);   // atributo por atributo: otro puede llevar « r='9'» dentro
       fila.n = n = r ? parseInt(r[1], 10) : n + 1;
       yield fila;
     }
@@ -192,9 +203,12 @@
 
     // 1.ª pasada: fórmulas compartidas cuya celda maestra se va a pisar → la maestra pasa a la siguiente celda del grupo (el resto sigue valiendo)
     const promociones = [];
+    let pfx = '';   // el prefijo de las etiquetas de la hoja (los libros del SDK de Open XML llevan <x:row>): lo que se escribe tiene que llevarlo
+    const conPrefijo = (t) => (pfx ? t.replace(/<(\/?)(?=[a-zA-Z])/g, (_, barra) => '<' + barra + pfx) : t);
     {
       const sd = buscarDatos(xml);
       if (!sd) throw new ErrorEscritor('la hoja no tiene sheetData');
+      pfx = sd.pfx;
       for (const fila of filasDe(sd)) {
         const n = fila.n, cm = mapa.get(n - 1);
         if (!cm || fila.iniCierre < 0) continue;
@@ -215,7 +229,7 @@
       const ed = [];
       for (const p of promociones) {
         // la primera otra celda del grupo que no se vaya a pisar
-        const re = new RegExp('<c\\b[^>]*\\br="([A-Za-z]{1,3})(\\d+)"[^>]*>\\s*<f\\b(?=[^>]*\\bsi="' + p.si + '")(?=[^>]*\\bt="shared")[^>]*?/>', 'g');
+        const re = new RegExp('<' + pfx + 'c\\b[^>]*\\br="([A-Za-z]{1,3})(\\d+)"[^>]*>\\s*<' + pfx + 'f\\b(?=[^>]*\\bsi="' + p.si + '")(?=[^>]*\\bt="shared")[^>]*?/>', 'g');
         let m, destino = null;
         re.lastIndex = p.desde;   // las demás celdas del grupo van después de la maestra: no se recorre la hoja desde el principio por cada una
         while ((m = re.exec(xml))) {
@@ -224,9 +238,9 @@
           if (!pisada) { destino = { m, f, c }; break; }
         }
         if (!destino) continue;   // todo el grupo se pisa: nadie lo necesita
-        const todo = destino.m[0], pos = destino.m.index + todo.lastIndexOf('<f');
+        const todo = destino.m[0], pos = destino.m.index + todo.lastIndexOf('<' + pfx + 'f');
         const nueva = LibroXlsx.desplazarFormula(p.formula, destino.f - p.f, destino.c - p.c);
-        ed.push({ ini: pos, fin: destino.m.index + todo.length, texto: `<f t="shared" ref="${X.escAttr(p.ref)}" si="${p.si}">${X.esc(nueva)}</f>` });
+        ed.push({ ini: pos, fin: destino.m.index + todo.length, texto: conPrefijo(`<f t="shared" ref="${X.escAttr(p.ref)}" si="${p.si}">${X.esc(nueva)}</f>`) });
       }
       if (ed.length) xml = X.aplicar(xml, ed);
     }
@@ -235,7 +249,7 @@
     const sd = buscarDatos(xml);
     const ed = [], nuevasFilas = new Map();   // posición de inserción → texto
     const porNumero = new Map();
-    for (const fila of filasDe(sd)) if (mapa.has(fila.n - 1) && !porNumero.has(fila.n)) porNumero.set(fila.n, fila);
+    for (const fila of filasDe(sd)) if (mapa.has(fila.n - 1)) porNumero.set(fila.n, fila);
     // Las filas nuevas van antes de la primera fila mayor del documento (o al final).
     const antesDe = new Map();
     {
@@ -256,7 +270,7 @@
       const nodo = porNumero.get(f + 1);
       if (!nodo) { // fila nueva: va antes de la primera fila mayor, o al final
         const pos = antesDe.has(f) ? antesDe.get(f) : sd.iniCierre >= 0 ? sd.iniCierre : -1;
-        const textoFila = `<row r="${f + 1}">` + cols.map((c) => celdaXml(refDe(f, c), cm.get(c).estilo, cm.get(c).valor)).join('') + '</row>';
+        const textoFila = conPrefijo(`<row r="${f + 1}">` + cols.map((c) => celdaXml(refDe(f, c), cm.get(c).estilo, cm.get(c).valor)).join('') + '</row>');
         const clave = pos < 0 ? 'vacio' : pos;
         nuevasFilas.set(clave, (nuevasFilas.get(clave) || '') + textoFila);
         continue;
@@ -270,7 +284,7 @@
       const nueva = (c, previa) => {
         const cam = cm.get(c);
         const s = previa && /^\d+$/.test(previa.attrs.s || '') ? previa.attrs.s : undefined;   // el de la celda, si es un índice
-        return celdaXml(refDe(f, c), cam.estilo !== undefined ? cam.estilo : s, cam.valor);
+        return conPrefijo(celdaXml(refDe(f, c), cam.estilo !== undefined ? cam.estilo : s, cam.valor));
       };
       const soltar = (hasta) => { while (pendientes.length && pendientes[0] < hasta) piezas.push(nueva(pendientes.shift(), null)); };
       let pos = 3, col = -1;
@@ -287,14 +301,14 @@
       soltar(Infinity);
       piezas.push(envuelto.slice(pos, envuelto.length - 4));
       const ab = X.ponerAtributo(abrir.replace(/\s*\/>$/, '>'), 'spans', null);
-      ed.push({ ini: nodo.ini, fin: nodo.fin, texto: ab + piezas.join('') + '</row>' });
+      ed.push({ ini: nodo.ini, fin: nodo.fin, texto: ab + piezas.join('') + conPrefijo('</row>') });
     }
     for (const [pos, t] of nuevasFilas) {
-      if (pos === 'vacio') ed.push({ ini: sd.ini, fin: sd.fin, texto: xml.slice(sd.ini, sd.finApertura).replace(/\s*\/>$/, '>') + t + '</sheetData>' });
+      if (pos === 'vacio') ed.push({ ini: sd.ini, fin: sd.fin, texto: xml.slice(sd.ini, sd.finApertura).replace(/\s*\/>$/, '>') + t + conPrefijo('</sheetData>') });
       else ed.push({ ini: pos, fin: pos, texto: t });
     }
     // dimension: tiene que cubrir las celdas nuevas
-    const dim = /<(?:[\w.-]+:)?dimension(?=[\s/>])[^>]*?\sref\s*=\s*["']([^"']*)["'][^>]*>/.exec(sd.plano.slice(0, sd.ini));
+    const dim = /<(?:[\w.-]+:)?dimension(?=[\s/>])[^<>]*?\sref\s*=\s*["']([^"'<>]*)["'][^<>]*>/.exec(sd.plano.slice(0, sd.ini));
     if (dim) {
       const r = LibroXlsx.decodificarRango(dim[1]);
       if (r) {
@@ -588,13 +602,13 @@
       for (const k of Object.keys(altosPedidos).slice(0, MAX_FILA)) { const fila = Number(k), pt = Number(altosPedidos[k]); if (Number.isInteger(fila) && fila >= 0 && fila < MAX_FILA && pt > 0) altosFila.set(fila, Math.min(409.5, Math.round(pt * 100) / 100)); }
       // formato de una fila o de una columna entera: vale para las celdas que no existen
       const estiloEntero = (e) => { const n = normalizarEstilo(e); return n ? estiloDe(undefined, n) : 0; };
-      const estiloDeFila = new Map(), estiloDeColumna = new Map();
+      const estiloDeFila = new Map(), estiloDeColumna = new Map(), datosDeColumna = new Map();   // datosDeColumna: ancho y oculta, para las que quedan fuera de los datos
       const pedidas = h.estilosFila && typeof h.estilosFila === 'object' ? h.estilosFila : {};
       for (const k of Object.keys(pedidas).slice(0, MAX_FILA)) { const fila = Number(k); if (Number.isInteger(fila) && fila >= 0 && fila < MAX_FILA) { const s = estiloEntero(pedidas[k]); if (s) estiloDeFila.set(fila, s); } }
       for (const r of (Array.isArray(h.estilosColumna) ? h.estilosColumna : []).slice(0, MAX_COL)) {
         if (!r || !Number.isInteger(r.c0) || !Number.isInteger(r.c1) || r.c0 < 0 || r.c1 >= MAX_COL) continue;
         const s = estiloEntero(r.estilo);
-        if (s) for (let c = r.c0; c <= r.c1; c++) estiloDeColumna.set(c, s);
+        if (s) for (let c = r.c0; c <= r.c1; c++) { estiloDeColumna.set(c, s); datosDeColumna.set(c, r); }
       }
       const altoFila = (f) => (estiloDeFila.has(f) ? ` s="${estiloDeFila.get(f)}" customFormat="1"` : '') + (altosFila.has(f) ? ` ht="${altosFila.get(f)}" customHeight="1"` : '');
       filas.forEach((fila, f) => {
@@ -629,6 +643,8 @@
               } else celdas.push(celdaXml(ref, est, x === '' || x === undefined ? null : x));
               return;
             }
+            // una celda vacía sin formato dentro de una fila o columna con formato: sin ella tomaría el de la fila o la columna
+            if ((x === null || x === undefined || x === '') && (estiloDeFila.has(f) || estiloDeColumna.has(c))) { celdas.push(celdaXml(ref, 0, null)); return; }
             v = x;   // un formato sobre un texto, un lógico o nada no cambia nada
             if (v === null || v === undefined || v === '') return;
           }
@@ -658,7 +674,8 @@
       let ultima = Math.max(anchosHoja.length, colsOcultas.size ? Math.max(...colsOcultas) + 1 : 0);
       for (const c of estiloDeColumna.keys()) if (c >= ultima) ultima = c + 1;
       for (let c = 0; c < ultima; c++) {
-        const w = anchosHoja[c], oculta = colsOcultas.has(c), est = estiloDeColumna.get(c);
+        const extra = c >= anchosHoja.length ? datosDeColumna.get(c) : null;
+        const w = extra ? extra.ancho : anchosHoja[c], oculta = colsOcultas.has(c) || !!(extra && extra.oculta), est = estiloDeColumna.get(c);
         if (!(w > 0 || oculta || est)) { cerrar(); continue; }
         const atributos = `width="${Math.min(255, w > 0 ? w : 8.43)}"${est ? ` style="${est}"` : ''}${oculta ? ' hidden="1"' : ''}${w > 0 || oculta ? ' customWidth="1"' : ''}`;
         if (tramo && tramo.atributos === atributos) tramo.hasta = c; else { cerrar(); tramo = { desde: c, hasta: c, atributos }; }

@@ -238,7 +238,7 @@
       partesLeidas.add(rel.destino);
       const b = new Uint8Array(await entrada.async('uint8array'));
       const filas = [], anchos = [], combinadas = [], columnasOcultas = new Set(), filasOcultas = [], altosFila = {};
-      const estilosFila = {}, estilosColumna = [];   // formato de una fila o columna entera
+      const estilosFila = {}, estilosColumna = [], conColumna = new Set();   // formato de una fila o columna entera
       let fila = 0;
       const poner = (c, valor) => {
         if (fila >= MAX_FILAS || c >= MAX_COLS) return;
@@ -271,8 +271,8 @@
             // fGhostDirty (bit 6 del byte 11): la fila tiene formato propio
             if (r.tam >= 12 && (b[p + 11] & 0x40) && fila < MAX_FILAS) { const e = estiloDe(leerU32(b, p + 4)); if (e) estilosFila[fila] = e; }
             break;
-          case 1:                                                                // BrtCellBlank: solo cuenta si tiene estilo propio
-            if (estiloDe(xf)) poner(col, { valor: null, estilo: estiloDe(xf) });
+          case 1:                                                                // BrtCellBlank: solo cuenta si tiene estilo propio o tapa el de su fila o columna
+            if (estiloDe(xf) || estilosFila[fila] || conColumna.has(col)) poner(col, { valor: null, estilo: estiloDe(xf) || {} });
             break;
           case 2: numero(col, xf, numeroRk(leerU32(b, v))); break;               // BrtCellRk
           case 5: case 9: {                                                     // BrtCellReal, BrtFmlaNum
@@ -298,7 +298,7 @@
             const c0 = leerU32(b, p), c1 = Math.min(leerU32(b, p + 4), MAX_COLS - 1), w = leerU32(b, p + 8) / 256, oculta = (leerU16(b, p + 16) & 1) === 1;
             if ((presupuestoCols -= Math.max(0, c1 - c0 + 1)) < 0) break;
             for (let c = c0; c <= c1 && c < MAX_COLS; c++) { anchos[c] = w; if (oculta) columnasOcultas.add(c); }
-            { const e = estiloDe(leerU32(b, p + 12)); if (e && c1 >= c0 && estilosColumna.length < MAX_COLS) estilosColumna.push({ c0, c1, estilo: e }); }
+            { const e = estiloDe(leerU32(b, p + 12)); if (e && c1 >= c0 && estilosColumna.length < MAX_COLS) { estilosColumna.push({ c0, c1, estilo: e, ancho: w, oculta }); for (let c = c0; c <= c1; c++) conColumna.add(c); } }
             break;
           }
           default: break;
@@ -306,7 +306,7 @@
       }
       let ancho = 0;
       for (let r = 0; r < filas.length; r++) { if (!filas[r]) filas[r] = []; if (filas[r].length > ancho) ancho = filas[r].length; }
-      hojas.push({ nombre: def.nombre, filas, anchos: Array.from(anchos.slice(0, ancho), (w) => w || 0), combinadas, estado: def.estado, columnasOcultas: [...columnasOcultas].filter((c) => c < ancho).sort((a, b) => a - b), filasOcultas: filasOcultas.filter((r) => r < filas.length), altosFila, estilosFila, estilosColumna });
+      hojas.push({ nombre: def.nombre, filas, anchos: Array.from(anchos.slice(0, ancho), (w) => w || 0), combinadas, estado: def.estado, columnasOcultas: [...columnasOcultas].filter((c) => c < ancho).sort((a, b) => a - b), filasOcultas: filasOcultas.filter((r) => r < filas.length || estilosFila[r]), altosFila, estilosFila, estilosColumna });
     }
     if (!hojas.length) throw new LibroXlsx.ErrorXlsx('sinLibro', 'sin hojas');
     return { hojas, fecha1904 };

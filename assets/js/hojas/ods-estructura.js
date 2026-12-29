@@ -38,7 +38,6 @@
   const entero = (s) => { const n = parseInt(s, 10); return n > 0 ? n : 0; };
   const parte = (texto, n) => texto.slice(n.ini, n.fin);
 
-  // Lo que aún no se sabe mover: si el archivo lo tiene, el cambio se rechaza en vez de dejarlo apuntando a celdas que ya no son
   // Al insertar filas o columnas, la celda donde termina un gráfico o un dibujo anclado a celdas (LibreOffice los ancla así) se corre con ellas, y el
   // objeto se estira como en Excel. `eje`: 'f' o 'c'; lo que está en `desde` o después se corre `n` lugares.
   function correrFinales(texto, nombreHoja, eje, desde, n) {
@@ -53,6 +52,7 @@
       return a + X().escAttr(m[1] + m[2] + globalThis.LibroXlsx.numeroACol(c) + m[4] + (f + 1)) + z;
     });
   }
+  // Lo que aún no se sabe mover: si el archivo lo tiene, el cambio se rechaza en vez de dejarlo apuntando a celdas que ya no son.
   // `finalesResueltos`: quien llama ya corrió las celdas finales de los dibujos anclados (insertar filas o columnas).
   function comprobarReferencias(texto, que, finalesResueltos) {
     const cosas = [[/<draw:object-ole\b/, 'objetos OLE incrustados']];

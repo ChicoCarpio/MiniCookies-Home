@@ -309,7 +309,7 @@
     for (const def of hojasDef) {
       if (def.tipo !== 0) continue;   // 0: hoja de cálculo; 2: gráfico; 1 y 6: macros
       const filas = [], anchos = [], combinadas = [], columnasOcultas = new Set(), filasOcultas = [], altosFila = {};
-      const estilosFila = {}, estilosColumna = [];   // formato de una fila o columna entera (solo si se nota en una celda vacía)
+      const estilosFila = {}, estilosColumna = [], conColumna = new Set();   // formato de una fila o columna entera (solo si se nota en una celda vacía)
       const seNota = (xf) => { const e = estiloDe(xf); return visibles.has(xf) ? e : null; };
       let vacias = 0;
       let profund = 0, ultimaFormula = null;
@@ -330,12 +330,13 @@
         poner(f, c, cod ? (e ? { valor: n, formato: cod, estilo: e } : { valor: n, formato: cod }) : e ? { valor: n, estilo: e } : n);
       };
       // una celda sin valor solo cuenta si se nota (relleno, borde o alineación); las que pasan del tope se descartan sin fallar
+      // o si tapa el formato de su fila o de su columna
       const vacia = (f, c, xf) => {
-        estiloDe(xf);
-        if (!visibles.has(xf)) return;
+        const e = estiloDe(xf);
+        if (!visibles.has(xf) && !estilosFila[f] && !conColumna.has(c)) return;
         if (f >= MAX_FILAS || c >= MAX_COLS || ++vacias > MAX_VACIAS) return;
         if (filas[f] && filas[f][c] !== undefined) return;
-        poner(f, c, { valor: null, estilo: estiloDe(xf) });
+        poner(f, c, { valor: null, estilo: e || {} });
       };
       for (const r of registros(wb, def.pos)) {
         const d = r.d;
@@ -410,7 +411,7 @@
           case 0x007D: {                                                                               // COLINFO: ancho en 1/256 de carácter, oculta en el bit 0
             const c0 = u16(d, 0), c1 = Math.min(u16(d, 2), MAX_COLS - 1), w = u16(d, 4) / 256, oculta = (u16(d, 8) & 1) === 1;
             for (let c = c0; c <= c1; c++) { anchos[c] = w; if (oculta) columnasOcultas.add(c); }
-            { const e = seNota(u16(d, 6)); if (e && c1 >= c0 && estilosColumna.length < MAX_COLS) estilosColumna.push({ c0, c1, estilo: e }); }
+            { const e = seNota(u16(d, 6)); if (e && c1 >= c0 && estilosColumna.length < MAX_COLS) { estilosColumna.push({ c0, c1, estilo: e, ancho: w, oculta }); for (let c = c0; c <= c1; c++) conColumna.add(c); } }
             break;
           }
           default: break;
@@ -428,7 +429,7 @@
       }
       let ancho = 0;
       for (let f = 0; f < filas.length; f++) { if (!filas[f]) filas[f] = []; if (filas[f].length > ancho) ancho = filas[f].length; }
-      hojas.push({ nombre: def.nombre, filas, anchos: Array.from(anchos.slice(0, ancho), (w) => w || 0), combinadas, estado: def.estado, columnasOcultas: [...columnasOcultas].filter((c) => c < ancho).sort((a, b) => a - b), filasOcultas: filasOcultas.filter((r) => r < filas.length), altosFila, estilosFila, estilosColumna });
+      hojas.push({ nombre: def.nombre, filas, anchos: Array.from(anchos.slice(0, ancho), (w) => w || 0), combinadas, estado: def.estado, columnasOcultas: [...columnasOcultas].filter((c) => c < ancho).sort((a, b) => a - b), filasOcultas: filasOcultas.filter((r) => r < filas.length || estilosFila[r]), altosFila, estilosFila, estilosColumna });
     }
     if (!hojas.length) throw new LibroXlsx.ErrorXlsx('sinLibro', 'sin hojas');
     const libro = { hojas, fecha1904 };
