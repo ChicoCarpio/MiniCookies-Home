@@ -51,6 +51,8 @@
   const razones = new Map();
   // Alto natural de una línea de esa fuente, en veces el tamaño (Calibri 1,22; Arial 1,15…).
   function razonLinea(familiaCss) {
+    // Intos tiene los anchos de Aptos pero la línea más alta: vale la de Aptos en Word (medida: 1,22, como Calibri).
+    if (familiaCss.includes('Intos')) return 1.2207;
     if (razones.has(familiaCss)) return razones.get(familiaCss);
     let razon = 1.2;
     try {
@@ -361,7 +363,13 @@
       const centro = x + w / 2, mitad = (ml + W - mr) / 2;
       const aLaDerecha = lado === 'left' ? true : lado === 'right' ? false : centro > mitad;
       if (!aLaDerecha) d.flotIzq = { borde: x - ml + w + dist.r, n: d.nParrafo };
+      // Ajuste estrecho o transparente: el texto sigue el contorno de la imagen (wp:wrapPolygon, en 21600 partes de su caja).
+      const poligono = (envoltura === 'wrapTight' || envoltura === 'wrapThrough') && hijo(hijo(anc, envoltura), 'wrapPolygon');
+      const puntos = poligono ? poligono.h.filter((e) => e.n === 'start' || e.n === 'lineTo').slice(0, 500)
+        .map((e) => `${n3(acotar((parseFloat(e.a.x) || 0) / 216, -100, 200))}% ${n3(acotar((parseFloat(e.a.y) || 0) / 216, -100, 200))}%`) : [];
       return `<div style="${css({
+        'shape-outside': puntos.length > 2 ? `polygon(${puntos.join(', ')}) content-box` : undefined,
+        'shape-margin': puntos.length > 2 ? pt(aLaDerecha ? dist.l : dist.r) : undefined,
         float: aLaDerecha ? 'right' : 'left', 'text-indent': '0', 'line-height': '0',
         margin: `${pt(dist.t + Math.max(despV, 0))} ${pt(aLaDerecha ? Math.max(W - mr - (x + w), 0) : dist.r)} ${pt(dist.b)} ${pt(aLaDerecha ? dist.l : Math.max(x - ml, 0))}`,
       })}">${contenido}</div>`;
@@ -482,6 +490,7 @@
       else if (Math.abs(linea - 240) > 1) altoLinea = natural * tamMax * linea / 240;
     }
     if (altoLinea !== undefined) lineHeight = pt(altoLinea);
+    else if (famBase.includes('Intos')) lineHeight = pt(natural * tamMax); // «normal» usaría las medidas de Intos
     // Word pone el espacio de más de la línea arriba del texto; CSS lo reparte mitad y mitad:
     // se mueve el texto lo que haga falta (puede ser hacia arriba).
     const bajar = altoLinea !== undefined ? (altoLinea - natural * tamMax) * (PARTE_ARRIBA[esp.regla] ?? PARTE_ARRIBA.auto) - (altoLinea - natural * tamMax) / 2 : 0;
@@ -715,7 +724,15 @@
       }
       html += '</tr>';
     }
-    return `${html}</table>`;
+    html += '</table>';
+    // Tabla flotante (w:tblpPr): el texto que sigue la rodea. Si ocupa casi todo el ancho no hay dónde rodearla y va como las demás.
+    const flota = hijo(hijo(t, 'tblPr'), 'tblpPr');
+    if (!flota || total > disponible * 0.85) return html;
+    const v = (nombre, defecto = 0) => (flota.a[nombre] !== undefined ? acotar(parseFloat(flota.a[nombre]) / 20 || 0, -MAX_PT, MAX_PT) : defecto);
+    const x = v('tblpX');
+    const derecha = flota.a.tblpXSpec === 'right' || flota.a.tblpXSpec === 'outside' || (!flota.a.tblpXSpec && x + total / 2 > disponible / 2);
+    return `<div style="${css({ float: derecha ? 'right' : 'left', 'text-indent': '0',
+      margin: `${pt(Math.max(v('topFromText') + v('tblpY'), 0))} ${pt(derecha ? 0 : v('rightFromText', 9))} ${pt(v('bottomFromText'))} ${pt(derecha ? v('leftFromText', 9) : Math.max(x, 0))}` })}">${html}</div>`;
   }
 
   // ───────── Bloques y secciones ─────────
