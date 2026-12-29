@@ -38,7 +38,7 @@
       let ctl;
       if (c.tipo === 'select') { ctl = crear('select', { id, name: c.nombre }); for (const [v, t] of c.opciones || []) ctl.append(crear('option', { value: String(v), texto: t })); ctl.value = c.valor === undefined || c.valor === null ? String((c.opciones[0] || [''])[0]) : String(c.valor); }
       else if (c.tipo === 'check') { ctl = crear('input', { id, name: c.nombre, type: 'checkbox' }); ctl.checked = !!c.valor; }
-      else if (c.tipo === 'area') { ctl = crear('textarea', { id, name: c.nombre, rows: 3 }); ctl.value = c.valor || ''; }
+      else if (c.tipo === 'area') { ctl = crear('textarea', { id, name: c.nombre, rows: c.filas || 3 }); if (c.filas) ctl.setAttribute('wrap', 'off'); ctl.value = c.valor || ''; }
       else { ctl = crear('input', { id, name: c.nombre, type: c.tipo === 'numero' ? 'number' : c.tipo === 'color' ? 'color' : 'text', autocomplete: 'off', spellcheck: false }); if (c.tipo === 'numero') ctl.step = 'any'; ctl.value = c.valor === undefined || c.valor === null ? (c.tipo === 'color' ? '#000000' : '') : String(c.valor); }
       if (c.requerido) ctl.required = true;
       controles.set(c.nombre, ctl);
