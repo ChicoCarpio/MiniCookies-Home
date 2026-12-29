@@ -807,7 +807,9 @@
 
   function htmlSeccion(s, partes, repetidos, parImpar) {
     // Con columnas, CSS reparte el texto en partes iguales (como Word al final de una sección continua).
-    const cuerpo = partes.map(({ columnas: c, html }) => (c ? `<div style="${css({ 'column-count': c.n, 'column-gap': pt(c.espacio), 'column-rule': c.linea ? '0.5pt solid #000000' : undefined })}">${html}</div>` : html)).join('');
+    // Las columnas que no van seguidas de una sección continua se llenan una tras otra (word-a-pdf.js, data-llenar).
+    const ultimaDeTexto = partes.reduce((u, p, i) => (p.html.startsWith('<div data-notas') ? u : i), -1);
+    const cuerpo = partes.map(({ columnas: c, html }, i) => (c ? `<div${i === ultimaDeTexto ? ` data-llenar="${c.n}"` : ''} style="${css({ 'column-count': c.n, 'column-gap': pt(c.espacio), 'column-rule': c.linea ? '0.5pt solid #000000' : undefined })}">${html}</div>` : html)).join('');
     return `<section class="docx" data-titulopg="${s.portada ? 1 : 0}" data-parimpar="${parImpar ? 1 : 0}"${s.inicioPaginas !== undefined ? ` data-pginicio="${s.inicioPaginas}"` : ''} style="${css({
       'box-sizing': 'border-box', display: 'block', position: 'relative', 'z-index': '0', width: pt(s.ancho), 'min-height': pt(s.alto),
       padding: `${pt(s.arriba)} ${pt(s.derecha)} ${pt(s.abajo)} ${pt(s.izquierda)}`, margin: '0', background: '#ffffff', color: '#000000',
