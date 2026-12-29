@@ -59,6 +59,8 @@
     const bits = v.getUint16(offBmi + 14, true);
     const compresion = v.getUint32(offBmi + 16, true);
     const tamCabecera = v.getUint32(offBmi, true);
+    // Las medidas salen del archivo: una cabecera rota no puede pedir un lienzo enorme.
+    if (ancho <= 0 || !alto || ancho * alto > 36e6) throw new Error('mapa de bits de ' + ancho + '×' + alto);
     const canvas = document.createElement('canvas');
     canvas.width = ancho; canvas.height = alto;
     const ctx = canvas.getContext('2d');
