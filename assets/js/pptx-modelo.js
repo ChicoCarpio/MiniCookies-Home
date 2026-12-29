@@ -589,6 +589,7 @@ const PptxModelo = (() => {
   // Formas dibujadas sobre un gráfico (c:userShapes → drawing de gráfico): cuadros de texto, flechas, imágenes. Cada una se
   // ubica con fracciones del gráfico (relSizeAnchor) o con un tamaño fijo desde una fracción (absSizeAnchor).
   async function formasSobreGrafico(datos, ctx, motivos) {
+    if (ctx.sobreGrafico) return undefined; // un gráfico dentro de esas formas no trae otras: si apunta a sí mismo no terminaría nunca
     const ref = hijo(datos, 'chart');
     const rel = ref && ctx.parteActual.rels.porId(ref.getAttributeNS(NS_R, 'id'));
     const parteGrafico = rel && rel.destino ? await ctx.parte(rel.destino) : null;
@@ -596,7 +597,7 @@ const PptxModelo = (() => {
     const relDibujo = us && parteGrafico.rels.porId(us.getAttributeNS(NS_R, 'id'));
     const dibujo = relDibujo && relDibujo.destino ? await ctx.parte(relDibujo.destino) : null;
     if (!dibujo) return undefined;
-    const propio = { ...ctx, parteActual: dibujo, cadena: [], esDiapositiva: true };
+    const propio = { ...ctx, parteActual: dibujo, cadena: [], esDiapositiva: true, sobreGrafico: true };
     const punto = (e) => (e ? { x: parseFloat((hijo(e, 'x') || {}).textContent) || 0, y: parseFloat((hijo(e, 'y') || {}).textContent) || 0 } : null);
     const salida = [];
     for (const ancla of [...dibujo.raiz.children].slice(0, 200)) {

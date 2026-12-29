@@ -61,6 +61,9 @@
     const tamCabecera = v.getUint32(offBmi, true);
     // Las medidas salen del archivo: una cabecera rota no puede pedir un lienzo enorme.
     if (ancho <= 0 || !alto || ancho * alto > 36e6) throw new Error('mapa de bits de ' + ancho + '×' + alto);
+    if (compresion === 1 || compresion === 2) throw new Error('mapa de bits RLE'); // leído como sin comprimir salía ruido
+    // Y los píxeles tienen que venir: muchos registros chicos que dicen medir 6000×6000 no terminaban nunca.
+    if (compresion !== 4 && compresion !== 5 && Math.floor((ancho * bits + 31) / 32) * 4 * alto > cbBits + 4) throw new Error('mapa de bits sin sus píxeles');
     const canvas = document.createElement('canvas');
     canvas.width = ancho; canvas.height = alto;
     const ctx = canvas.getContext('2d');
@@ -261,7 +264,7 @@
         if (color) rellenarRect(x, y, w, h, color);
         return;
       }
-      const imagen = await dibACanvas(v, bytes, o + offBmi, cbBmi, o + offBits, cbBits);
+      const imagen = await dibACanvas(v, bytes, o + offBmi, cbBmi, o + offBits, Math.min(cbBits, v.getUint32(o + 4, true) - offBits));
       conRecorte(() => {
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(imagen, sx, sy, sw || imagen.width, sh || imagen.height, x, y, w, h);

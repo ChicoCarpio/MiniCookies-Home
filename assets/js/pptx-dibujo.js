@@ -116,7 +116,12 @@ const PptxDibujo = (() => {
         const mapaEncima = (x) => ({ x: x.x * kx, y: x.y * ky, w: x.w * kx, h: x.h * ky });
         for (const s of el.encima || []) {
           const lugar = { x: s.de.x * W, y: s.de.y * H, w: s.a ? (s.a.x - s.de.x) * W : s.tam.w, h: s.a ? (s.a.y - s.de.y) * H : s.tam.h };
-          for (const forma of s.elementos) dibujarElemento(ctx, { ...forma, xfrm: { ...(forma.xfrm || { rot: 0, flipH: false, flipV: false }), ...lugar } }, mapaEncima, entorno, null);
+          // Girada entre 45° y 135° (o al otro lado), el ancla es la caja que ocupa ya acostada: ancho y alto van cambiados (medido en PowerPoint).
+          const acostado = { x: lugar.x + (lugar.w - lugar.h) / 2, y: lugar.y + (lugar.h - lugar.w) / 2, w: lugar.h, h: lugar.w };
+          for (const forma of s.elementos) {
+            const giro = (((forma.xfrm ? forma.xfrm.rot : 0) % 180) + 180) % 180;
+            dibujarElemento(ctx, { ...forma, xfrm: { ...(forma.xfrm || { rot: 0, flipH: false, flipV: false }), ...(giro >= 45 && giro < 135 ? acostado : lugar) } }, mapaEncima, entorno, null);
+          }
         }
       } else if (el.tipo === 'grupo') {
         const h = el.xfrm.hijos || { x: el.xfrm.x, y: el.xfrm.y, w: el.xfrm.w, h: el.xfrm.h };
