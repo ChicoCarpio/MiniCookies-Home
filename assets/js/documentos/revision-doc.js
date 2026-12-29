@@ -135,6 +135,44 @@
     return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   }
 
+  // La parte del comentario `id` (sus marcas ya están en el texto): crea word/comments.xml si no existe y lo anota en las relaciones y los tipos
+  async function agregarComentario(bytes, { id, texto, autor }) {
+    const { zip } = await abrir(bytes);
+    const RUTA = 'word/comments.xml';
+    let xml = await textoDe(zip, RUTA);
+    const nuevo = !xml;
+    if (nuevo) xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments xmlns:w="' + W + '"/>';
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const crear = (n) => doc.createElementNS(W, 'w:' + n);
+    const c = crear('comment');
+    c.setAttributeNS(W, 'w:id', String(id));
+    c.setAttributeNS(W, 'w:author', autor || 'Autor');
+    c.setAttributeNS(W, 'w:date', new Date().toISOString().replace(/\.\d+Z$/, 'Z'));
+    c.setAttributeNS(W, 'w:initials', (autor || 'A').split(/\s+/).map((x) => x.charAt(0)).join('').slice(0, 4).toUpperCase());
+    String(texto).split(/\r?\n/).forEach((linea, i) => {
+      const p = crear('p');
+      if (!i) { const r = crear('r'); r.appendChild(crear('annotationRef')); p.appendChild(r); }
+      const r = crear('r'), t = crear('t');
+      t.textContent = linea;
+      t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+      r.appendChild(t); p.appendChild(r); c.appendChild(p);
+    });
+    doc.documentElement.appendChild(c);
+    escribir(zip, RUTA, doc);
+    if (nuevo) {
+      for (const [ruta, etiqueta, atributos] of [
+        ['word/_rels/document.xml.rels', 'Relationship', { Id: 'rIdComentarios1', Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments', Target: 'comments.xml' }],
+        ['[Content_Types].xml', 'Override', { PartName: '/' + RUTA, ContentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml' }]]) {
+        const d = new DOMParser().parseFromString(await textoDe(zip, ruta), 'application/xml');
+        const e = d.createElementNS(d.documentElement.namespaceURI, etiqueta);
+        for (const k in atributos) e.setAttribute(k, atributos[k]);
+        d.documentElement.appendChild(e);
+        escribir(zip, ruta, d);
+      }
+    }
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+
   async function quitarComentarios(bytes, ids) {
     const { zip, partes } = await abrir(bytes);
     const quienes = ids ? new Set(ids.map(String)) : null;
@@ -243,5 +281,5 @@
     return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   }
 
-  globalThis.RevisionDoc = { leer, resolver, quitarComentarios, leerNotas, cambiarNota, quitarNota };
+  globalThis.RevisionDoc = { leer, resolver, quitarComentarios, agregarComentario, leerNotas, cambiarNota, quitarNota };
 })();
