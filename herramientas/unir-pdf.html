@@ -23,6 +23,8 @@ window.i18nPagina = {
     'preparando': 'Preparando {nombre} ({n} de {total})...',
     'no-convertidos': 'No se pudieron agregar:',
     'aviso-sin-fuente': '⚠️ En {nombre}, {n} caracteres salieron como «?»: ninguna fuente del sitio los tiene (por ejemplo, los emojis).',
+    'aviso-omitido': '⚠️ En {nombre}, {n} elemento(s) de las diapositivas no se pudieron dibujar y quedaron fuera.',
+    'aviso-solo-texto': '⚠️ {nombre} no se pudo dibujar: entra solo con su texto.',
     'formato-no-soportado': 'ese tipo de archivo no se puede unir',
     'formato-antiguo': 'es un formato antiguo de Office (97-2003) que todavía no se puede leer. Abrilo en Word o PowerPoint y guardalo como .docx o .pptx',
     'campo-tamano': 'Tamaño de página para las imágenes',
@@ -65,6 +67,8 @@ window.i18nPagina = {
     'preparando': 'Preparing {nombre} ({n} of {total})...',
     'no-convertidos': 'Couldn’t add:',
     'aviso-sin-fuente': '⚠️ In {nombre}, {n} characters came out as “?”: none of the site’s fonts has them (emojis, for example).',
+    'aviso-omitido': '⚠️ In {nombre}, {n} slide element(s) couldn’t be drawn and were left out.',
+    'aviso-solo-texto': '⚠️ {nombre} couldn’t be drawn: only its text was added.',
     'formato-no-soportado': 'that file type can’t be merged',
     'formato-antiguo': 'it’s an old Office format (97-2003) that can’t be read yet. Open it in Word or PowerPoint and save it as .docx or .pptx',
     'campo-tamano': 'Page size for the images',
@@ -131,7 +135,7 @@ window.i18nPagina = {
 
     <p id="cargando" style="display:none; color:var(--texto-suave);" role="status" aria-live="polite"></p>
     <div id="noConvertidos" role="status" aria-live="polite" style="display:none; color:var(--texto-suave); font-size:0.9rem; overflow-wrap:anywhere;"></div>
-    <p class="nota-suave" id="avisoSinFuente" role="status" hidden></p>
+    <p class="nota-suave" id="avisoConversion" role="status" hidden></p>
 
     <div id="envoltorioSelectorVista"></div>
     <div id="envoltorioBarraOrden"></div>
@@ -255,7 +259,9 @@ async function prepararEntrada(archivo, alAvanzar) {
   }
   const bytes = await ArchivoAPdf.convertir(archivo, alAvanzar);
   alAvanzar(1);
-  if (bytes.caracteresSinFuente) avisarSinFuente(archivo.name, bytes.caracteresSinFuente);
+  if (bytes.caracteresSinFuente) avisar('aviso-sin-fuente', archivo.name, bytes.caracteresSinFuente);
+  if (bytes.elementosOmitidos) avisar('aviso-omitido', archivo.name, bytes.elementosOmitidos);
+  if (bytes.soloTexto) avisar('aviso-solo-texto', archivo.name);
   // Se guarda como Blob: PDF.js (la miniatura) se queda con el ArrayBuffer que
   // recibe, y cada arrayBuffer() de un Blob es una copia nueva.
   const pdf = new Blob([bytes], { type: 'application/pdf' });
@@ -297,12 +303,12 @@ function mostrarNoConvertidos(fallos) {
   noConvertidos.append(titulo, lista);
 }
 
-// Texto o Markdown con caracteres que ninguna fuente del sitio tiene (emojis…): salen como "?" en el PDF.
-const avisosSinFuente = [];
-function avisarSinFuente(nombre, n) {
-  avisosSinFuente.push({ nombre, n });
-  const aviso = document.getElementById('avisoSinFuente');
-  aviso.textContent = avisosSinFuente.map((a) => t('aviso-sin-fuente').replace('{nombre}', () => a.nombre).replace('{n}', a.n)).join(' ');
+// Lo que no salió como en el original (caracteres sin fuente, elementos de un PowerPoint que no se dibujan).
+const avisosConversion = [];
+function avisar(clave, nombre, n) {
+  avisosConversion.push({ clave, nombre, n });
+  const aviso = document.getElementById('avisoConversion');
+  aviso.textContent = avisosConversion.map((a) => t(a.clave).replace('{nombre}', () => a.nombre).replace('{n}', a.n)).join(' ');
   aviso.hidden = false;
 }
 

@@ -99,7 +99,11 @@
         await cargarEnOrden(SCRIPTS_MOTOR_PPTX.map((x) => (x.startsWith('vendor/') ? rutaVendor(x.slice(7)) : propio(x))));
       },
       // Sin conImagenes: Unir PDF no muestra las diapositivas sueltas ni arma su .zip.
-      convertir: async (archivo, alAvanzar) => (await powerPointAPdf(archivo, null, (n, total) => alAvanzar(0.9 * n / total), { conImagenes: false })).pdf.save(),
+      // Los bytes llevan lo que no salió del original, para avisar: `elementosOmitidos`, o `soloTexto` si no se pudo dibujar.
+      convertir: async (archivo, alAvanzar) => {
+        const { pdf, imagenes } = await powerPointAPdf(archivo, null, (n, total) => alAvanzar(0.9 * n / total), { conImagenes: false });
+        return Object.assign(await pdf.save(), { elementosOmitidos: imagenes ? elementosOmitidos(imagenes) : 0, soloTexto: !imagenes });
+      },
     },
     epub: {
       extensiones: ['epub'],
