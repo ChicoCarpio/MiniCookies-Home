@@ -11,7 +11,7 @@
 //   await EstructuraOds.anchoColumnas(bytes, hoja, c0, c1, ancho)  (en caracteres, como Excel)  · altoFilas(bytes, hoja, f0, f1, alto)  (en puntos; null = automático)
 //
 // Formato condicional, validación de datos, autofiltro, áreas de impresión y gráficos (con sus rangos en `Object N/`) se acomodan con el cambio. Se rechazan (ErrorEscritor, sin
-// tocar nada) los cambios que dejarían mal algo que no se sabe mover: objetos OLE, formas y dibujos anclados a celdas (`table:end-cell-address`), insertar o quitar columnas
+// tocar nada) los cambios que dejarían mal algo que no se sabe mover: objetos OLE y, salvo al insertar, formas y dibujos anclados a celdas (`table:end-cell-address`), insertar o quitar columnas
 // dentro de un filtro con criterios, y las filas o columnas que parten una combinada o una fórmula matricial.
 // Requiere zip-propio, xml-editar, paquete-editable, ods-formulas, motores/xlsx-escritor (ErrorEscritor), xlsx-filas, xlsx-columnas y ods-escritor-celdas.
 (function () {
@@ -39,8 +39,24 @@
   const parte = (texto, n) => texto.slice(n.ini, n.fin);
 
   // Lo que aún no se sabe mover: si el archivo lo tiene, el cambio se rechaza en vez de dejarlo apuntando a celdas que ya no son
-  function comprobarReferencias(texto, que) {
-    const cosas = [[/<draw:object-ole\b/, 'objetos OLE incrustados'], [/table:end-cell-address=/, 'dibujos anclados a celdas']];
+  // Al insertar filas o columnas, la celda donde termina un gráfico o un dibujo anclado a celdas (LibreOffice los ancla así) se corre con ellas, y el
+  // objeto se estira como en Excel. `eje`: 'f' o 'c'; lo que está en `desde` o después se corre `n` lugares.
+  function correrFinales(texto, nombreHoja, eje, desde, n) {
+    return texto.replace(/(table:end-cell-address=")([^"]*)(")/g, (todo, a, valor, z) => {
+      const m = /^(\$?(?:'(?:[^']|'')*'|[^.']+))(\.\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(X().decodificar(valor));
+      if (!m) return todo;
+      const hoja = m[1].replace(/^\$/, '').replace(/^'|'$/g, '').replace(/''/g, "'");
+      if (hoja.toLowerCase() !== nombreHoja.toLowerCase()) return todo;
+      let c = globalThis.LibroXlsx.colANumero(m[3].toUpperCase()), f = parseInt(m[5], 10) - 1;
+      if (eje === 'f' && f >= desde) f = Math.min(MAX_FILAS - 1, f + n);
+      if (eje === 'c' && c >= desde) c = Math.min(MAX_COLS - 1, c + n);
+      return a + X().escAttr(m[1] + m[2] + globalThis.LibroXlsx.numeroACol(c) + m[4] + (f + 1)) + z;
+    });
+  }
+  // `finalesResueltos`: quien llama ya corrió las celdas finales de los dibujos anclados (insertar filas o columnas).
+  function comprobarReferencias(texto, que, finalesResueltos) {
+    const cosas = [[/<draw:object-ole\b/, 'objetos OLE incrustados']];
+    if (!finalesResueltos) cosas.push([/table:end-cell-address=/, 'dibujos anclados a celdas']);
     for (const [re, nombre] of cosas) if (re.test(texto)) throw Err('el archivo tiene ' + nombre + ': todavía no se pueden ' + que + ' en un .ods con eso');
   }
   // Un rango de base de datos con contenido (criterios de filtro u orden por columnas) guarda columnas relativas a su rango: mover columnas dentro de él las confundiría.
@@ -327,7 +343,8 @@
     if (!(n >= 1)) throw Err('cuántas filas');
     return conPaquete(bytes, async (p) => {
       let texto = await p.leer('content.xml');
-      comprobarReferencias(texto, 'insertar filas');
+      comprobarReferencias(texto, 'insertar filas', true);
+      texto = correrFinales(texto, nombreDe(tablaDe(documento(texto), h)), 'f', fila, n);
       let d = documento(texto), tabla = tablaDe(d, h);
       const nombre = nombreDe(tabla);
       for (const b of bloques(texto, tabla)) if (b.f0 < fila && b.f1 >= fila) throw Err('no se pueden insertar filas dentro de ' + NOMBRE_BLOQUE[b.tipo]);
@@ -418,7 +435,8 @@
     if (!(n >= 1)) throw Err('cuántas columnas');
     return conPaquete(bytes, async (p) => {
       let texto = await p.leer('content.xml');
-      comprobarReferencias(texto, 'insertar columnas');
+      comprobarReferencias(texto, 'insertar columnas', true);
+      texto = correrFinales(texto, nombreDe(tablaDe(documento(texto), h)), 'c', c, n);
       let d = documento(texto), tabla = tablaDe(d, h);
       const nombre = nombreDe(tabla);
       comprobarColumnasBd(texto, 'insertar columnas', nombre, (c0, c1) => c > c0 && c <= c1);
