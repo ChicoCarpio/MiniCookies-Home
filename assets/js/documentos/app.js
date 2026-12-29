@@ -16,7 +16,7 @@
     'tab-inicio': 'Inicio', 'tab-insertar': 'Insertar', 'tab-revisar': 'Revisar', 'tab-vista': 'Vista',
     'g-archivo': 'Archivo', 'g-estilo': 'Estilo', 'g-fuente': 'Fuente', 'g-parrafo': 'Párrafo', 'g-ilustraciones': 'Ilustraciones', 'g-saltos': 'Saltos', 'g-encabezado': 'Encabezado y pie',
     'g-tabla-cambiar': 'Filas y columnas', 'g-buscar': 'Buscar', 'g-ortografia': 'Ortografía', 'g-zoom': 'Zoom', 'g-ventana': 'Ventana',
-    'cmd-nuevo': 'Documento en blanco', 'cmd-abrir': 'Abrir…', 'cmd-descargar': 'Descargar', 'cmd-convertir-odt': 'Descargar como .odt (conversión)', 'cmd-convertir-docx': 'Descargar como .docx (conversión)', 'aviso-doc': 'Abrimos tu .doc convertido a .docx: algún detalle (notas, dibujos o estilos finos) puede no estar. Al guardar se descarga un .docx.', 'error-otro-odf': 'Este archivo de OpenDocument no es un documento de texto (.odt). Una hoja se abre en Hojas y una presentación en Presentaciones.', 'aviso-conversion': 'Convertido. La conversión entre Word y OpenDocument no conserva todo (estilos finos, notas, campos): revisa el resultado.', 'cosa-indices': 'índices', 'cosa-protegidas': 'secciones protegidas', 'cosa-firmas': 'firmas', 'cosa-ruby': 'texto ruby', 'cmd-pdf': 'Descargar PDF', 'cmd-deshacer': 'Deshacer', 'cmd-rehacer': 'Rehacer',
+    'cmd-nuevo': 'Documento en blanco', 'cmd-abrir': 'Abrir…', 'cmd-descargar': 'Descargar', 'cmd-convertir-odt': 'Descargar como .odt (conversión)', 'cmd-convertir-docx': 'Descargar como .docx (conversión)', 'cmd-aceptar-cambios': 'Aceptar todos los cambios', 'cmd-rechazar-cambios': 'Rechazar todos los cambios', 'cmd-comentarios': 'Comentarios', 'g-cambios': 'Cambios y comentarios', 'com-titulo': 'Comentarios', 'com-vacio': 'El documento no tiene comentarios.', 'com-quitar': 'Quitar', 'com-quitar-todos': 'Quitar todos', 'com-cerrar': 'Cerrar', 'aviso-cambios-aceptados': 'Cambios aceptados. Ctrl+Z lo deshace.', 'aviso-cambios-rechazados': 'Cambios rechazados. Ctrl+Z lo deshace.', 'aviso-sin-cambios': 'El documento no tiene cambios marcados.', 'aviso-comentarios-quitados': 'Comentarios quitados. Ctrl+Z lo deshace.', 'aviso-doc': 'Abrimos tu .doc convertido a .docx: algún detalle (notas, dibujos o estilos finos) puede no estar. Al guardar se descarga un .docx.', 'error-otro-odf': 'Este archivo de OpenDocument no es un documento de texto (.odt). Una hoja se abre en Hojas y una presentación en Presentaciones.', 'aviso-conversion': 'Convertido. La conversión entre Word y OpenDocument no conserva todo (estilos finos, notas, campos): revisa el resultado.', 'cosa-indices': 'índices', 'cosa-protegidas': 'secciones protegidas', 'cosa-firmas': 'firmas', 'cosa-ruby': 'texto ruby', 'cmd-pdf': 'Descargar PDF', 'cmd-deshacer': 'Deshacer', 'cmd-rehacer': 'Rehacer',
     'cmd-modo-editar': 'Editar', 'cmd-modo-leer': 'Leer', 'cmd-estilo': 'Estilo de párrafo', 'cmd-fuente': 'Fuente', 'cmd-tamano': 'Tamaño de letra',
     'cmd-negrita': 'Negrita', 'cmd-cursiva': 'Cursiva', 'cmd-subrayado': 'Subrayado', 'cmd-tachado': 'Tachado', 'cmd-color-texto': 'Color del texto', 'cmd-resaltado': 'Resaltado',
     'cmd-superindice': 'Superíndice', 'cmd-subindice': 'Subíndice', 'cmd-limpiar': 'Quitar formato',
@@ -58,7 +58,7 @@
     'tab-inicio': 'Home', 'tab-insertar': 'Insert', 'tab-revisar': 'Review', 'tab-vista': 'View',
     'g-archivo': 'File', 'g-estilo': 'Style', 'g-fuente': 'Font', 'g-parrafo': 'Paragraph', 'g-ilustraciones': 'Illustrations', 'g-saltos': 'Breaks', 'g-encabezado': 'Header & footer',
     'g-tabla-cambiar': 'Rows & columns', 'g-buscar': 'Find', 'g-ortografia': 'Spelling', 'g-zoom': 'Zoom', 'g-ventana': 'Window',
-    'cmd-nuevo': 'Blank document', 'cmd-abrir': 'Open…', 'cmd-descargar': 'Download', 'cmd-convertir-odt': 'Download as .odt (conversion)', 'cmd-convertir-docx': 'Download as .docx (conversion)', 'aviso-doc': 'We opened your .doc converted to .docx: some details (notes, drawings or fine styles) may be missing. Saving downloads a .docx.', 'error-otro-odf': 'This OpenDocument file is not a text document (.odt). Open spreadsheets in Sheets and presentations in Presentations.', 'aviso-conversion': 'Converted. Converting between Word and OpenDocument doesn’t keep everything (fine styles, notes, fields): check the result.', 'cosa-indices': 'indexes', 'cosa-protegidas': 'protected sections', 'cosa-firmas': 'signatures', 'cosa-ruby': 'ruby text', 'cmd-pdf': 'Download PDF', 'cmd-deshacer': 'Undo', 'cmd-rehacer': 'Redo',
+    'cmd-nuevo': 'Blank document', 'cmd-abrir': 'Open…', 'cmd-descargar': 'Download', 'cmd-convertir-odt': 'Download as .odt (conversion)', 'cmd-convertir-docx': 'Download as .docx (conversion)', 'cmd-aceptar-cambios': 'Accept all changes', 'cmd-rechazar-cambios': 'Reject all changes', 'cmd-comentarios': 'Comments', 'g-cambios': 'Changes and comments', 'com-titulo': 'Comments', 'com-vacio': 'The document has no comments.', 'com-quitar': 'Remove', 'com-quitar-todos': 'Remove all', 'com-cerrar': 'Close', 'aviso-cambios-aceptados': 'Changes accepted. Ctrl+Z undoes it.', 'aviso-cambios-rechazados': 'Changes rejected. Ctrl+Z undoes it.', 'aviso-sin-cambios': 'The document has no tracked changes.', 'aviso-comentarios-quitados': 'Comments removed. Ctrl+Z undoes it.', 'aviso-doc': 'We opened your .doc converted to .docx: some details (notes, drawings or fine styles) may be missing. Saving downloads a .docx.', 'error-otro-odf': 'This OpenDocument file is not a text document (.odt). Open spreadsheets in Sheets and presentations in Presentations.', 'aviso-conversion': 'Converted. Converting between Word and OpenDocument doesn’t keep everything (fine styles, notes, fields): check the result.', 'cosa-indices': 'indexes', 'cosa-protegidas': 'protected sections', 'cosa-firmas': 'signatures', 'cosa-ruby': 'ruby text', 'cmd-pdf': 'Download PDF', 'cmd-deshacer': 'Undo', 'cmd-rehacer': 'Redo',
     'cmd-modo-editar': 'Edit', 'cmd-modo-leer': 'Read', 'cmd-estilo': 'Paragraph style', 'cmd-fuente': 'Font', 'cmd-tamano': 'Font size',
     'cmd-negrita': 'Bold', 'cmd-cursiva': 'Italic', 'cmd-subrayado': 'Underline', 'cmd-tachado': 'Strikethrough', 'cmd-color-texto': 'Text color', 'cmd-resaltado': 'Highlight',
     'cmd-superindice': 'Superscript', 'cmd-subindice': 'Subscript', 'cmd-limpiar': 'Clear formatting',
@@ -174,6 +174,7 @@
     if (visor) visor.destruir();
     if (capa) capa.destruir();
     modelo = m;
+    if (!o.conservarAntes) antesDeRevisar = null;
     nombreDoc = nombre || tx('nombre-defecto-doc');
     docId = o.id || Autoguardado.nuevoId();
     partesCambiadas = false;
@@ -563,6 +564,49 @@
     editor.enfocar();
   });
 
+  // ───────── Revisión (cambios y comentarios) ─────────
+  // Se aplica al archivo entero y se vuelve a abrir. Como reabrir empieza un historial nuevo, el archivo de antes se guarda para que
+  // Ctrl+Z lo devuelva mientras no se haya escrito nada más.
+  let antesDeRevisar = null;
+  async function bytesDeAhora() { await escribiendoParte; if (parte) await cerrarParte(); return edDoc.guardar(); }
+  async function reabrir(bytes) {
+    const sinLeer = lectura;
+    await abrirBytes(bytes, nombreDoc, { id: docId, recuperado: true, formato: 'docx', conservarAntes: true });
+    partesCambiadas = true;
+    lectura = sinLeer; aplicarModo();
+    actualizarGuardado(); refrescarTodo();
+  }
+  async function revisar(transformar, aviso) {
+    try {
+      const antes = await bytesDeAhora();
+      await reabrir(await transformar(antes));
+      antesDeRevisar = antes;
+      comandos.refrescar();
+      avisar(tx(aviso));
+    } catch (e) { console.warn(e); avisar(tx('aviso-no-se-pudo') + ': ' + textoError(e)); }
+  }
+  async function resolverCambios(modo) {
+    const antes = await bytesDeAhora();
+    if (!(await RevisionDoc.leer(antes)).cambios) { avisar(tx('aviso-sin-cambios')); return; }
+    await revisar((b) => RevisionDoc.resolver(b, modo), modo === 'aceptar' ? 'aviso-cambios-aceptados' : 'aviso-cambios-rechazados');
+  }
+  async function verComentarios() {
+    const { comentarios } = await RevisionDoc.leer(await bytesDeAhora());
+    const r = await Dialogo.lista({
+      titulo: tx('com-titulo'), vacio: tx('com-vacio'), cerrar: tx('com-cerrar'),
+      filas: comentarios.map((c) => ({ texto: [c.autor, c.fecha.slice(0, 10)].filter(Boolean).join(' · '), detalle: c.texto, acciones: [{ texto: tx('com-quitar'), valor: 'quitar' }] })),
+      botones: comentarios.length ? [{ texto: tx('com-quitar-todos'), valor: 'todos' }] : [],
+    });
+    if (!r) return;
+    await revisar((b) => RevisionDoc.quitarComentarios(b, r.accion === 'todos' ? null : [comentarios[r.indice].id]), 'aviso-comentarios-quitados');
+  }
+  async function deshacerRevision() {
+    const bytes = antesDeRevisar;
+    antesDeRevisar = null;
+    await reabrir(bytes);
+  }
+  const revisable = () => editable() && modelo.formato !== 'odt';
+
   // ───────── Comandos ─────────
   const reg = (c) => comandos.registrar(c);
   const hay = () => !!edDoc;
@@ -581,7 +625,10 @@
   reg({ id: 'pdf', texto: 'cmd-pdf', ejecutar: exportarPdf, habilitado: hay });
   reg({ id: 'convertirOdt', texto: 'cmd-convertir-odt', ejecutar: convertir, habilitado: () => hay() && modelo.formato !== 'odt' });
   reg({ id: 'convertirDocx', texto: 'cmd-convertir-docx', ejecutar: convertir, habilitado: () => hay() && modelo.formato === 'odt' });
-  reg({ id: 'deshacer', texto: 'cmd-deshacer', atajo: 'mod+z', ejecutar: () => editor.deshacerRehacer(true), habilitado: () => editable() && ed.puedeDeshacer() });
+  reg({ id: 'deshacer', texto: 'cmd-deshacer', atajo: 'mod+z', ejecutar: () => (ed.puedeDeshacer() ? editor.deshacerRehacer(true) : deshacerRevision()), habilitado: () => editable() && (ed.puedeDeshacer() || !!antesDeRevisar) });
+  reg({ id: 'aceptarCambios', texto: 'cmd-aceptar-cambios', ejecutar: () => resolverCambios('aceptar'), habilitado: revisable });
+  reg({ id: 'rechazarCambios', texto: 'cmd-rechazar-cambios', ejecutar: () => resolverCambios('rechazar'), habilitado: revisable });
+  reg({ id: 'comentarios', texto: 'cmd-comentarios', ejecutar: verComentarios, habilitado: revisable });
   reg({ id: 'rehacer', texto: 'cmd-rehacer', atajo: 'mod+y', ejecutar: () => editor.deshacerRehacer(false), habilitado: () => editable() && ed.puedeRehacer() });
   reg({ id: 'modoEdicion', texto: 'cmd-modo-editar', habilitado: hay, ejecutar: () => { lectura = !lectura; aplicarModo(); refrescarTodo(); if (!lectura) editor.enfocar(); } });
   // estilo, fuente y tamaño: listas que reflejan lo seleccionado
@@ -670,6 +717,7 @@
     ] },
     { id: 'revisar', texto: 'tab-revisar', grupos: [
       { texto: 'g-buscar', items: [{ comando: 'buscar', icono: '🔍', conTexto: true }] },
+      { texto: 'g-cambios', items: [{ comando: 'aceptarCambios', icono: '✔', conTexto: true }, { comando: 'rechazarCambios', icono: '✖', conTexto: true }, { comando: 'comentarios', icono: '💬', conTexto: true }] },
       { texto: 'g-ortografia', items: [{ comando: 'ortografia', icono: 'abc', conTexto: true }, { comando: 'idiomaOrto', tipo: 'select', opciones: [['es', 'idioma-es'], ['en', 'idioma-en']] }] },
     ] },
     { id: 'vista', texto: 'tab-vista', grupos: [

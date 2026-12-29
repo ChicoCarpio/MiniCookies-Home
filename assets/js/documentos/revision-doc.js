@@ -1,0 +1,173 @@
+/*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
+// Revisión de un .docx, como la pestaña «Revisar» de Word: aceptar o rechazar todos los cambios con control de cambios y ver o quitar los comentarios.
+// Trabaja sobre el archivo entero (cuerpo, encabezados, pies y notas) y devuelve otro .docx; el editor lo vuelve a abrir.
+//
+//   await RevisionDoc.leer(bytes)                 → { cambios: número, comentarios: [{ id, autor, fecha, texto }] }
+//   await RevisionDoc.resolver(bytes, 'aceptar' | 'rechazar') → Uint8Array
+//   await RevisionDoc.quitarComentarios(bytes, ids?)          → Uint8Array (sin ids: todos)
+//
+// Requiere zip-propio.js. Usa DOMParser: solo en una página.
+(function () {
+  'use strict';
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const PARTES = /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/;
+  // Lo que se conserva o se quita al aceptar; al rechazar, al revés.
+  const PUESTO = new Set(['ins', 'moveTo']), BORRADO = new Set(['del', 'moveFrom']);
+  const ANTERIORES = new Set(['rPrChange', 'pPrChange', 'sectPrChange', 'tblPrChange', 'trPrChange', 'tcPrChange', 'tblPrExChange', 'tblGridChange', 'numberingChange']);
+  const RANGOS = /^(moveFromRange|moveToRange|customXml(Ins|Del|MoveFrom|MoveTo)Range)(Start|End)$/;
+
+  const esW = (n, local) => !!n && n.nodeType === 1 && n.namespaceURI === W && n.localName === local;
+  const hijo = (n, local) => [...n.children].find((c) => esW(c, local)) || null;
+  const todos = (raiz) => [...raiz.getElementsByTagNameNS(W, '*')];
+
+  async function abrir(bytes) {
+    const zip = await ZipPropio.loadAsync(bytes);
+    const partes = [];
+    for (const ruta of Object.keys(zip.files).filter((r) => PARTES.test(r)).sort()) {
+      const doc = new DOMParser().parseFromString(await zip.file(ruta).async('string'), 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) continue;
+      partes.push({ ruta, doc });
+    }
+    return { zip, partes };
+  }
+  const escribir = (zip, ruta, doc) => zip.file(ruta, new XMLSerializer().serializeToString(doc));
+
+  // La marca de párrafo, de fila o de celda va dentro de las propiedades: no es un tramo de texto.
+  const esMarca = (e) => ['rPr', 'trPr', 'tcPr', 'numPr'].includes(e.parentNode.localName);
+  const esCambio = (e) => (PUESTO.has(e.localName) || BORRADO.has(e.localName) || ANTERIORES.has(e.localName) || /^cell(Ins|Del|Merge)$/.test(e.localName));
+
+  async function textoDe(zip, ruta) { return zip.file(ruta) ? zip.file(ruta).async('string') : ''; }
+
+  async function leer(bytes) {
+    const { zip, partes } = await abrir(bytes);
+    let cambios = 0;
+    for (const p of partes) cambios += todos(p.doc).filter(esCambio).length;
+    const comentarios = [];
+    const xml = await textoDe(zip, 'word/comments.xml');
+    if (xml) {
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      for (const c of doc.getElementsByTagNameNS(W, 'comment')) {
+        const texto = [...c.getElementsByTagNameNS(W, 'p')].map((p) => [...p.getElementsByTagNameNS(W, 't')].map((t) => t.textContent).join('')).join('\n').trim();
+        comentarios.push({ id: c.getAttributeNS(W, 'id'), autor: c.getAttributeNS(W, 'author') || '', fecha: c.getAttributeNS(W, 'date') || '', texto });
+      }
+    }
+    return { cambios, comentarios };
+  }
+
+  // Pone los hijos de `e` en su lugar.
+  function desenvolver(e) {
+    while (e.firstChild) e.parentNode.insertBefore(e.firstChild, e);
+    e.remove();
+  }
+
+  // Devuelve las propiedades a como estaban: el contenido del *Change reemplaza al de su padre (conservando lo que el cambio no registra).
+  function restaurar(cambio) {
+    const prop = cambio.parentNode, antes = cambio.firstElementChild;
+    if (cambio.localName === 'numberingChange') { cambio.remove(); return; }
+    const quedan = { pPr: ['rPr', 'sectPr'], sectPr: ['headerReference', 'footerReference'], trPr: ['ins', 'del'], tcPr: ['cellIns', 'cellDel'], rPr: ['ins', 'del', 'moveFrom', 'moveTo'] }[prop.localName] || [];
+    const guardados = [...prop.children].filter((c) => c !== cambio && c.namespaceURI === W && quedan.includes(c.localName));
+    while (prop.firstChild) prop.firstChild.remove();
+    if (antes) while (antes.firstChild) prop.appendChild(antes.firstChild);
+    // En la secuencia del esquema, las referencias van al principio de sectPr y el resto al final.
+    if (prop.localName === 'sectPr') for (const g of guardados.slice().reverse()) prop.insertBefore(g, prop.firstChild);
+    else for (const g of guardados) prop.appendChild(g);
+  }
+
+  // Une un párrafo cuya marca desaparece con el que le sigue: su contenido pasa al principio del siguiente, que conserva sus propiedades.
+  function unirConSiguiente(p) {
+    const sig = p.nextElementSibling;
+    if (!esW(sig, 'p')) return;
+    const pPr = hijo(sig, 'pPr');
+    let antes = pPr ? pPr.nextSibling : sig.firstChild;
+    for (const c of [...p.childNodes]) if (!esW(c, 'pPr')) sig.insertBefore(c, antes);
+    p.remove();
+  }
+
+  function resolverParte(doc, aceptar) {
+    const quitar = aceptar ? BORRADO : PUESTO, dejar = aceptar ? PUESTO : BORRADO;
+    // 1) las propiedades anteriores
+    for (const e of todos(doc).filter((n) => ANTERIORES.has(n.localName))) { if (!e.parentNode) continue; if (aceptar) e.remove(); else restaurar(e); }
+    // 2) filas y celdas enteras
+    for (const e of todos(doc).filter((n) => (PUESTO.has(n.localName) || BORRADO.has(n.localName)) && esW(n.parentNode, 'trPr'))) {
+      const fila = e.parentNode.parentNode;
+      if (quitar.has(e.localName) && fila.parentNode) {
+        const tabla = fila.parentNode;
+        fila.remove();
+        if (esW(tabla, 'tbl') && !hijo(tabla, 'tr')) tabla.remove();
+      } else e.remove();
+    }
+    for (const e of todos(doc).filter((n) => /^cell(Ins|Del|Merge)$/.test(n.localName))) {
+      const celda = e.parentNode && e.parentNode.parentNode;
+      if (e.localName === (aceptar ? 'cellDel' : 'cellIns') && esW(celda, 'tc') && celda.parentNode) celda.remove(); else e.remove();
+    }
+    // 3) marcas de párrafo: se anotan antes de tocar los tramos
+    const marcas = [];
+    for (const p of [...doc.getElementsByTagNameNS(W, 'p')]) {
+      const pPr = hijo(p, 'pPr'), rPr = pPr && hijo(pPr, 'rPr');
+      if (!rPr) continue;
+      for (const m of [...rPr.children]) {
+        if (m.namespaceURI !== W || !(PUESTO.has(m.localName) || BORRADO.has(m.localName))) continue;
+        if (quitar.has(m.localName)) marcas.push(p);
+        m.remove();
+      }
+    }
+    // 4) los tramos
+    for (const e of todos(doc).filter((n) => quitar.has(n.localName) && !esMarca(n))) if (e.parentNode) e.remove();
+    for (const e of todos(doc).filter((n) => dejar.has(n.localName) && !esMarca(n))) if (e.parentNode) desenvolver(e);
+    if (!aceptar) {
+      for (const e of todos(doc).filter((n) => n.localName === 'delText' || n.localName === 'delInstrText')) {
+        const nuevo = doc.createElementNS(W, e.prefix + ':' + (e.localName === 'delText' ? 't' : 'instrText'));
+        for (const a of [...e.attributes]) nuevo.setAttributeNS(a.namespaceURI, a.name, a.value);
+        while (e.firstChild) nuevo.appendChild(e.firstChild);
+        e.replaceWith(nuevo);
+      }
+    }
+    for (const e of todos(doc).filter((n) => RANGOS.test(n.localName))) e.remove();
+    for (const p of marcas.reverse()) if (p.parentNode) unirConSiguiente(p);
+    // Una celda o una nota no puede quedar sin ningún párrafo.
+    for (const c of [...doc.getElementsByTagNameNS(W, 'tc')]) if (!hijo(c, 'p')) c.appendChild(doc.createElementNS(W, c.prefix + ':p'));
+  }
+
+  async function resolver(bytes, modo) {
+    const { zip, partes } = await abrir(bytes);
+    for (const p of partes) { resolverParte(p.doc, modo === 'aceptar'); escribir(zip, p.ruta, p.doc); }
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+
+  async function quitarComentarios(bytes, ids) {
+    const { zip, partes } = await abrir(bytes);
+    const quienes = ids ? new Set(ids.map(String)) : null;
+    const toca = (e) => !quienes || quienes.has(e.getAttributeNS(W, 'id'));
+    for (const p of partes) {
+      for (const e of todos(p.doc).filter((n) => /^(commentRangeStart|commentRangeEnd|commentReference)$/.test(n.localName) && toca(n))) {
+        const run = e.parentNode;
+        e.remove();
+        // La referencia va en un tramo propio: si solo le quedan sus propiedades, sobra.
+        if (esW(run, 'r') && [...run.children].every((c) => esW(c, 'rPr'))) run.remove();
+      }
+      escribir(zip, p.ruta, p.doc);
+    }
+    const xml = await textoDe(zip, 'word/comments.xml');
+    if (xml && quienes) {
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      for (const c of [...doc.getElementsByTagNameNS(W, 'comment')]) if (toca(c)) c.remove();
+      if (doc.getElementsByTagNameNS(W, 'comment').length) { escribir(zip, 'word/comments.xml', doc); return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }); }
+    }
+    // Sin comentarios: se quitan sus partes y lo que las nombra.
+    const fuera = Object.keys(zip.files).filter((r) => /^word\/(comments[A-Za-z]*|people)\.xml$/.test(r));
+    for (const r of fuera) zip.remove(r);
+    for (const [ruta, etiqueta, atributo] of [['word/_rels/document.xml.rels', 'Relationship', 'Target'], ['[Content_Types].xml', 'Override', 'PartName']]) {
+      const texto = await textoDe(zip, ruta);
+      if (!texto) continue;
+      const doc = new DOMParser().parseFromString(texto, 'application/xml');
+      for (const n of [...doc.getElementsByTagName(etiqueta)]) {
+        const destino = (n.getAttribute(atributo) || '').replace(/^\/?(word\/)?/, 'word/');
+        if (fuera.includes(destino)) n.remove();
+      }
+      escribir(zip, ruta, doc);
+    }
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+
+  globalThis.RevisionDoc = { leer, resolver, quitarComentarios };
+})();
