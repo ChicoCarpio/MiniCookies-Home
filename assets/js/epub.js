@@ -187,7 +187,27 @@ function resolverRutaRelativaEpub(base, relativa) {
   return decodeURIComponent(url.pathname.replace(/^\//, ''));
 }
 
-async function leerEpub(archivo) {
+// El CSS del libro no se carga entero (cambiaría la letra y la maqueta, y puede pedir archivos de afuera). Solo se traen
+// las reglas que cambian dónde se corta: un elemento en línea puesto como bloque («LIBRO PRIMERO / DUNE») y los saltos de página.
+const EN_LINEA_EPUB = /^(span|a|em|strong|b|i|small|big|font)$/i;
+function aplicarCortesCssEpub(cuerpo, css) {
+  let hoja;
+  try { hoja = new CSSStyleSheet(); hoja.replaceSync(css); } catch (e) { return; }
+  for (const regla of hoja.cssRules) {
+    if (!regla.selectorText) continue;
+    const enBloque = regla.style.display === 'block';
+    const salto = /^(page|always)$/.test(regla.style.breakBefore) || regla.style.pageBreakBefore === 'always';
+    if (!enBloque && !salto) continue;
+    let elementos;
+    try { elementos = cuerpo.querySelectorAll(regla.selectorText); } catch (e) { continue; }
+    for (const el of elementos) {
+      if (enBloque && EN_LINEA_EPUB.test(el.localName)) el.style.display = 'block';
+      if (salto) el.style.breakBefore = 'page';
+    }
+  }
+}
+
+async function leerEpub(archivo, { cortesCss = false } = {}) {
   const zip = await ZipPropio.loadAsync(archivo);
 
   await fuentesOfuscadasEpub(zip); // corta si hay DRM de verdad
@@ -272,6 +292,14 @@ async function leerEpub(archivo) {
     // documento inerte de DOMParser) antes de que cualquier herramienta lo
     // meta con innerHTML — ver assets/js/seguridad-html.js.
     sanitizarArbolHtml(cuerpo);
+    if (cortesCss) {
+      let css = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+      for (const enlace of doc.querySelectorAll('link[rel~="stylesheet"][href]')) {
+        const hojaCss = zip.file(resolverRutaRelativaEpub(carpetaCapitulo, enlace.getAttribute('href')));
+        if (hojaCss) css += '\n' + await hojaCss.async('string');
+      }
+      if (css) aplicarCortesCssEpub(cuerpo, css);
+    }
     capitulos.push({ titulo: tituloCapitulo, html: cuerpo.innerHTML });
   }
 
@@ -285,7 +313,7 @@ async function leerEpub(archivo) {
 // Compartido por EPUB → PDF y Unir PDF; requiere además seguridad-html.js,
 // pdf-lib y html-a-pdf.js. Devuelve los bytes del PDF.
 async function epubAPdf(archivo, alAvanzar) {
-  const { titulo, autor, capitulos } = await leerEpub(archivo);
+  const { titulo, autor, capitulos } = await leerEpub(archivo, { cortesCss: true });
   const lienzo = HtmlAPdf.crearLienzo('libro');
   const portada = `<div class="portada"><h1>${escaparHtml(titulo)}</h1>${autor ? `<p>${escaparHtml(autor)}</p>` : ''}</div>`;
   lienzo.innerHTML = portada + capitulos.map((cap) => `<section class="capitulo">${cap.html}</section>`).join('');
