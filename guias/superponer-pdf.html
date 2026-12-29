@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="titulo-pagina">Cómo superponer un PDF sobre otro, página por página — Mini Cookies</title>
+<meta name="description" data-i18n-attr="content:meta-descripcion" content="Poné un membrete, una plantilla o un fondo sobre cada hoja de un PDF. Cómo se emparejan las páginas, qué tamaño usar y cuándo conviene otra herramienta.">
+<link rel="icon" type="image/png" href="../marca-logo/minicookies_galleta.png">
+<link rel="stylesheet" href="../assets/css/estilos.css">
+<link rel="stylesheet" href="../assets/css/fondo-decorativo.css">
+<script>(function(){try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>
+window.i18nPagina = {
+  es: {
+    'titulo-pagina': 'Cómo superponer un PDF sobre otro, página por página — Mini Cookies',
+    'meta-descripcion': 'Poné un membrete, una plantilla o un fondo sobre cada hoja de un PDF. Cómo se emparejan las páginas, qué tamaño usar y cuándo conviene otra herramienta.',
+    'h1': 'Cómo superponer un PDF sobre otro, página por página',
+    'b1': 'Tenés el contrato terminado y el membrete de la empresa está en otro PDF. Copiarlo a mano en cada hoja no es práctico. <a href="../herramientas/superponer-pdf.html">Superponer PDF</a> pone la página 1 del archivo del membrete encima de la página 1 del contrato, la 2 sobre la 2, y así hasta el final. Devuelve un PDF nuevo, y los dos originales no cambian.',
+    'b2': 'Qué archivo va abajo y cuál arriba',
+    'b3': 'El PDF base es el contenido, la capa del fondo. El PDF de superposición es lo que se dibuja encima: un membrete, una plantilla, un sello o un fondo de color.',
+    'b4': 'Cada hoja del base recibe la hoja del mismo número de la superposición. Si la superposición tiene menos hojas, la última se repite hasta el final. Las hojas que le sobran a la superposición no se usan.',
+    'b5': 'Paso a paso',
+    'b6-1': 'Arrastrá el PDF base a la zona «PDF base (el contenido)» o hacé clic para elegirlo. Aparece su miniatura con la cantidad de páginas.',
+    'b6-2': 'Cargá el otro archivo en la zona «PDF de superposición (la plantilla/membrete)».',
+    'b6-3': 'Tocá «Superponer PDFs». El botón se activa cuando están los dos archivos.',
+    'b6-4': 'Tocá «Descargar PDF resultante». El archivo se llama documento-superpuesto.pdf.',
+    'b7': 'Antes de mandarlo, abrí la primera y la última hoja del resultado. Así ves si el membrete cae donde debe en las dos.',
+    'b8': 'Un membrete solo en la primera hoja',
+    'b9': 'Con una superposición de dos hojas, la primera con el membrete y la segunda en blanco, solo la primera hoja del documento lleva membrete. La segunda se repite hasta el final, así que todas las demás reciben esa hoja en blanco. Una hoja en blanco sin fondo es transparente y no tapa nada.',
+    'b10': 'El tamaño de hoja tiene que coincidir',
+    'b11': 'La superposición se dibuja sobre toda la hoja y se estira para cubrirla. La herramienta no tiene opciones de posición ni de tamaño. Si la plantilla es carta y el contrato es A4, el membrete sale deformado. Hacé la plantilla con el mismo tamaño de papel que el documento antes de exportarla a PDF.',
+    'b12': 'Lo que tapa lo de abajo',
+    'b13': 'Todo lo que la superposición tiene pintado queda encima del contenido. Un recuadro blanco o un fondo de color en el membrete tapa el texto que esté debajo. Dejá el fondo sin pintar: una página con solo el dibujo del membrete es transparente en el resto.',
+    'b14': 'Cuándo conviene otra herramienta',
+    'b15-1': 'Para un texto en diagonal, como «BORRADOR», usá <a href="../herramientas/marca-de-agua.html">Marca de agua para PDF</a>. Escribís el texto y la herramienta lo pone en todas las hojas.',
+    'b15-2': 'Para juntar varios archivos uno detrás de otro, en vez de superponerlos, usá <a href="../herramientas/unir-pdf.html">Unir PDF, imágenes y documentos</a>.',
+    'b15-3': 'Para reordenar o quitar hojas antes de superponer, usá <a href="../herramientas/administrar-paginas.html">Administrar páginas de PDF</a>.',
+    'b16': 'Lo que la herramienta no hace',
+    'b17-1': 'No mueve, escala ni gira la superposición.',
+    'b17-2': 'No procesa un PDF con contraseña o con restricciones de edición. El aviso dice «el PDF está protegido» y remite a <a href="../herramientas/desbloquear-pdf.html">Desbloquear PDF</a>.',
+    'b18': 'Preguntas frecuentes',
+    'b19': '¿Puedo usar una hoja distinta de la plantilla para cada página?',
+    'b20': 'Sí. Si la superposición tiene varias hojas, cada una cubre la hoja de su mismo número. Sirve cuando cada hoja del documento lleva un encabezado diferente.',
+    'b21': '¿Puedo mover el membrete o cambiarle el tamaño?',
+    'b22': 'No en la herramienta. Hay que corregirlo en el archivo de superposición, en el programa donde lo creaste, y volver a subirlo.',
+    'b23': '¿Modifica los PDF originales?',
+    'b24': 'No. Se genera documento-superpuesto.pdf y los dos archivos quedan como estaban.',
+    'b25': 'Resumen',
+    'b26': 'Superponer PDF dibuja cada hoja de un archivo encima de la hoja del mismo número de otro. Preparé la plantilla con el tamaño del documento, dejá sin pintar lo que no debe tapar el contenido y revisá la primera y la última hoja del resultado. Para una marca de agua de texto, usá <a href="../herramientas/marca-de-agua.html">Marca de agua para PDF</a>.',
+    'rel1': 'Superponer PDF',
+    'rel2': 'Marca de agua para PDF',
+    'rel3': 'Administrar páginas de PDF',
+    'rel4': 'Unir PDF, imágenes y documentos',
+    'rel5': 'Desbloquear PDF',
+    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-12-29">29 de diciembre de 2026</time>'
+  },
+  en: {
+    'titulo-pagina': 'How to overlay one PDF on another, page by page — Mini Cookies',
+    'meta-descripcion': 'Put a letterhead, a template or a background on every page of a PDF. How the pages are matched, which size to use and when another tool fits better.',
+    'h1': 'How to overlay one PDF on another, page by page',
+    'b1': 'You have the contract finished, and the company letterhead is in a different PDF. Copying it onto each page by hand isn’t practical. <a href="../herramientas/superponer-pdf.html">Overlay PDF</a> puts page 1 of the letterhead file on top of page 1 of the contract, page 2 over page 2, and so on to the end. It returns a new PDF, and the two originals stay as they were.',
+    'b2': 'Which file goes below and which on top',
+    'b3': 'The base PDF is the content, the layer at the back. The overlay PDF is what gets drawn on top: a letterhead, a template, a stamp or a background colour.',
+    'b4': 'Each page of the base gets the page with the same number from the overlay. If the overlay has fewer pages, its last page repeats to the end. The overlay’s extra pages are not used.',
+    'b5': 'Step by step',
+    'b6-1': 'Drag the base PDF to “Base PDF (the content)” or click to choose it. Its thumbnail appears with the number of pages.',
+    'b6-2': 'Load the other file into “Overlay PDF (the template/letterhead)”.',
+    'b6-3': 'Tap “Overlay PDFs”. The button is enabled once both files are loaded.',
+    'b6-4': 'Tap “Download resulting PDF”. The file is called overlaid-document.pdf.',
+    'b7': 'Before you send it, open the first and last page of the result. That shows whether the letterhead lands where it should on both.',
+    'b8': 'A letterhead on the first page only',
+    'b9': 'With a two-page overlay, page 1 carrying the letterhead and page 2 blank, only the first page of the document gets the letterhead. Page 2 repeats to the end, so every other page receives that blank one. A blank page with no background is transparent and covers nothing.',
+    'b10': 'Matching page sizes',
+    'b11': 'The overlay is drawn over the whole page and stretched to fill it. The tool has no position or size options. If the template is Letter and the contract is A4, the letterhead comes out distorted. Make the template at the same paper size as the document before you export it to PDF.',
+    'b12': 'What covers what is below',
+    'b13': 'Everything painted in the overlay goes on top of the content. A white box or a coloured background in the letterhead covers the text underneath. Leave the background unpainted: a page with only the letterhead drawing is transparent everywhere else.',
+    'b14': 'When another tool fits better',
+    'b15-1': 'For diagonal text such as “DRAFT”, use <a href="../herramientas/marca-de-agua.html">PDF watermark</a>. You type the text and it goes on every page.',
+    'b15-2': 'To join several files one after another, instead of overlaying them, use <a href="../herramientas/unir-pdf.html">Merge PDF, images and documents</a>.',
+    'b15-3': 'To reorder or remove pages before overlaying, use <a href="../herramientas/administrar-paginas.html">Manage PDF pages</a>.',
+    'b16': 'What the tool does not do',
+    'b17-1': 'It does not move, scale or rotate the overlay.',
+    'b17-2': 'It does not process a PDF with a password or with editing restrictions. The message says “the PDF is protected” and points to <a href="../herramientas/desbloquear-pdf.html">Unlock PDF</a>.',
+    'b18': 'Frequently asked questions',
+    'b19': 'Can I use a different template page for each sheet?',
+    'b20': 'Yes. If the overlay has several pages, each one covers the page with the same number. It helps when each page of the document has a different header.',
+    'b21': 'Can I move the letterhead or change its size?',
+    'b22': 'Not in this tool. Change it in the program where you made the overlay file, then upload it again.',
+    'b23': 'Does it change the original PDFs?',
+    'b24': 'No. It creates overlaid-document.pdf, and both files stay as they were.',
+    'b25': 'Summary',
+    'b26': 'Overlay PDF draws each page of one file on top of the page with the same number in another. Make the template at the document’s paper size, leave unpainted whatever must not cover the content, and check the first and last page of the result. For diagonal text, use <a href="../herramientas/marca-de-agua.html">PDF watermark</a>.',
+    'rel1': 'Overlay PDF',
+    'rel2': 'PDF watermark',
+    'rel3': 'Manage PDF pages',
+    'rel4': 'Merge PDF, images and documents',
+    'rel5': 'Unlock PDF',
+    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-12-29">December 29, 2026</time>'
+  }
+};
+</script>
+</head>
+<body>
+
+<div id="fondoDecorativo"></div>
+
+<header class="sitio">
+  <div class="marca"><a href="../index.html"><img src="../marca-logo/mini-cookies-logo-horizontal.png" alt="Mini Cookies" class="logo-marca"><div class="texto-marca" aria-hidden="true">Mini<span>Cookies</span></div></a></div>
+  <nav class="sitio">
+    <a href="../todas.html" data-i18n="nav-todas">Todas las herramientas</a>
+    <a href="../privacidad.html" data-i18n="nav-privacidad">Privacidad</a>
+    <a href="../terminos.html" data-i18n="nav-terminos">Términos de uso</a>
+    <button class="boton-tema" id="botonIdioma" title="Switch to English">EN</button>
+    <button class="boton-tema" id="botonTema" aria-label="Cambiar a modo oscuro" data-i18n-attr="aria-label:tema-aria;title:tema-title" title="Cambiar tema">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <article class="guia-uso articulo">
+    <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
+    <h1 data-i18n="h1">Cómo superponer un PDF sobre otro, página por página</h1>
+    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-12-29">29 de diciembre de 2026</time></p>
+    <p data-i18n-html="b1">Tenés el contrato terminado y el membrete de la empresa está en otro PDF. Copiarlo a mano en cada hoja no es práctico. <a href="../herramientas/superponer-pdf.html">Superponer PDF</a> pone la página 1 del archivo del membrete encima de la página 1 del contrato, la 2 sobre la 2, y así hasta el final. Devuelve un PDF nuevo, y los dos originales no cambian.</p>
+    <h2 data-i18n="b2">Qué archivo va abajo y cuál arriba</h2>
+    <p data-i18n-html="b3">El PDF base es el contenido, la capa del fondo. El PDF de superposición es lo que se dibuja encima: un membrete, una plantilla, un sello o un fondo de color.</p>
+    <p data-i18n-html="b4">Cada hoja del base recibe la hoja del mismo número de la superposición. Si la superposición tiene menos hojas, la última se repite hasta el final. Las hojas que le sobran a la superposición no se usan.</p>
+    <h2 data-i18n="b5">Paso a paso</h2>
+    <ol>
+      <li data-i18n-html="b6-1">Arrastrá el PDF base a la zona «PDF base (el contenido)» o hacé clic para elegirlo. Aparece su miniatura con la cantidad de páginas.</li>
+      <li data-i18n-html="b6-2">Cargá el otro archivo en la zona «PDF de superposición (la plantilla/membrete)».</li>
+      <li data-i18n-html="b6-3">Tocá «Superponer PDFs». El botón se activa cuando están los dos archivos.</li>
+      <li data-i18n-html="b6-4">Tocá «Descargar PDF resultante». El archivo se llama documento-superpuesto.pdf.</li>
+    </ol>
+    <p data-i18n-html="b7">Antes de mandarlo, abrí la primera y la última hoja del resultado. Así ves si el membrete cae donde debe en las dos.</p>
+    <h2 data-i18n="b8">Un membrete solo en la primera hoja</h2>
+    <p data-i18n-html="b9">Con una superposición de dos hojas, la primera con el membrete y la segunda en blanco, solo la primera hoja del documento lleva membrete. La segunda se repite hasta el final, así que todas las demás reciben esa hoja en blanco. Una hoja en blanco sin fondo es transparente y no tapa nada.</p>
+    <h2 data-i18n="b10">El tamaño de hoja tiene que coincidir</h2>
+    <p data-i18n-html="b11">La superposición se dibuja sobre toda la hoja y se estira para cubrirla. La herramienta no tiene opciones de posición ni de tamaño. Si la plantilla es carta y el contrato es A4, el membrete sale deformado. Hacé la plantilla con el mismo tamaño de papel que el documento antes de exportarla a PDF.</p>
+    <h2 data-i18n="b12">Lo que tapa lo de abajo</h2>
+    <p data-i18n-html="b13">Todo lo que la superposición tiene pintado queda encima del contenido. Un recuadro blanco o un fondo de color en el membrete tapa el texto que esté debajo. Dejá el fondo sin pintar: una página con solo el dibujo del membrete es transparente en el resto.</p>
+    <h2 data-i18n="b14">Cuándo conviene otra herramienta</h2>
+    <ul>
+      <li data-i18n-html="b15-1">Para un texto en diagonal, como «BORRADOR», usá <a href="../herramientas/marca-de-agua.html">Marca de agua para PDF</a>. Escribís el texto y la herramienta lo pone en todas las hojas.</li>
+      <li data-i18n-html="b15-2">Para juntar varios archivos uno detrás de otro, en vez de superponerlos, usá <a href="../herramientas/unir-pdf.html">Unir PDF, imágenes y documentos</a>.</li>
+      <li data-i18n-html="b15-3">Para reordenar o quitar hojas antes de superponer, usá <a href="../herramientas/administrar-paginas.html">Administrar páginas de PDF</a>.</li>
+    </ul>
+    <h2 data-i18n="b16">Lo que la herramienta no hace</h2>
+    <ul>
+      <li data-i18n-html="b17-1">No mueve, escala ni gira la superposición.</li>
+      <li data-i18n-html="b17-2">No procesa un PDF con contraseña o con restricciones de edición. El aviso dice «el PDF está protegido» y remite a <a href="../herramientas/desbloquear-pdf.html">Desbloquear PDF</a>.</li>
+    </ul>
+    <h2 data-i18n="b18">Preguntas frecuentes</h2>
+    <h3 data-i18n="b19">¿Puedo usar una hoja distinta de la plantilla para cada página?</h3>
+    <p data-i18n-html="b20">Sí. Si la superposición tiene varias hojas, cada una cubre la hoja de su mismo número. Sirve cuando cada hoja del documento lleva un encabezado diferente.</p>
+    <h3 data-i18n="b21">¿Puedo mover el membrete o cambiarle el tamaño?</h3>
+    <p data-i18n-html="b22">No en la herramienta. Hay que corregirlo en el archivo de superposición, en el programa donde lo creaste, y volver a subirlo.</p>
+    <h3 data-i18n="b23">¿Modifica los PDF originales?</h3>
+    <p data-i18n-html="b24">No. Se genera documento-superpuesto.pdf y los dos archivos quedan como estaban.</p>
+    <h2 data-i18n="b25">Resumen</h2>
+    <p data-i18n-html="b26">Superponer PDF dibuja cada hoja de un archivo encima de la hoja del mismo número de otro. Preparé la plantilla con el tamaño del documento, dejá sin pintar lo que no debe tapar el contenido y revisá la primera y la última hoja del resultado. Para una marca de agua de texto, usá <a href="../herramientas/marca-de-agua.html">Marca de agua para PDF</a>.</p>
+  </article>
+
+  <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
+
+  <section class="guia-uso articulo-relacionadas">
+    <h2 data-i18n="guias-relacionadas">Herramientas relacionadas</h2>
+    <ul>
+      <li><a href="../herramientas/superponer-pdf.html" data-i18n="rel1">Superponer PDF</a></li>
+      <li><a href="../herramientas/marca-de-agua.html" data-i18n="rel2">Marca de agua para PDF</a></li>
+      <li><a href="../herramientas/administrar-paginas.html" data-i18n="rel3">Administrar páginas de PDF</a></li>
+      <li><a href="../herramientas/unir-pdf.html" data-i18n="rel4">Unir PDF, imágenes y documentos</a></li>
+      <li><a href="../herramientas/desbloquear-pdf.html" data-i18n="rel5">Desbloquear PDF</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="sitio">
+  <p data-i18n="footer-tagline">Mini Cookies — gratis, sin registro, sin subir tus archivos a ningún lado.</p>
+  <p><a href="../todas.html" data-i18n="footer-todas">Todas las herramientas</a> · <a href="../privacidad.html" data-i18n="footer-privacidad">Política de privacidad</a> · <a href="../terminos.html" data-i18n="footer-terminos">Términos de uso</a> · <a href="../creditos.html" data-i18n="footer-creditos">Créditos</a> · <a href="../acerca.html" data-i18n="footer-acerca">Acerca de</a> · <a href="index.html" data-i18n="footer-guias">Guías</a> · <a href="../contacto.html" data-i18n="footer-contacto">Contacto</a></p>
+</footer>
+
+<script src="../assets/js/tema.js"></script>
+<script src="../assets/js/fondo-decorativo.js"></script>
+<script src="../assets/js/idioma.js"></script>
+</body>
+</html>

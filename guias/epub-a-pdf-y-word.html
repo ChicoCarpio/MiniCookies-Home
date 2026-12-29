@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="titulo-pagina">Cómo pasar un EPUB a PDF o a Word, y de vuelta — Mini Cookies</title>
+<meta name="description" data-i18n-attr="content:meta-descripcion" content="Convertí un EPUB a PDF o a Word, y un PDF o un Word a EPUB. Qué sale en cada caso, qué se pierde y qué hacer con un libro con DRM o un escaneo.">
+<link rel="icon" type="image/png" href="../marca-logo/minicookies_galleta.png">
+<link rel="stylesheet" href="../assets/css/estilos.css">
+<link rel="stylesheet" href="../assets/css/fondo-decorativo.css">
+<script>(function(){try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>
+window.i18nPagina = {
+  es: {
+    'titulo-pagina': 'Cómo pasar un EPUB a PDF o a Word, y de vuelta — Mini Cookies',
+    'meta-descripcion': 'Convertí un EPUB a PDF o a Word, y un PDF o un Word a EPUB. Qué sale en cada caso, qué se pierde y qué hacer con un libro con DRM o un escaneo.',
+    'h1': 'Cómo pasar un EPUB a PDF o a Word, y de vuelta',
+    'b1': 'Un EPUB se lee bien en el celular o en un lector de libros electrónicos, pero no está pensado para imprimirse ni para editarse como un documento. Al revés, un PDF o un Word se leen mal en un lector, porque su diseño es de hoja fija. <a href="../herramientas/epub-pdf.html">EPUB ↔ PDF</a> y <a href="../herramientas/epub-word.html">EPUB ↔ Word</a> hacen las conversiones en los dos sentidos. Cada una deja un resultado distinto, así que conviene decidir primero para qué lo necesitás.',
+    'b2': 'Qué sale en cada dirección',
+    'b3-c1': 'Conversión',
+    'b3-c2': 'Qué sale',
+    'b3-c3': 'Qué cambia o se pierde',
+    'b3-f1c1': 'EPUB → PDF',
+    'b3-f1c2': 'Un PDF en hojas A4, con portada (título y autor) y cada capítulo en hoja nueva',
+    'b3-f1c3': 'La letra es una de las estándar del PDF (Times, Helvetica o Courier), no la del libro',
+    'b3-f2c1': 'EPUB → Word',
+    'b3-f2c2': 'Un .docx con cada capítulo en página nueva, con títulos, negritas, cursivas, listas, tablas e imágenes',
+    'b3-f2c3': 'No tiene portada ni página de título. Los diseños de página fija, como un cómic, pueden no verse igual',
+    'b3-f3c1': 'PDF → EPUB',
+    'b3-f3c2': 'Un EPUB con títulos, negritas, cursivas e imágenes; cada título principal abre un capítulo',
+    'b3-f3c3': 'En el modo Normal, las listas y las tablas no se arman. Las hojas sin texto, como un escaneo, entran como imagen',
+    'b3-f4c1': 'Word → EPUB',
+    'b3-f4c2': 'Un EPUB con un capítulo por cada título principal (estilo Título 1)',
+    'b3-f4c3': 'Un documento sin ese estilo sale como un solo capítulo',
+    'b4': 'EPUB a PDF, para imprimir o leer como hoja',
+    'b5': 'Con <a href="../herramientas/epub-pdf.html">EPUB ↔ PDF</a>, dejá elegido «EPUB → PDF», arrastrá el libro y tocá «Convertir a PDF». El botón muestra el avance, por ejemplo «Hoja 3 de 120...». Al terminar, «Descargar PDF» baja el archivo con el nombre del libro. Si cargaste varios, llegan en un .zip con «Descargar .zip con los PDF».',
+    'b6': 'Las hojas son A4, con márgenes de unos 2 cm, y la herramienta no ofrece otro tamaño. Para imprimir en carta, elegí en el diálogo de impresión la opción de ajustar la hoja al papel. Cada capítulo empieza en una hoja nueva, y la primera hoja es la portada, con el título y el autor si el libro los tiene.',
+    'b7': 'EPUB a Word, para corregir o adaptar el texto',
+    'b8': 'Con «EPUB → Word» sale un .docx que se edita como cualquier documento. El campo «Nombre del archivo» viene con el nombre del libro, y lo podés cambiar. Cada capítulo empieza en una página nueva. El documento no tiene portada ni página de título.',
+    'b9': 'Sirve para corregir erratas en un libro sin protección o para tomar un capítulo como base de otro texto.',
+    'b10': 'PDF a EPUB, para leer en un lector',
+    'b11': 'En «PDF → EPUB», «Título del libro» se llena con el nombre del PDF, y «Autor (opcional)» se guarda tal como lo escribas. Si cargás varios PDF, cada EPUB lleva el nombre de su archivo y el campo de título se oculta.',
+    'b12': '«Esfuerzo» tiene dos valores. «Normal», que viene seleccionado, decide qué es título según el tamaño y la negrita de la letra. «Alto (títulos, listas y pies de foto, con IA)» usa Dispositor, la IA propia de Mini Cookies: mira cada hoja, reconoce los títulos aunque tengan la misma letra que el texto y arma las listas y los pies de foto. La primera vez descarga unos 5 MB y tarda más por hoja. Si no puede cargar, el libro sale como en Normal, y la página no lo avisa.',
+    'b13': 'Una hoja sin texto, como un escaneo, entra como imagen. Si el PDF es un escaneo, pasalo primero por <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>: PDF → EPUB solo lee el texto que el PDF ya trae.',
+    'b14': 'Word a EPUB, para publicar un manuscrito',
+    'b15': '«Word → EPUB» acepta .docx, .doc y .odt. Cada título principal, con el estilo Título 1 (Heading 1), abre un capítulo nuevo. Un título con negrita y letra grande, pero sin ese estilo, no abre capítulo. Si el documento no usa el estilo, todo sale como un solo capítulo. Revisalo en Word antes de convertirlo.',
+    'b16': 'Con varios documentos, cada EPUB toma el nombre de su archivo y el campo «Título del libro» no se aplica. «Autor (opcional)» sí va a todos.',
+    'b17': 'Lo que no se convierte',
+    'b18-1': 'Un libro con DRM. La herramienta lo dice con «Este EPUB está protegido con DRM (cifrado) — no se puede leer su contenido en el navegador.»',
+    'b18-2': 'Un PDF con contraseña o con restricciones de edición, en PDF → EPUB. El aviso remite a <a href="../herramientas/desbloquear-pdf.html">Desbloquear PDF</a>.',
+    'b18-3': 'Un EPUB dañado. El aviso dice qué falta, por ejemplo «El EPUB no tiene un container.xml válido.». Para esos casos está <a href="../herramientas/reparar-epub.html">Reparar EPUB</a>.',
+    'b19': 'Muchos libros comerciales traen las fuentes ofuscadas para que no se copien sueltas. Eso no es DRM: la herramienta las deshace y el libro se lee igual. Solo rechaza los archivos cifrados de otra manera.',
+    'b20': 'Preguntas frecuentes',
+    'b21': '¿Puedo convertir varios libros a la vez?',
+    'b22': 'Sí, en las cuatro direcciones. Con un solo archivo bajás el resultado directo; con varios llegan en un .zip, con un archivo por libro o documento.',
+    'b23': '¿Por qué el EPUB que salió de un PDF no tiene listas?',
+    'b24': 'En Normal, las listas no se arman: las viñetas quedan como renglones que empiezan con el signo. Elegí «Alto» en «Esfuerzo» y convertí de nuevo.',
+    'b25': '¿Puedo cambiar el título o el autor después?',
+    'b26': 'Sí, con <a href="../herramientas/editar-metadatos-epub.html">Editar metadatos de un EPUB</a>, que cambia título, autor e idioma sin tocar el texto.',
+    'b27': 'Resumen',
+    'b28': 'EPUB → PDF para imprimir, EPUB → Word para editar, y PDF o Word → EPUB para leer en un lector. Ninguna conversión conserva el diseño de la página, pero sí el texto, los títulos y las imágenes. Un libro con DRM no se convierte, y un escaneo necesita OCR antes de pasar a EPUB con texto.',
+    'rel1': 'EPUB ↔ PDF',
+    'rel2': 'EPUB ↔ Word',
+    'rel3': 'Reparar EPUB',
+    'rel4': 'Editar metadatos de un EPUB',
+    'rel5': 'OCR de PDF e imágenes escaneadas',
+    'firma': 'Por Daniels Torres Solano · Publicada el <time datetime="2026-12-29">29 de diciembre de 2026</time>'
+  },
+  en: {
+    'titulo-pagina': 'How to turn an EPUB into a PDF or a Word file, and back — Mini Cookies',
+    'meta-descripcion': 'Convert an EPUB to PDF or Word, and a PDF or a Word file to EPUB. What you get in each case, what gets lost, and what to do with a DRM book or a scan.',
+    'h1': 'How to turn an EPUB into a PDF or a Word file, and back',
+    'b1': 'An EPUB reads well on a phone or an e-book reader, but it isn’t made for printing or for editing like a document. The other way round, a PDF or a Word file reads badly on an e-reader, because its layout is fixed to the page. <a href="../herramientas/epub-pdf.html">EPUB ↔ PDF</a> and <a href="../herramientas/epub-word.html">EPUB ↔ Word</a> do the conversions in both directions. Each one gives a different result, so decide first what you need the file for.',
+    'b2': 'What you get in each direction',
+    'b3-c1': 'Conversion',
+    'b3-c2': 'What you get',
+    'b3-c3': 'What changes or gets lost',
+    'b3-f1c1': 'EPUB → PDF',
+    'b3-f1c2': 'A PDF on A4 sheets, with a cover (title and author) and each chapter on a new sheet',
+    'b3-f1c3': 'The text uses one of the PDF’s standard fonts (Times, Helvetica or Courier), not the book’s font',
+    'b3-f2c1': 'EPUB → Word',
+    'b3-f2c2': 'A .docx with each chapter on a new page, with headings, bold, italics, lists, tables and images',
+    'b3-f2c3': 'No cover and no title page. Fixed-layout designs, such as a comic, may not look the same',
+    'b3-f3c1': 'PDF → EPUB',
+    'b3-f3c2': 'An EPUB with headings, bold, italics and images; each main heading starts a chapter',
+    'b3-f3c3': 'In Normal mode, lists and tables are not built. Sheets with no text, such as a scan, come in as an image',
+    'b3-f4c1': 'Word → EPUB',
+    'b3-f4c2': 'An EPUB with one chapter per main heading (Heading 1 style)',
+    'b3-f4c3': 'A document without that style comes out as a single chapter',
+    'b4': 'EPUB to PDF, to print or read as a page',
+    'b5': 'In <a href="../herramientas/epub-pdf.html">EPUB ↔ PDF</a>, leave “EPUB → PDF” selected, drag the book in and tap “Convert to PDF”. The button shows the progress, for example “Page 3 of 120...”. When it finishes, “Download PDF” saves the file under the book’s name. If you loaded several books, they arrive in a .zip with “Download .zip with the PDFs”.',
+    'b6': 'The sheets are A4, with margins of about 2 cm, and the tool offers no other size. To print on Letter, choose the option to fit the sheet to the paper in the print dialog. Each chapter starts on a new sheet, and the first sheet is the cover, with the title and the author if the book has them.',
+    'b7': 'EPUB to Word, to correct or adapt the text',
+    'b8': '“EPUB → Word” gives you a .docx that you edit like any document. The “File name” field comes with the book’s name, and you can change it. Each chapter starts on a new page. The document has no cover and no title page.',
+    'b9': 'It works for fixing typos in a book without protection, or for using one chapter as the base of another text.',
+    'b10': 'PDF to EPUB, to read on an e-reader',
+    'b11': 'In “PDF → EPUB”, “Book title” is filled with the PDF’s name, and “Author (optional)” is saved as you type it. If you load several PDFs, each EPUB takes the name of its file and the title field is hidden.',
+    'b12': '“Effort” has two values. “Normal”, which is selected by default, decides what is a heading from the size and bold of the text. “High (titles, lists and captions, with AI)” uses Dispositor, Mini Cookies’ own AI: it looks at each sheet, recognizes headings even when they use the same type as the text, and builds the lists and captions. The first time, it downloads about 5 MB and each sheet takes longer. If it cannot load, the book comes out as in Normal, and the page does not say so.',
+    'b13': 'A sheet with no text, such as a scan, comes in as an image. If the PDF is a scan, first run it through <a href="../herramientas/ocr-pdf.html">OCR for scanned PDFs and images</a>: PDF → EPUB only reads the text that the PDF already has.',
+    'b14': 'Word to EPUB, to publish a manuscript',
+    'b15': '“Word → EPUB” accepts .docx, .doc and .odt. Each main heading, with the Heading 1 style, starts a new chapter. A heading in bold and large type but without that style does not start a chapter. If the document doesn’t use the style, everything comes out as one chapter. Check it in Word before you convert it.',
+    'b16': 'With several documents, each EPUB takes the name of its file and the “Book title” field is not used. “Author (optional)” goes to all of them.',
+    'b17': 'What does not convert',
+    'b18-1': 'A book with DRM. The tool says so with “This EPUB is DRM-protected (encrypted) — its content can’t be read in the browser.”',
+    'b18-2': 'A PDF with a password or with editing restrictions, in PDF → EPUB. The message points to <a href="../herramientas/desbloquear-pdf.html">Unlock PDF</a>.',
+    'b18-3': 'A damaged EPUB. The message says what is missing, for example “The EPUB doesn’t have a valid container.xml.” For those cases there is <a href="../herramientas/reparar-epub.html">Repair EPUB</a>.',
+    'b19': 'Many commercial books have obfuscated fonts so that they can’t be copied loose. That is not DRM: the tool undoes it and the book reads normally. It only refuses files that are encrypted in another way.',
+    'b20': 'Frequently asked questions',
+    'b21': 'Can I convert several books at once?',
+    'b22': 'Yes, in all four directions. With a single file you download the result directly; with several, they arrive in a .zip, one file per book or document.',
+    'b23': 'Why doesn’t the EPUB made from a PDF have lists?',
+    'b24': 'In Normal, lists are not built: the bullets stay as lines that start with the symbol. Choose “High” under “Effort” and convert again.',
+    'b25': 'Can I change the title or the author afterwards?',
+    'b26': 'Yes, with <a href="../herramientas/editar-metadatos-epub.html">Edit EPUB metadata</a>, which changes the title, author and language without touching the text.',
+    'b27': 'Summary',
+    'b28': 'EPUB → PDF to print, EPUB → Word to edit, and PDF or Word → EPUB to read on an e-reader. No conversion keeps the page layout, but all of them keep the text, the headings and the images. A book with DRM can’t be converted, and a scan needs OCR before it becomes an EPUB with text.',
+    'rel1': 'EPUB ↔ PDF',
+    'rel2': 'EPUB ↔ Word',
+    'rel3': 'Repair EPUB',
+    'rel4': 'Edit EPUB metadata',
+    'rel5': 'OCR for scanned PDFs and images',
+    'firma': 'By Daniels Torres Solano · Published <time datetime="2026-12-29">December 29, 2026</time>'
+  }
+};
+</script>
+</head>
+<body>
+
+<div id="fondoDecorativo"></div>
+
+<header class="sitio">
+  <div class="marca"><a href="../index.html"><img src="../marca-logo/mini-cookies-logo-horizontal.png" alt="Mini Cookies" class="logo-marca"><div class="texto-marca" aria-hidden="true">Mini<span>Cookies</span></div></a></div>
+  <nav class="sitio">
+    <a href="../todas.html" data-i18n="nav-todas">Todas las herramientas</a>
+    <a href="../privacidad.html" data-i18n="nav-privacidad">Privacidad</a>
+    <a href="../terminos.html" data-i18n="nav-terminos">Términos de uso</a>
+    <button class="boton-tema" id="botonIdioma" title="Switch to English">EN</button>
+    <button class="boton-tema" id="botonTema" aria-label="Cambiar a modo oscuro" data-i18n-attr="aria-label:tema-aria;title:tema-title" title="Cambiar tema">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <article class="guia-uso articulo">
+    <a class="articulo-volver" href="index.html" data-i18n="guias-volver">← Todas las guías</a>
+    <h1 data-i18n="h1">Cómo pasar un EPUB a PDF o a Word, y de vuelta</h1>
+    <p class="guia-firma" data-i18n-html="firma">Por Daniels Torres Solano · Publicada el <time datetime="2026-12-29">29 de diciembre de 2026</time></p>
+    <p data-i18n-html="b1">Un EPUB se lee bien en el celular o en un lector de libros electrónicos, pero no está pensado para imprimirse ni para editarse como un documento. Al revés, un PDF o un Word se leen mal en un lector, porque su diseño es de hoja fija. <a href="../herramientas/epub-pdf.html">EPUB ↔ PDF</a> y <a href="../herramientas/epub-word.html">EPUB ↔ Word</a> hacen las conversiones en los dos sentidos. Cada una deja un resultado distinto, así que conviene decidir primero para qué lo necesitás.</p>
+    <h2 data-i18n="b2">Qué sale en cada dirección</h2>
+    <div class="tabla-ancha"><table>
+      <thead><tr><th data-i18n-html="b3-c1">Conversión</th><th data-i18n-html="b3-c2">Qué sale</th><th data-i18n-html="b3-c3">Qué cambia o se pierde</th></tr></thead>
+      <tbody>
+        <tr><td data-i18n-html="b3-f1c1">EPUB → PDF</td><td data-i18n-html="b3-f1c2">Un PDF en hojas A4, con portada (título y autor) y cada capítulo en hoja nueva</td><td data-i18n-html="b3-f1c3">La letra es una de las estándar del PDF (Times, Helvetica o Courier), no la del libro</td></tr>
+        <tr><td data-i18n-html="b3-f2c1">EPUB → Word</td><td data-i18n-html="b3-f2c2">Un .docx con cada capítulo en página nueva, con títulos, negritas, cursivas, listas, tablas e imágenes</td><td data-i18n-html="b3-f2c3">No tiene portada ni página de título. Los diseños de página fija, como un cómic, pueden no verse igual</td></tr>
+        <tr><td data-i18n-html="b3-f3c1">PDF → EPUB</td><td data-i18n-html="b3-f3c2">Un EPUB con títulos, negritas, cursivas e imágenes; cada título principal abre un capítulo</td><td data-i18n-html="b3-f3c3">En el modo Normal, las listas y las tablas no se arman. Las hojas sin texto, como un escaneo, entran como imagen</td></tr>
+        <tr><td data-i18n-html="b3-f4c1">Word → EPUB</td><td data-i18n-html="b3-f4c2">Un EPUB con un capítulo por cada título principal (estilo Título 1)</td><td data-i18n-html="b3-f4c3">Un documento sin ese estilo sale como un solo capítulo</td></tr>
+      </tbody>
+    </table></div>
+    <h2 data-i18n="b4">EPUB a PDF, para imprimir o leer como hoja</h2>
+    <p data-i18n-html="b5">Con <a href="../herramientas/epub-pdf.html">EPUB ↔ PDF</a>, dejá elegido «EPUB → PDF», arrastrá el libro y tocá «Convertir a PDF». El botón muestra el avance, por ejemplo «Hoja 3 de 120...». Al terminar, «Descargar PDF» baja el archivo con el nombre del libro. Si cargaste varios, llegan en un .zip con «Descargar .zip con los PDF».</p>
+    <p data-i18n-html="b6">Las hojas son A4, con márgenes de unos 2 cm, y la herramienta no ofrece otro tamaño. Para imprimir en carta, elegí en el diálogo de impresión la opción de ajustar la hoja al papel. Cada capítulo empieza en una hoja nueva, y la primera hoja es la portada, con el título y el autor si el libro los tiene.</p>
+    <h2 data-i18n="b7">EPUB a Word, para corregir o adaptar el texto</h2>
+    <p data-i18n-html="b8">Con «EPUB → Word» sale un .docx que se edita como cualquier documento. El campo «Nombre del archivo» viene con el nombre del libro, y lo podés cambiar. Cada capítulo empieza en una página nueva. El documento no tiene portada ni página de título.</p>
+    <p data-i18n-html="b9">Sirve para corregir erratas en un libro sin protección o para tomar un capítulo como base de otro texto.</p>
+    <h2 data-i18n="b10">PDF a EPUB, para leer en un lector</h2>
+    <p data-i18n-html="b11">En «PDF → EPUB», «Título del libro» se llena con el nombre del PDF, y «Autor (opcional)» se guarda tal como lo escribas. Si cargás varios PDF, cada EPUB lleva el nombre de su archivo y el campo de título se oculta.</p>
+    <p data-i18n-html="b12">«Esfuerzo» tiene dos valores. «Normal», que viene seleccionado, decide qué es título según el tamaño y la negrita de la letra. «Alto (títulos, listas y pies de foto, con IA)» usa Dispositor, la IA propia de Mini Cookies: mira cada hoja, reconoce los títulos aunque tengan la misma letra que el texto y arma las listas y los pies de foto. La primera vez descarga unos 5 MB y tarda más por hoja. Si no puede cargar, el libro sale como en Normal, y la página no lo avisa.</p>
+    <p data-i18n-html="b13">Una hoja sin texto, como un escaneo, entra como imagen. Si el PDF es un escaneo, pasalo primero por <a href="../herramientas/ocr-pdf.html">OCR de PDF e imágenes escaneadas</a>: PDF → EPUB solo lee el texto que el PDF ya trae.</p>
+    <h2 data-i18n="b14">Word a EPUB, para publicar un manuscrito</h2>
+    <p data-i18n-html="b15">«Word → EPUB» acepta .docx, .doc y .odt. Cada título principal, con el estilo Título 1 (Heading 1), abre un capítulo nuevo. Un título con negrita y letra grande, pero sin ese estilo, no abre capítulo. Si el documento no usa el estilo, todo sale como un solo capítulo. Revisalo en Word antes de convertirlo.</p>
+    <p data-i18n-html="b16">Con varios documentos, cada EPUB toma el nombre de su archivo y el campo «Título del libro» no se aplica. «Autor (opcional)» sí va a todos.</p>
+    <h2 data-i18n="b17">Lo que no se convierte</h2>
+    <ul>
+      <li data-i18n-html="b18-1">Un libro con DRM. La herramienta lo dice con «Este EPUB está protegido con DRM (cifrado) — no se puede leer su contenido en el navegador.»</li>
+      <li data-i18n-html="b18-2">Un PDF con contraseña o con restricciones de edición, en PDF → EPUB. El aviso remite a <a href="../herramientas/desbloquear-pdf.html">Desbloquear PDF</a>.</li>
+      <li data-i18n-html="b18-3">Un EPUB dañado. El aviso dice qué falta, por ejemplo «El EPUB no tiene un container.xml válido.». Para esos casos está <a href="../herramientas/reparar-epub.html">Reparar EPUB</a>.</li>
+    </ul>
+    <p data-i18n-html="b19">Muchos libros comerciales traen las fuentes ofuscadas para que no se copien sueltas. Eso no es DRM: la herramienta las deshace y el libro se lee igual. Solo rechaza los archivos cifrados de otra manera.</p>
+    <h2 data-i18n="b20">Preguntas frecuentes</h2>
+    <h3 data-i18n="b21">¿Puedo convertir varios libros a la vez?</h3>
+    <p data-i18n-html="b22">Sí, en las cuatro direcciones. Con un solo archivo bajás el resultado directo; con varios llegan en un .zip, con un archivo por libro o documento.</p>
+    <h3 data-i18n="b23">¿Por qué el EPUB que salió de un PDF no tiene listas?</h3>
+    <p data-i18n-html="b24">En Normal, las listas no se arman: las viñetas quedan como renglones que empiezan con el signo. Elegí «Alto» en «Esfuerzo» y convertí de nuevo.</p>
+    <h3 data-i18n="b25">¿Puedo cambiar el título o el autor después?</h3>
+    <p data-i18n-html="b26">Sí, con <a href="../herramientas/editar-metadatos-epub.html">Editar metadatos de un EPUB</a>, que cambia título, autor e idioma sin tocar el texto.</p>
+    <h2 data-i18n="b27">Resumen</h2>
+    <p data-i18n-html="b28">EPUB → PDF para imprimir, EPUB → Word para editar, y PDF o Word → EPUB para leer en un lector. Ninguna conversión conserva el diseño de la página, pero sí el texto, los títulos y las imágenes. Un libro con DRM no se convierte, y un escaneo necesita OCR antes de pasar a EPUB con texto.</p>
+  </article>
+
+  <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
+
+  <section class="guia-uso articulo-relacionadas">
+    <h2 data-i18n="guias-relacionadas">Herramientas relacionadas</h2>
+    <ul>
+      <li><a href="../herramientas/epub-pdf.html" data-i18n="rel1">EPUB ↔ PDF</a></li>
+      <li><a href="../herramientas/epub-word.html" data-i18n="rel2">EPUB ↔ Word</a></li>
+      <li><a href="../herramientas/reparar-epub.html" data-i18n="rel3">Reparar EPUB</a></li>
+      <li><a href="../herramientas/editar-metadatos-epub.html" data-i18n="rel4">Editar metadatos de un EPUB</a></li>
+      <li><a href="../herramientas/ocr-pdf.html" data-i18n="rel5">OCR de PDF e imágenes escaneadas</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="sitio">
+  <p data-i18n="footer-tagline">Mini Cookies — gratis, sin registro, sin subir tus archivos a ningún lado.</p>
+  <p><a href="../todas.html" data-i18n="footer-todas">Todas las herramientas</a> · <a href="../privacidad.html" data-i18n="footer-privacidad">Política de privacidad</a> · <a href="../terminos.html" data-i18n="footer-terminos">Términos de uso</a> · <a href="../creditos.html" data-i18n="footer-creditos">Créditos</a> · <a href="../acerca.html" data-i18n="footer-acerca">Acerca de</a> · <a href="index.html" data-i18n="footer-guias">Guías</a> · <a href="../contacto.html" data-i18n="footer-contacto">Contacto</a></p>
+</footer>
+
+<script src="../assets/js/tema.js"></script>
+<script src="../assets/js/fondo-decorativo.js"></script>
+<script src="../assets/js/idioma.js"></script>
+</body>
+</html>
