@@ -967,6 +967,7 @@ const PptxModelo = (() => {
     if (b[0] === 0xff && b[1] === 0xd8) return 'jpg';
     if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'gif';
     if (b[0] === 0x42 && b[1] === 0x4d) return 'bmp';
+    if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42 && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 42)) return 'tiff';
     if (b[0] === 0x01 && b[1] === 0x00 && b[2] === 0x00 && b[3] === 0x00 && b[40] === 0x20 && b[41] === 0x45 && b[42] === 0x4d && b[43] === 0x46) return 'emf';
     if ((b[0] === 0xd7 && b[1] === 0xcd && b[2] === 0xc6 && b[3] === 0x9a) || (b[0] === 0x01 && b[1] === 0x00 && b[2] === 0x09 && b[3] === 0x00)) return 'wmf';
     if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) return 'webp';
@@ -1001,7 +1002,14 @@ const PptxModelo = (() => {
     if (!a) return null;
     const bytes = await a.async('uint8array');
     const tipo = tipoDeImagen(bytes);
-    if (!tipo || tipo === 'wmf') return null;
+    if (!tipo) return null;
+    if (tipo === 'wmf' || tipo === 'tiff') { // imagenes-antiguas.js; lo que no sepa leer queda sin dibujar (se avisa)
+      if (typeof ImagenesAntiguas === 'undefined') return null;
+      try {
+        const c = await ImagenesAntiguas[tipo](bytes, { ladoMaximo: 4000 });
+        return { fuente: c, ancho: c.width, alto: c.height, dpiX: 96, dpiY: 96 };
+      } catch (e) { return null; }
+    }
     if (tipo === 'emf') {
       if (typeof Emf === 'undefined') return null;
       const c = await Emf.dibujar(bytes, { escalaMaxima: 3, ladoMaximo: 4000 });

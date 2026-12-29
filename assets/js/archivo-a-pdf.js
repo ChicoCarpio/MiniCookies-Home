@@ -70,7 +70,7 @@
       extensiones: ['docx', 'doc', 'odt'],
       async preparar() {
         await cargarEnOrden([
-          propio('mensajes-error.js'), JSZIP(), propio('xml-ligero.js'), propio('seguridad-html.js'), propio('emf.js'), propio('imagenes-office.js'), propio('html-a-pdf.js'),
+          propio('mensajes-error.js'), JSZIP(), propio('xml-ligero.js'), propio('seguridad-html.js'), propio('emf.js'), propio('imagenes-antiguas.js'), propio('imagenes-office.js'), propio('html-a-pdf.js'),
           propio('formatos-word.js'), propio('docx-base.js'), propio('docx-estilos.js'), propio('pptx-texto.js'), propio('docx-maquetador.js'),
         ]);
         await cargarScript(propio('word-a-pdf.js'));

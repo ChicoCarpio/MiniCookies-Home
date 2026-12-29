@@ -15,7 +15,7 @@ const MAXIMO_PIXELES = 36e6; // por diapositiva
 // <script> en este mismo orden, lo que el build comprueba (motor-pptx.mjs):
 // cuando cada página tenía su copia de la lista, Unir PDF se quedó sin el
 // motor propio. Necesita además vendor.js y ZipPropio.
-const SCRIPTS_MOTOR_PPTX = ['pptx-xml.js', 'vendor/ecma-376-geometrias/5ed-2016/geometrias.js', 'emf.js', 'pptx-geometria.js', 'pptx-estilos-tabla.js', 'pptx-modelo.js', 'pptx-texto.js', 'pptx-grafico-3d.js', 'pptx-grafico-superficie.js', 'pptx-grafico.js', 'pdf-lienzo.js', 'pptx-dibujo.js', 'pptx-visual.js'];
+const SCRIPTS_MOTOR_PPTX = ['pptx-xml.js', 'vendor/ecma-376-geometrias/5ed-2016/geometrias.js', 'emf.js', 'imagenes-antiguas.js', 'pptx-geometria.js', 'pptx-estilos-tabla.js', 'pptx-modelo.js', 'pptx-texto.js', 'pptx-grafico-3d.js', 'pptx-grafico-superficie.js', 'pptx-grafico.js', 'pdf-lienzo.js', 'pptx-dibujo.js', 'pptx-visual.js'];
 
 const EMU_POR_PULGADA = 914400; // unidad interna de PowerPoint (English Metric Units)
 const PUNTOS_POR_PULGADA = 72;  // unidad de PDF

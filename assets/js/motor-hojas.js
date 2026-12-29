@@ -10,7 +10,7 @@
 const MotorHojas = (() => {
   const base = new URL('./', document.currentScript.src).href;
   const DIBUJO = [
-    'pptx-xml.js', 'vendor/ecma-376-geometrias/5ed-2016/geometrias.js', 'emf.js', 'pptx-geometria.js', 'pptx-estilos-tabla.js', 'pptx-modelo.js', 'pptx-texto.js',
+    'pptx-xml.js', 'vendor/ecma-376-geometrias/5ed-2016/geometrias.js', 'emf.js', 'imagenes-antiguas.js', 'pptx-geometria.js', 'pptx-estilos-tabla.js', 'pptx-modelo.js', 'pptx-texto.js',
     'pptx-grafico-3d.js', 'pptx-grafico-superficie.js', 'pptx-grafico.js', 'pptx-dibujo.js', 'xlsx-objetos.js',
     'xlsx-geometria.js', 'xlsx-fuentes-impresion.js', 'xlsx-paginas.js', 'xlsx-expresion.js', 'xlsx-condicional.js', 'xlsx-iconos.js', 'xlsx-minigraficos.js',
     'xlsx-notas.js', 'xlsx-filtros.js', 'xlsx-tablas-estilos.js', 'xlsx-tablas.js', 'xlsx-dibujo.js',

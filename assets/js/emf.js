@@ -393,5 +393,5 @@
     return canvas;
   }
 
-  window.Emf = { dibujar };
+  window.Emf = { dibujar, dibACanvas }; // dibACanvas lo usa también imagenes-antiguas.js (WMF)
 })();
