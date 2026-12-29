@@ -2475,6 +2475,8 @@ const PptxGrafico = (() => {
             while (paso * saltoCat < e.letra.tamano && saltoCat < e3.n) saltoCat++;
           }
         }
+        // Vista desde abajo (rotX negativo): PowerPoint no las dibuja (30-dudosos; [calibrar] con un solo caso).
+        if (g.rotX < 0 && grupo.tipo !== 'superficie') continue;
         etiquetas.forEach((x, i) => {
           if (i >= e3.n || i % saltoCat) return;
           const P = punto(i);
