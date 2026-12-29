@@ -22,7 +22,8 @@
     // Gráficos sin cache (openpyxl, xlsxwriter: solo la referencia 'Hoja'!$B$2:$B$5): los valores salen de las celdas del libro. El lector del
     // gráfico es síncrono, así que una hoja que todavía no se cargó se anota, se carga y el objeto se vuelve a leer.
     const faltan = new Set();
-    const rango = (formula, numerico) => {
+    // soloVisibles: el gráfico no dibuja lo que está en filas o columnas ocultas (plotVisOnly), como Excel.
+    const rango = (formula, numerico, soloVisibles) => {
       const m = /^(?:'((?:[^']|'')+)'|([^'!]+))!(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)$/.exec(formula);
       if (!m) return null;
       const nombre = m[1] != null ? m[1].replace(/''/g, "'") : m[2];
@@ -34,8 +35,12 @@
       if (!r || (r.f1 - r.f0 + 1) * (r.c1 - r.c0 + 1) > 100000) return null;
       const numeros = [], textos = [];
       let hayNumero = false;
+      const filaOculta = (f) => !!(h.filas.get(f) || {}).oculta;
+      const columnaOculta = (c) => h.columnas.some((col) => col.oculta && c >= col.min && c <= col.max);
       for (let f = r.f0; f <= r.f1; f++) {
+        if (soloVisibles && filaOculta(f)) continue;
         for (let c = r.c0; c <= r.c1; c++) {
+          if (soloVisibles && columnaOculta(c)) continue;
           const i = h.celdas.indiceDe(f, c);
           const tipo = i < 0 ? LibroXlsx.TIPO.vacio : h.celdas.tipo[i];
           if (tipo === LibroXlsx.TIPO.numero) hayNumero = true;

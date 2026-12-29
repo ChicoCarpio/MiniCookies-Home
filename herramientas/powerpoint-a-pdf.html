@@ -268,7 +268,7 @@ botonProcesar.addEventListener('click', async () => {
       enlaceDescargaImagenes.style.display = 'inline';
       separadorDescargas.style.display = 'inline';
       mensajeResultado.textContent = t('mensaje-visual-ok');
-      const omitidos = imagenes.reduce((n, im) => n + ((im.motivos || []).filter((m) => m !== 'estilo de tabla desconocido').length), 0);
+      const omitidos = elementosOmitidos(imagenes);
       if (omitidos) mensajeResultado.textContent = t('mensaje-omitido').replace('{n}', omitidos);
     } else {
       mensajeResultado.textContent = t('mensaje-solo-texto');
