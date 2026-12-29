@@ -59,7 +59,12 @@ self.addEventListener('fetch', (e) => {
   if (!m) return;
   const id = m[1];
   // Sondeo: la página comprueba que este service worker atiende las descargas antes de abrir una.
-  if (id === 'sondeo') { e.respondWith(new Response(null, { status: 204, headers: { 'X-MC-SW': '1' } })); return; }
+  if (id === 'sondeo') {
+    // En un iframe (como lo pide la página, que está fuera de su alcance) se contesta con un texto que se pueda leer.
+    const enMarco = e.request.mode === 'navigate';
+    e.respondWith(new Response(enMarco ? 'mc-sw' : null, { status: enMarco ? 200 : 204, headers: { 'X-MC-SW': '1', 'Content-Type': 'text/plain' } }));
+    return;
+  }
   if (pendientes.has(id)) {
     const info = pendientes.get(id);
     pendientes.delete(id);

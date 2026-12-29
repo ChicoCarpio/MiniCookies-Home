@@ -529,18 +529,35 @@ const EnviarQR = (() => {
   // toque de la persona, así que `descargaDirecta` se llama desde el botón
   // "Empezar descarga" y el service worker se deja listo antes con `prepararSW`.
   let swListo = null;
+  // Solo atiende /enviar-descarga/: las demás páginas del sitio quedan fuera de su alcance.
+  const ALCANCE_SW = '/enviar-descarga/';
+  // Como la página está fuera del alcance, se comprueba como se va a usar: pidiendo una dirección en un iframe.
+  function sondear() {
+    return new Promise((listo) => {
+      const f = document.createElement('iframe');
+      const fin = (ok) => { clearTimeout(reloj); f.remove(); listo(ok); };
+      const reloj = setTimeout(() => fin(false), 4000);
+      f.hidden = true;
+      f.onload = () => { let texto = ''; try { texto = f.contentDocument.body.textContent; } catch (e) { /* la página de error del navegador */ } fin(texto === 'mc-sw'); };
+      f.src = ALCANCE_SW + 'sondeo/x';
+      document.body.appendChild(f);
+    });
+  }
   function prepararSW() {
     if (!swListo) {
       swListo = (async () => {
         if (!window.isSecureContext || !('serviceWorker' in navigator)) return null;
         try {
-          await navigator.serviceWorker.register('/enviar-descarga-sw.js');
-          const activo = (await navigator.serviceWorker.ready).active;
-          if (!activo) return null;
+          // Una versión anterior lo registraba para todo el sitio: ese registro se quita.
+          for (const r of await navigator.serviceWorker.getRegistrations()) {
+            const w = r.active || r.waiting || r.installing;
+            if (w && w.scriptURL.endsWith('/enviar-descarga-sw.js') && !r.scope.endsWith(ALCANCE_SW)) await r.unregister();
+          }
+          const registro = await navigator.serviceWorker.register('/enviar-descarga-sw.js', { scope: ALCANCE_SW });
+          for (let i = 0; i < 50 && !(registro.active && registro.active.state === 'activated'); i++) await new Promise((r) => setTimeout(r, 100));
+          const activo = registro.active;
           // Comprobar que atiende estas direcciones (si no, el navegador mostraría una descarga fallida).
-          for (let i = 0; i < 20 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 100));
-          const sondeo = navigator.serviceWorker.controller ? await fetch('/enviar-descarga/sondeo/x').catch(() => null) : null;
-          return sondeo && sondeo.headers.get('X-MC-SW') === '1' ? activo : null;
+          return activo && await sondear() ? activo : null;
         } catch (e) {
           return null;
         }
