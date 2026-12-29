@@ -67,6 +67,8 @@ const PptxGrafico = (() => {
     TEXTOS = TEXTOS_POR_IDIOMA[/^es/i.test(idioma) ? 'es' : 'en'];
     rangoActual = r && typeof r.rango === 'function' ? r.rango : null;
     const chart = hijo(raiz, 'chart');
+    const vis = hijo(chart, 'plotVisOnly');
+    soloVisibles = !(vis && /^(0|false)$/.test(vis.getAttribute('val')));
     const plot = hijo(chart, 'plotArea');
     if (!plot) throw new Error('gráfico sin área de trazado');
     for (const n of NO_SOPORTADOS) if (plot.getElementsByTagNameNS('*', n).length) throw new Error('gráfico con ' + n);
@@ -355,11 +357,11 @@ const PptxGrafico = (() => {
   // Sin cache (openpyxl y xlsxwriter guardan solo la referencia, c:f): si quien lee pasó r.rango (un gráfico de una hoja de Excel,
   // xlsx-objetos.js), los valores salen de las celdas del libro: rango(formula, numerico) → { valores, numerico } o null (un numRef sobre
   // celdas de texto, como escribe openpyxl las categorías, vuelve como texto: así lo muestra Excel).
-  let rangoActual = null;
+  let rangoActual = null, soloVisibles = true;
   function desdeRango(ref) {
     if (!rangoActual || !['numRef', 'strRef'].includes(ref.localName)) return null;
     const f = hijo(ref, 'f');
-    const d = f ? rangoActual(f.textContent.trim(), ref.localName === 'numRef') : null;
+    const d = f ? rangoActual(f.textContent.trim(), ref.localName === 'numRef', soloVisibles) : null;
     return d ? { valores: d.valores, formato: 'General', numerico: d.numerico } : null;
   }
   function valores(el) {
