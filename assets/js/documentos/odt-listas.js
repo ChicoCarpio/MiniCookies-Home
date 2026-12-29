@@ -77,7 +77,9 @@
         while (pila.length > e.nivel + 1) pila.pop();
         if (e.nivel === pila.length) {
           const padre = pila[pila.length - 1], itemPadre = padre.items[padre.items.length - 1];
-          const nl = { tag: u.limpiarAnidadas ? X().ponerAtributo(e.item.tagLista, prefijoDeTag(e.item.tagLista) + 'style-name', null) : e.item.tagLista, items: [] };
+          // una anidada no hereda «continúa la numeración» ni los identificadores de la de arriba
+          const anidada = e.item.tagLista === u.unidad.tag || e.item.tagLista === u.tag ? sinIds(e.item.tagLista) : e.item.tagLista;
+          const nl = { tag: u.limpiarAnidadas ? X().ponerAtributo(anidada, prefijoDeTag(anidada) + 'style-name', null) : anidada, items: [] };
           itemPadre.hijos.push(nl); pila.push(nl);
         }
         pila[e.nivel].items.push({ tag: e.item.tag, hijos: e.paras.slice() });
@@ -108,14 +110,16 @@
     const tipoDe = (e) => { const b = e.bloques[0]; return b && b.etiqueta ? (b.etiqueta.fmt === 'bullet' ? 'vinetas' : 'numeros') : null; };
 
     // Comprueba que la región se puede regenerar; devuelve el motivo o null
-    function revisar(segs) {
+    function revisar(segs, op) {
       const primeraUnidad = segs.find((s) => !s.plano);
       for (const s of segs) {
         if (s.plano) { if (s.b.protegido) return 'protegido'; continue; }
         if (s.unidad.compleja) return 'lista-compleja';
         if (s.entradas.some((e) => e.bloques.some((b) => b.protegido))) return 'protegido';
       }
-      if (primeraUnidad && primeraUnidad.unidad.continua && !primeraUnidad.unidad.regenerada) return 'lista-continua';
+      // Enter y cambiar de nivel reescriben la lista con su misma etiqueta de apertura, así que sigue continuando a la de antes. Quitar o
+      // poner una lista puede partirla o meter otra delante, y la que continúa cambiaría de número: eso se rechaza.
+      if (op !== 'entrar' && op !== 'nivel' && primeraUnidad && primeraUnidad.unidad.continua && !primeraUnidad.unidad.regenerada) return 'lista-continua';
       return null;
     }
 
@@ -203,7 +207,7 @@
     //   op: 'poner' (extra.tipo) · 'quitar' · 'nivel' (extra.delta) · 'entrar' (extra.bloque, extra.partes)
     function aplicar(op, bloques, frag, objetivo, extra = {}) {
       const segs = segmentar(bloques, frag);
-      const motivo = revisar(segs);
+      const motivo = revisar(segs, op);
       if (motivo) return { rechazo: motivo };
       let r;
       try {

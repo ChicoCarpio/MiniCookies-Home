@@ -192,6 +192,8 @@
       inst = (idRef && c.listasPorId.get(idRef)) || (seguir && c.ultimaLista.get(estilo)) || { estilo, cont: [], id: 'l' + (++c.contadorListas) };
       if (a.id && !c.listasPorId.has(a.id)) c.listasPorId.set(a.id, inst);
       c.ultimaLista.set(estilo, inst);
+      // con qué contadores empieza: hace falta para volver a numerarla si se reescribe sola (leerRegion)
+      if (unidad.continua) unidad.antes = { id: inst.id, idRef: idRef || null, estilo, cont: inst.cont.slice() };
     }
     for (const x of nodo.hijos) {
       const item = { tag: c.xml.slice(x.ini, x.finApertura), local: x.local, tagLista };
@@ -457,10 +459,15 @@
         return b;
       },
       // Varios párrafos y listas sueltos (lo que sale de reescribir una lista, odt-listas.js): se leen como si fueran un contenedor propio; la base es el texto envuelto
-      leerRegion(xml, medio) {
+      leerRegion(xml, medio, antes) {
         const base = '<w>' + xml + '</w>', r = X().analizar(base);
         regiones += 100000;
         const c2 = { ...c, xml: base, listasPorId: new Map(), ultimaLista: new Map(), contadorListas: regiones, notasPend: new Map(), cosas: new Set() };
+        if (antes) {
+          const inst = { estilo: antes.estilo, cont: antes.cont.slice(), id: antes.id };
+          c2.ultimaLista.set(antes.estilo, inst);
+          if (antes.idRef) c2.listasPorId.set(antes.idRef, inst);
+        }
         const bs = bloquesDe(c2, r, medio || null);
         const marcar = (x) => { x.base = base; if (x.tipo === 'tabla') for (const f of x.filas) for (const ce of f.celdas) ce.bloques.forEach(marcar); };
         bs.forEach(marcar);

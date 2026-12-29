@@ -532,7 +532,8 @@
       const r = modelo.dialecto.operacionLista(op, bloques, fragmento, new Set(rango), extra);
       if (r.rechazo) { ultimoRechazo = r.rechazo; return null; }
       if (r.sinCambio) return null;
-      const lect = modelo.leerRegion(r.xml, bloques[0].medio), nuevos = lect.bloques;
+      const continuada = bloques.find((b) => b.lista && b.lista.unidad.continua);
+      const lect = modelo.leerRegion(r.xml, bloques[0].medio, continuada && continuada.lista.unidad.antes), nuevos = lect.bloques;
       const esperados = opciones.esperadosDe ? opciones.esperadosDe(bloques) : bloques.map((b) => b.texto);
       if (nuevos.length !== esperados.length || nuevos.some((b, k) => b.texto !== esperados[k])) { ultimoRechazo = 'el texto habría salido distinto'; return null; }
       // los trozos del archivo que esta región reemplaza: las listas enteras, los párrafos sueltos y lo que ya cubría otra región
