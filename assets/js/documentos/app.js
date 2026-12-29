@@ -9,14 +9,14 @@
     'nombre-defecto-doc': 'Documento',
     'titulo-pagina': 'Editar Word (.docx) y OpenDocument (.odt) en el navegador — Mini Cookies', 'meta-descripcion': 'Edita documentos de Word (.docx) y de LibreOffice (.odt) en el navegador: escribe, da formato, inserta tablas e imágenes, revisa la ortografía y descarga un PDF, sin instalar nada y sin subir tu archivo. Gratis y sin registro.',
     'h1': 'Editar Word (Documentos)', 'intro': 'Abre un documento de Word o de LibreOffice, léelo y edítalo. Al guardar, lo que no tocaste queda exactamente como estaba.',
-    'zona-arrastre': '📄 Arrastra tu archivo aquí o haz clic para elegirlo (.docx, .odt)', 'boton-nuevo': 'Documento en blanco', 'cargando': 'Abriendo el documento…', 'anuncio': 'Espacio publicitario',
+    'zona-arrastre': '📄 Arrastra tu archivo aquí o haz clic para elegirlo (.docx, .doc, .odt)', 'boton-nuevo': 'Documento en blanco', 'cargando': 'Abriendo el documento…', 'anuncio': 'Espacio publicitario',
     'borradores': 'Trabajo sin terminar en este navegador', 'recuperar': 'Recuperar', 'descartar': 'Descartar', 'nombre-app': 'Documentos', 'volver-inicio': 'Volver al inicio',
     'nombre-archivo': 'Nombre del archivo', 'mas-opciones': 'Más opciones', 'cinta': 'Cinta', 'inspector': 'Propiedades', 'cmd-descargar-corto': 'Descargar',
     'tema-aria': 'Cambiar a modo oscuro', 'tema-title': 'Cambiar tema',
     'tab-inicio': 'Inicio', 'tab-insertar': 'Insertar', 'tab-revisar': 'Revisar', 'tab-vista': 'Vista',
     'g-archivo': 'Archivo', 'g-estilo': 'Estilo', 'g-fuente': 'Fuente', 'g-parrafo': 'Párrafo', 'g-ilustraciones': 'Ilustraciones', 'g-saltos': 'Saltos', 'g-encabezado': 'Encabezado y pie',
     'g-tabla-cambiar': 'Filas y columnas', 'g-buscar': 'Buscar', 'g-ortografia': 'Ortografía', 'g-zoom': 'Zoom', 'g-ventana': 'Ventana',
-    'cmd-nuevo': 'Documento en blanco', 'cmd-abrir': 'Abrir…', 'cmd-descargar': 'Descargar', 'cmd-convertir-odt': 'Descargar como .odt (conversión)', 'cmd-convertir-docx': 'Descargar como .docx (conversión)', 'error-otro-odf': 'Este archivo de OpenDocument no es un documento de texto (.odt). Una hoja se abre en Hojas y una presentación en Presentaciones.', 'aviso-conversion': 'Convertido. La conversión entre Word y OpenDocument no conserva todo (estilos finos, notas, campos): revisa el resultado.', 'cosa-indices': 'índices', 'cosa-protegidas': 'secciones protegidas', 'cosa-firmas': 'firmas', 'cosa-ruby': 'texto ruby', 'cmd-pdf': 'Descargar PDF', 'cmd-deshacer': 'Deshacer', 'cmd-rehacer': 'Rehacer',
+    'cmd-nuevo': 'Documento en blanco', 'cmd-abrir': 'Abrir…', 'cmd-descargar': 'Descargar', 'cmd-convertir-odt': 'Descargar como .odt (conversión)', 'cmd-convertir-docx': 'Descargar como .docx (conversión)', 'aviso-doc': 'Abrimos tu .doc convertido a .docx: algún detalle (notas, dibujos o estilos finos) puede no estar. Al guardar se descarga un .docx.', 'error-otro-odf': 'Este archivo de OpenDocument no es un documento de texto (.odt). Una hoja se abre en Hojas y una presentación en Presentaciones.', 'aviso-conversion': 'Convertido. La conversión entre Word y OpenDocument no conserva todo (estilos finos, notas, campos): revisa el resultado.', 'cosa-indices': 'índices', 'cosa-protegidas': 'secciones protegidas', 'cosa-firmas': 'firmas', 'cosa-ruby': 'texto ruby', 'cmd-pdf': 'Descargar PDF', 'cmd-deshacer': 'Deshacer', 'cmd-rehacer': 'Rehacer',
     'cmd-modo-editar': 'Editar', 'cmd-modo-leer': 'Leer', 'cmd-estilo': 'Estilo de párrafo', 'cmd-fuente': 'Fuente', 'cmd-tamano': 'Tamaño de letra',
     'cmd-negrita': 'Negrita', 'cmd-cursiva': 'Cursiva', 'cmd-subrayado': 'Subrayado', 'cmd-tachado': 'Tachado', 'cmd-color-texto': 'Color del texto', 'cmd-resaltado': 'Resaltado',
     'cmd-superindice': 'Superíndice', 'cmd-subindice': 'Subíndice', 'cmd-limpiar': 'Quitar formato',
@@ -51,14 +51,14 @@
     'nombre-defecto-doc': 'Document',
     'titulo-pagina': 'Edit Word (.docx) and OpenDocument (.odt) files in your browser — Mini Cookies', 'meta-descripcion': 'Edit Word (.docx) and LibreOffice (.odt) documents in your browser: type, format, insert tables and pictures, check spelling and download a PDF, without installing anything or uploading your file. Free, no sign-up.',
     'h1': 'Edit Word (Documents)', 'intro': 'Open a Word or LibreOffice document, read it and edit it. When you save, everything you didn’t touch stays exactly as it was.',
-    'zona-arrastre': '📄 Drop your file here or click to choose it (.docx, .odt)', 'boton-nuevo': 'Blank document', 'cargando': 'Opening the document…', 'anuncio': 'Advertising space',
+    'zona-arrastre': '📄 Drop your file here or click to choose it (.docx, .doc, .odt)', 'boton-nuevo': 'Blank document', 'cargando': 'Opening the document…', 'anuncio': 'Advertising space',
     'borradores': 'Unfinished work in this browser', 'recuperar': 'Recover', 'descartar': 'Discard', 'nombre-app': 'Documents', 'volver-inicio': 'Back to start',
     'nombre-archivo': 'File name', 'mas-opciones': 'More options', 'cinta': 'Ribbon', 'inspector': 'Properties', 'cmd-descargar-corto': 'Download',
     'tema-aria': 'Switch to dark mode', 'tema-title': 'Change theme',
     'tab-inicio': 'Home', 'tab-insertar': 'Insert', 'tab-revisar': 'Review', 'tab-vista': 'View',
     'g-archivo': 'File', 'g-estilo': 'Style', 'g-fuente': 'Font', 'g-parrafo': 'Paragraph', 'g-ilustraciones': 'Illustrations', 'g-saltos': 'Breaks', 'g-encabezado': 'Header & footer',
     'g-tabla-cambiar': 'Rows & columns', 'g-buscar': 'Find', 'g-ortografia': 'Spelling', 'g-zoom': 'Zoom', 'g-ventana': 'Window',
-    'cmd-nuevo': 'Blank document', 'cmd-abrir': 'Open…', 'cmd-descargar': 'Download', 'cmd-convertir-odt': 'Download as .odt (conversion)', 'cmd-convertir-docx': 'Download as .docx (conversion)', 'error-otro-odf': 'This OpenDocument file is not a text document (.odt). Open spreadsheets in Sheets and presentations in Presentations.', 'aviso-conversion': 'Converted. Converting between Word and OpenDocument doesn’t keep everything (fine styles, notes, fields): check the result.', 'cosa-indices': 'indexes', 'cosa-protegidas': 'protected sections', 'cosa-firmas': 'signatures', 'cosa-ruby': 'ruby text', 'cmd-pdf': 'Download PDF', 'cmd-deshacer': 'Undo', 'cmd-rehacer': 'Redo',
+    'cmd-nuevo': 'Blank document', 'cmd-abrir': 'Open…', 'cmd-descargar': 'Download', 'cmd-convertir-odt': 'Download as .odt (conversion)', 'cmd-convertir-docx': 'Download as .docx (conversion)', 'aviso-doc': 'We opened your .doc converted to .docx: some details (notes, drawings or fine styles) may be missing. Saving downloads a .docx.', 'error-otro-odf': 'This OpenDocument file is not a text document (.odt). Open spreadsheets in Sheets and presentations in Presentations.', 'aviso-conversion': 'Converted. Converting between Word and OpenDocument doesn’t keep everything (fine styles, notes, fields): check the result.', 'cosa-indices': 'indexes', 'cosa-protegidas': 'protected sections', 'cosa-firmas': 'signatures', 'cosa-ruby': 'ruby text', 'cmd-pdf': 'Download PDF', 'cmd-deshacer': 'Undo', 'cmd-rehacer': 'Redo',
     'cmd-modo-editar': 'Edit', 'cmd-modo-leer': 'Read', 'cmd-estilo': 'Paragraph style', 'cmd-fuente': 'Font', 'cmd-tamano': 'Font size',
     'cmd-negrita': 'Bold', 'cmd-cursiva': 'Italic', 'cmd-subrayado': 'Underline', 'cmd-tachado': 'Strikethrough', 'cmd-color-texto': 'Text color', 'cmd-resaltado': 'Highlight',
     'cmd-superindice': 'Superscript', 'cmd-subindice': 'Subscript', 'cmd-limpiar': 'Clear formatting',
@@ -136,7 +136,16 @@
   }
   async function abrirArchivo(archivo) {
     mostrarCargando(true);
-    try { await abrirBytes(new Uint8Array(await archivo.arrayBuffer()), archivo.name.replace(/\.[^.]+$/, '')); } catch (e) { mostrarError(e); }
+    try {
+      let bytes = new Uint8Array(await archivo.arrayBuffer()), deDoc = false;
+      // Un .doc (Word 97-2003) se pasa a .docx con el lector propio y se edita como tal; al guardar sale .docx.
+      if (bytes.length >= 8 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
+        const r = await FormatosWord.aDocx(bytes);
+        bytes = r.bytes; deDoc = r.origen === 'doc';
+      }
+      await abrirBytes(bytes, archivo.name.replace(/\.[^.]+$/, ''));
+      if (deDoc) avisar(tx('aviso-doc'));
+    } catch (e) { mostrarError(e); }
     mostrarCargando(false);
   }
   async function documentoNuevo() {
