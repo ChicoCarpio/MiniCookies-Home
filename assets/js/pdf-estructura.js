@@ -218,16 +218,87 @@
           else if (hueco > t.tamano * 0.15 && !/\s$/.test(r.corridas.at(-1)?.texto || '') && !/^\s/.test(texto)) texto = ' ' + texto;
         }
         const anterior = r.corridas.at(-1);
-        if (anterior && anterior.negrita === t.negrita && anterior.cursiva === t.cursiva && Math.abs(anterior.tamano - t.tamano) < 0.3 && anterior.familia === t.familia) {
+        if (anterior && anterior.negrita === t.negrita && anterior.cursiva === t.cursiva && Math.abs(anterior.tamano - t.tamano) < 0.3 && anterior.familia === t.familia && anterior.color === t.color) {
           anterior.texto += texto;
         } else {
-          r.corridas.push({ texto, negrita: t.negrita, cursiva: t.cursiva, tamano: t.tamano, familia: t.familia });
+          r.corridas.push({ texto, negrita: t.negrita, cursiva: t.cursiva, tamano: t.tamano, familia: t.familia, color: t.color });
         }
         fin = t.x + t.ancho;
       }
       r.corridas.at(-1).texto = r.corridas.at(-1).texto.replace(/\s+$/, '');
     }
     return renglones;
+  }
+
+  // Hoja a dos columnas: sin esto los renglones de las dos salen mezclados. Se busca un corredor vertical en el medio que casi
+  // ningún texto cruce y con bastantes renglones de texto corrido a cada lado (una tabla tiene celdas cortas). Devuelve los
+  // grupos de trozos en orden de lectura: lo que cruza el corredor (un título a todo lo ancho) separa franjas; en cada
+  // franja va primero la columna izquierda y después la derecha.
+  function gruposDeLectura(trozos, anchoHoja) {
+    const uno = [trozos];
+    if (trozos.length < 16) return uno;
+    let mejor = null;
+    for (let x = anchoHoja * 0.38; x <= anchoHoja * 0.62; x += 4) {
+      const cruzan = trozos.filter((t) => t.x < x - 3 && t.x + t.ancho > x + 3).length;
+      if (cruzan <= trozos.length * 0.06 && (!mejor || cruzan < mejor.cruzan)) mejor = { x, cruzan };
+    }
+    if (!mejor) return uno;
+    const x = mejor.x;
+    const lado = (t) => (t.x < x - 3 && t.x + t.ancho > x + 3 ? 0 : t.x + t.ancho / 2 < x ? 1 : 2);
+    for (const k of [1, 2]) {
+      const r = armarRenglones(trozos.filter((t) => lado(t) === k));
+      const corridos = r.filter((q) => q.x1 - q.x0 > anchoHoja * 0.25 && !q.tabs.length).length;
+      if (r.length < 8 || corridos < r.length * 0.5) return uno;
+    }
+    const grupos = [];
+    let izq = [], der = [], lleno = [];
+    const cerrarColumnas = () => { if (izq.length) grupos.push(izq); if (der.length) grupos.push(der); izq = []; der = []; };
+    for (const t of [...trozos].sort((a, b) => a.y - b.y || a.x - b.x)) {
+      const k = lado(t);
+      if (k === 0) { cerrarColumnas(); lleno.push(t); continue; }
+      if (lleno.length) { grupos.push(lleno); lleno = []; }
+      (k === 1 ? izq : der).push(t);
+    }
+    cerrarColumnas();
+    if (lleno.length) grupos.push(lleno);
+    return grupos;
+  }
+
+  // Color de cada trozo de texto, mirando la hoja dibujada (el texto que da PDF.js no lo dice): el tono que más se repite
+  // entre lo que no es papel dentro de su caja. Solo se anota cuando no es negro ni gris oscuro.
+  async function leerColores(pagina, vista, trozos) {
+    const escala = Math.min(2, 2200 / Math.max(vista.width, vista.height));
+    const vp = pagina.getViewport({ scale: escala });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(vp.width));
+    canvas.height = Math.max(1, Math.round(vp.height));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await pagina.render({ canvasContext: ctx, viewport: vp }).promise;
+    for (const t of trozos) {
+      const x = Math.max(0, Math.floor(t.x * escala)), y = Math.max(0, Math.floor((t.y - t.tamano * 0.8) * escala));
+      const w = Math.min(canvas.width - x, Math.ceil(t.ancho * escala)), h = Math.min(canvas.height - y, Math.ceil(t.tamano * escala));
+      if (w < 2 || h < 2) continue;
+      const d = ctx.getImageData(x, y, w, h).data;
+      const veces = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        const k = ((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5);
+        const v = veces.get(k) || [0, 0, 0, 0];
+        v[0]++; v[1] += d[i]; v[2] += d[i + 1]; v[3] += d[i + 2];
+        veces.set(k, v);
+      }
+      const orden = [...veces.values()].sort((a, b) => b[0] - a[0]);
+      // El más repetido es el fondo; el texto es el más repetido de los que se le parecen poco.
+      const media = (v) => [v[1] / v[0], v[2] / v[0], v[3] / v[0]];
+      const fondo = media(orden[0]);
+      const tinta = orden.slice(1).filter((v) => v[0] > d.length / 4 / 100 && media(v).reduce((s, c, i) => s + Math.abs(c - fondo[i]), 0) > 150)[0];
+      if (!tinta || fondo.reduce((a, b) => a + b, 0) < 600) continue; // sobre fondo oscuro se deja en negro: en Word sería ilegible
+      const [r, g, b] = media(tinta).map(Math.round);
+      if (Math.max(r, g, b) - Math.min(r, g, b) < 60 && Math.max(r, g, b) < 130) continue;
+      t.color = [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+    canvas.width = canvas.height = 0;
   }
 
   // Renglones → párrafos, con alineación y sangría según la columna de texto.
@@ -308,7 +379,7 @@
             else texto = ' ' + texto;
           }
           const ultima = p.corridas.at(-1);
-          if (ultima && ultima.negrita === c.negrita && ultima.cursiva === c.cursiva && Math.abs(ultima.tamano - c.tamano) < 0.3 && ultima.familia === c.familia) ultima.texto += texto;
+          if (ultima && ultima.negrita === c.negrita && ultima.cursiva === c.cursiva && Math.abs(ultima.tamano - c.tamano) < 0.3 && ultima.familia === c.familia && ultima.color === c.color) ultima.texto += texto;
           else p.corridas.push({ ...c, texto });
         });
       });
@@ -358,7 +429,15 @@
       const pagina = await pdf.getPage(n);
       const vista = pagina.getViewport({ scale: 1 });
       const graficos = await leerGraficos(pagina, vista, pdfjs); // primero: deja las fuentes cargadas
-      const trozos = await leerTexto(pagina, vista);
+      let trozos = await leerTexto(pagina, vista);
+      // opciones.ocr (Esfuerzo alto): una hoja sin texto (un escaneo, letras dibujadas como trazos) se lee con el OCR propio
+      let leidaConOcr = false;
+      if (!trozos.length && opciones.ocr) {
+        try { trozos = await opciones.ocr(pagina, vista); } catch (e) { console.warn('El OCR no pudo leer la hoja ' + n, e); trozos = []; }
+        leidaConOcr = trozos.length > 0;
+        if (leidaConOcr) graficos.imagenes = graficos.imagenes.filter((i) => i.ancho * i.alto < vista.width * vista.height * 0.6);
+      }
+      if (opciones.colores && trozos.length && !leidaConOcr) await leerColores(pagina, vista, trozos).catch(() => {});
       // Sin texto: si lo que hay son fotos (un escaneo), se usan tal cual; si hay
       // dibujos o nada extraíble, la página se guarda como imagen para no perderla.
       if (!trozos.length && (!graficos.imagenes.length || graficos.trazos > 40)) {
@@ -416,7 +495,14 @@
         const cx = (r.x0 + r.x1) / 2 / pagina.ancho, cy = (r.y - r.tamano * 0.3) / pagina.alto, m = 0.004;
         return ia.findIndex((b) => (b.cajas || []).some((c) => cx >= c[0] - m && cx <= c[2] + m && cy >= c[1] - m && cy <= c[3] + m));
       } : null;
-      const parrafos = armarParrafos(renglones, pagina.columna, columna.x0, bloqueDe);
+      // A dos columnas, cada grupo se arma con sus propios márgenes y van en orden de lectura.
+      const grupos = opciones.dispositor ? [pagina.trozos] : gruposDeLectura(pagina.trozos, pagina.ancho);
+      const parrafos = grupos.length < 2 ? armarParrafos(renglones, pagina.columna, columna.x0, bloqueDe) : grupos.flatMap((g) => {
+        const r = armarRenglones(g);
+        const col = { x0: minimo(r, (q) => q.x0), x1: maximo(r, (q) => q.x1) + 4 };
+        return armarParrafos(r, col, col.x0 > pagina.ancho * 0.4 ? col.x0 : columna.x0, bloqueDe);
+      });
+      pagina.enColumnas = grupos.length > 1;
       if (ia) for (const p of parrafos) {
         const votos = new Map();
         for (const r of p.renglones) { const k = bloqueDe(r); if (k >= 0) votos.set(k, (votos.get(k) || 0) + 1); }
@@ -445,7 +531,7 @@
         }
         bloques.push({ tipo: 'imagen', arriba: img.y, img, pagCompleta });
       }
-      bloques.sort((a, b) => a.arriba - b.arriba);
+      if (!pagina.enColumnas) bloques.sort((a, b) => a.arriba - b.arriba); // a dos columnas los párrafos ya van en orden de lectura
       pagina.parrafos = parrafos;
       pagina.bloques = bloques;
     }
