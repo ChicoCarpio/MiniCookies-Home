@@ -1607,10 +1607,7 @@ const PptxGrafico = (() => {
           // Las caras de canto de una placa sin grosor no se ven.
           if (Math.max(...xs) - mx < 1e-6 || Math.max(...ys) - my < 1e-6) continue;
           const path = new Path2D(); pts.forEach(([x, y], j) => (j ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath();
-          ctx.save(); ctx.translate(mx, my);
-          const local = new Path2D(); local.addPath(path, new DOMMatrix().translate(-mx, -my));
-          rellenar(luz === 1 ? cara.relleno : sombra(cara.relleno, luz), local, Math.max(...xs) - mx, Math.max(...ys) - my);
-          ctx.restore();
+          rellenar(luz === 1 ? cara.relleno : sombra(cara.relleno, luz), path, Math.max(...xs) - mx, Math.max(...ys) - my, mx, my);
           trazar(cara.linea, path);
         }
       }
@@ -1706,10 +1703,7 @@ const PptxGrafico = (() => {
             for (const p of pts) path.lineTo(p.x, p.y);
             for (let i = pts.length - 1; i >= 0; i--) path.lineTo(pts[i].x, sg.base[i]);
             path.closePath();
-            ctx.save(); ctx.translate(t.x, t.y);
-            const local = new Path2D(); local.addPath(path, new DOMMatrix().translate(-t.x, -t.y));
-            rellenar(s.relleno, local, t.w, t.h);
-            ctx.restore();
+            rellenar(s.relleno, path, t.w, t.h, t.x, t.y);
             trazar(s.linea, path);
           }
         }
@@ -2130,10 +2124,7 @@ const PptxGrafico = (() => {
     const rell = m.relleno !== undefined ? m.relleno : { tipo: 'solido', color: s.colorAuto };
     const lin = m.linea !== undefined ? m.linea : lineaFina(s.colorAuto);
     if (rell && !['x', 'plus', 'dash', 'star'].includes(simbolo)) {
-      ctx.save(); ctx.translate(x - r, y - r);
-      const local = new Path2D(); local.addPath(p, new DOMMatrix().translate(-(x - r), -(y - r)));
-      rellenar(rell, local, 2 * r, 2 * r);
-      ctx.restore();
+      rellenar(rell, p, 2 * r, 2 * r, x - r, y - r);
     }
     trazar(lin, p);
   }
@@ -2207,10 +2198,7 @@ const PptxGrafico = (() => {
       p.closePath();
       if (s.relleno) {
         const t = geo.trazado;
-        ctx.save(); ctx.translate(t.x, t.y);
-        const local = new Path2D(); local.addPath(p, new DOMMatrix().translate(-t.x, -t.y));
-        rellenar(s.relleno, local, t.w, t.h);
-        ctx.restore();
+        rellenar(s.relleno, p, t.w, t.h, t.x, t.y);
       }
       trazar(s.linea, p);
       pts.forEach((q, i) => { if (q) dibujarMarcador(ctx, (s.puntos.get(i) || {}).marcador || s.marcador, s, q.x, q.y, rellenar, trazar, grupo); });
@@ -2307,10 +2295,7 @@ const PptxGrafico = (() => {
       const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), mx = Math.min(...xs), my = Math.min(...ys);
       const path = new Path2D(); pts.forEach(([x, y], j) => (j ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath();
       if (rell) {
-        ctx.save(); ctx.translate(mx, my);
-        const local = new Path2D(); local.addPath(path, new DOMMatrix().translate(-mx, -my));
-        rellenar(luz === 1 ? rell : sombra(rell, luz), local, Math.max(...xs) - mx || 1, Math.max(...ys) - my || 1);
-        ctx.restore();
+        rellenar(luz === 1 ? rell : sombra(rell, luz), path, Math.max(...xs) - mx || 1, Math.max(...ys) - my || 1, mx, my);
       }
       trazar(linea, path);
     };
@@ -2526,10 +2511,7 @@ const PptxGrafico = (() => {
         const path = new Path2D(); pts.forEach(([a, c], j) => (j ? path.lineTo(a, c) : path.moveTo(a, c))); path.closePath();
         const xs = pts.map((v) => v[0]), ys = pts.map((v) => v[1]), mx = Math.min(...xs), my = Math.min(...ys);
         const rell = cara.perfil ? PptxGrafico3D.degradadoDe(b.rell, cara.perfil, cara.angulo) || b.rell : sombra(b.rell, cara.luz);
-        ctx.save(); ctx.translate(mx, my);
-        const local = new Path2D(); local.addPath(path, new DOMMatrix().translate(-mx, -my));
-        rellenar(rell, local, Math.max(...xs) - mx, Math.max(...ys) - my);
-        ctx.restore();
+        rellenar(rell, path, Math.max(...xs) - mx, Math.max(...ys) - my, mx, my);
         trazar(b.lin, path);
       }
       // Como COM: la caja de todo el sólido.
@@ -2594,10 +2576,7 @@ const PptxGrafico = (() => {
     });
     const pintar = (path, rell) => {
       const t = geo.trazado;
-      ctx.save(); ctx.translate(t.x, t.y);
-      const local = new Path2D(); local.addPath(path, new DOMMatrix().translate(-t.x, -t.y));
-      rellenar(rell, local, t.w, t.h);
-      ctx.restore();
+      rellenar(rell, path, t.w, t.h, t.x, t.y);
     };
     const medioAncho = a / Math.sqrt(1 - u * u);
     const degradado = (r) => {
@@ -2660,10 +2639,7 @@ const PptxGrafico = (() => {
     const relleno = (i) => { const pt = s.puntos.get(i) || {}; return pt.relleno !== undefined && pt.relleno !== null ? pt.relleno : colorPunto(g, s, i); };
     const lineaDe = (i) => { const pt = s.puntos.get(i) || {}; return pt.linea !== undefined ? pt.linea : s.linea; };
     const pintar = (path, rell, caja) => {
-      ctx.save(); ctx.translate(caja.x, caja.y);
-      const local = new Path2D(); local.addPath(path, new DOMMatrix().translate(-caja.x, -caja.y));
-      rellenar(rell, local, caja.w, caja.h);
-      ctx.restore();
+      rellenar(rell, path, caja.w, caja.h, caja.x, caja.y);
     };
     const cajas = [];
     const sector = (ox, oy, r, a0, a1, i) => {
@@ -2738,10 +2714,7 @@ const PptxGrafico = (() => {
         if (rIn > 0) { p.arc(cx + dx, cy + dy, rOut, ang, ang + a); p.arc(cx + dx, cy + dy, rIn, ang + a, ang, true); p.closePath(); }
         else { p.moveTo(cx + dx, cy + dy); p.arc(cx + dx, cy + dy, rOut, ang, ang + a); p.closePath(); }
         const rell = pt.relleno !== undefined && pt.relleno !== null ? pt.relleno : grupo.variarColores ? { tipo: 'solido', color: g.automatico(i) } : s.relleno;
-        ctx.save(); ctx.translate(t.x, t.y);
-        const local = new Path2D(); local.addPath(p, new DOMMatrix().translate(-t.x, -t.y));
-        rellenar(rell, local, t.w, t.h);
-        ctx.restore();
+        rellenar(rell, p, t.w, t.h, t.x, t.y);
         trazar(pt.linea !== undefined ? pt.linea : s.linea, p);
         registro.puntos.push({ caja: cajaSector(cx + dx, cy + dy, rOut, rIn, ang, ang + a), _medio: medio, _abre: a, _expl: expl, _v: s.valores[i], _pct: vals[i] / total });
         ang += a;
