@@ -402,7 +402,7 @@
       if (bloqueNotas) {
         const textos = [...bloqueNotas.querySelectorAll(':scope > [data-nota-texto]')];
         const separador = bloqueNotas.firstElementChild;
-        altoSeparador = separador && !separador.dataset.notaTexto ? separador.getBoundingClientRect().height + 20 : 0; // 14pt y 6pt de margen
+        altoSeparador = separador && !separador.dataset.notaTexto ? 33 : 0; // como la línea de la raya en Word: un renglón con su espacio (25 pt)
         const ancho = bloqueNotas.getBoundingClientRect().width, x = bloqueNotas.getBoundingClientRect().left - r.left;
         for (const el of textos) notas.set(el.dataset.notaTexto, { el, alto: el.getBoundingClientRect().height, x, ancho });
         bloqueNotas.style.display = 'none';
