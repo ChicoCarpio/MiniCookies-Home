@@ -139,7 +139,8 @@
     try {
       let bytes = new Uint8Array(await archivo.arrayBuffer()), deDoc = false;
       // Un .doc (Word 97-2003) se pasa a .docx con el lector propio y se edita como tal; al guardar sale .docx.
-      if (bytes.length >= 8 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
+      // Lo que no es un .zip (un .doc, o un RTF o HTML renombrado a .doc) lo mira el lector de formatos, que explica el motivo en el idioma de la página.
+      if (!(bytes[0] === 0x50 && bytes[1] === 0x4B)) {
         const r = await FormatosWord.aDocx(bytes);
         bytes = r.bytes; deDoc = r.origen === 'doc';
       }
@@ -712,7 +713,7 @@
   mostrarBorradores();
   window.addEventListener('beforeunload', (e) => { if (sucio()) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('dragover', (e) => e.preventDefault());
-  document.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) abrirArchivo(e.dataTransfer.files[0]); });
+  document.addEventListener('drop', (e) => { if (e.defaultPrevented) return; e.preventDefault(); if (e.dataTransfer.files[0]) abrirArchivo(e.dataTransfer.files[0]); });
 
   // El idioma se cambia sin recargar la página (botón del inicio): lo que se escribió con tx() al cargar o al abrir se vuelve a escribir
   document.addEventListener('cambioIdioma', () => {

@@ -296,7 +296,16 @@
     }
     const historial = HistorialDoc.crear({
       aplicar,
-      alCambiar: () => { for (const b of modelo.renumerar()) invalidar(b); alCambiar(); },
+      alCambiar: () => {
+        // Un número de lista que cambia dentro de una tabla obliga a volver a medir también las tablas que lo contienen.
+        const cambiados = modelo.renumerar();
+        if (cambiados.length) parrafos();
+        for (const b of cambiados) {
+          invalidar(b);
+          for (let l = padres.get(b); l; ) { const t = duenoDeLista.get(l); if (!t) break; invalidar(t); l = listaDeTabla.get(t); }
+        }
+        alCambiar();
+      },
     });
 
     // ── leer y cambiar fragmentos ──
