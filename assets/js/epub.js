@@ -184,7 +184,8 @@ function dividirHtmlEnCapitulosEpub(html, tituloPorDefecto) {
 function resolverRutaRelativaEpub(base, relativa) {
   if (/^(https?:|data:)/i.test(relativa)) return relativa;
   const url = new URL(relativa.replace(/^\.\//, ''), 'zip://raiz/' + base);
-  return decodeURIComponent(url.pathname.replace(/^\//, ''));
+  const ruta = url.pathname.replace(/^\//, '');
+  try { return decodeURIComponent(ruta); } catch (e) { return ruta; } // un «%» suelto («100%.png») no es un código
 }
 
 // El CSS del libro no se carga entero (cambiaría la letra y la maqueta, y puede pedir archivos de afuera). Solo se traen
@@ -193,18 +194,22 @@ const EN_LINEA_EPUB = /^(span|a|em|strong|b|i|small|big|font)$/i;
 function aplicarCortesCssEpub(cuerpo, css) {
   let hoja;
   try { hoja = new CSSStyleSheet(); hoja.replaceSync(css); } catch (e) { return; }
+  // Elemento → si va; manda la última regla que lo nombra («h2.no-break { page-break-before: avoid }»), sin medir especificidad.
+  const bloques = new Map(), saltos = new Map();
   for (const regla of hoja.cssRules) {
     if (!regla.selectorText) continue;
-    const enBloque = regla.style.display === 'block';
-    const salto = /^(page|always)$/.test(regla.style.breakBefore) || regla.style.pageBreakBefore === 'always';
-    if (!enBloque && !salto) continue;
+    const { display, breakBefore } = regla.style; // page-break-before es un alias: llega como breakBefore
+    if (!display && !breakBefore) continue;
     let elementos;
     try { elementos = cuerpo.querySelectorAll(regla.selectorText); } catch (e) { continue; }
     for (const el of elementos) {
-      if (enBloque && EN_LINEA_EPUB.test(el.localName)) el.style.display = 'block';
-      if (salto) el.style.breakBefore = 'page';
+      if (!el.style) continue; // XML sin el espacio de nombres de XHTML
+      if (display && EN_LINEA_EPUB.test(el.localName)) bloques.set(el, display === 'block');
+      if (breakBefore) saltos.set(el, /^(page|always)$/.test(breakBefore));
     }
   }
+  for (const [el, va] of bloques) if (va) el.style.display = 'block';
+  for (const [el, va] of saltos) if (va) el.style.breakBefore = 'page';
 }
 
 async function leerEpub(archivo, { cortesCss = false } = {}) {
@@ -1034,6 +1039,7 @@ async function repararPaqueteEpub(archivo) {
   for (const capitulo of capitulos) {
     try {
       const doc = await documentoDePaqueteEpub(paquete, capitulo.ruta);
+      let cambio = false;
       for (const img of [...doc.getElementsByTagNameNS('*', 'img'), ...doc.getElementsByTagNameNS('*', 'image')]) {
         const src = img.getAttribute('src') || img.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || img.getAttribute('href') || '';
         if (!src || /^(https?:|data:)/i.test(src)) continue;
@@ -1041,14 +1047,17 @@ async function repararPaqueteEpub(archivo) {
         if (ruta && zip.file(ruta)) continue;
         img.replaceWith(doc.createTextNode(img.getAttribute('alt') || ''));
         arreglos.push('imagen');
+        cambio = true;
       }
+      if (!cambio) paquete.docs.delete(capitulo.ruta); // sin cambios se guarda tal cual, no vuelto a escribir
     } catch (errorCapitulo) { /* un capítulo que no se puede leer como XML queda como estaba */ paquete.docs.delete(capitulo.ruta); }
   }
   try {
     await ajustarIndicesEpub(paquete);
   } catch (errorIndice) {
     // Un índice ilegible no impide leer el libro: queda como estaba.
-    paquete.docs.clear();
+    const { nav, ncx } = rutasIndicesEpub(paquete);
+    paquete.docs.delete(nav); paquete.docs.delete(ncx); // los capítulos arreglados se quedan
     arreglos.push('indice');
   }
   return { paquete, arreglos: [...new Set(arreglos)] };

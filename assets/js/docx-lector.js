@@ -106,6 +106,7 @@
       this.mensajes = [];
       this.notas = [];        // referencias vistas: { tipo, id }
       this.imagenes = new Map();
+      this.diagramas = new Set(); // partes de datos de SmartArt ya leídas
       this.prof = 0;
     }
 
@@ -299,7 +300,9 @@
       const ids = buscar(e, 'relIds');
       const rel = ids && this.rels.get(ids.a.dm);
       const f = rel && !rel.externo && this.zip.file(rel.destino);
-      if (!f) return;
+      // Word da una parte a cada diagrama: mil dibujos que apuntan a la misma son un archivo hecho para trabar.
+      if (!f || this.diagramas.has(rel.destino)) return;
+      this.diagramas.add(rel.destino);
       let datos;
       try { datos = arbol(await f.async('string')); } catch (error) { this.aviso('Hay un gráfico SmartArt que no se pudo leer.'); return; }
       const puntos = new Map(lista(hijo(datos, 'ptLst'), 'pt').map((pt) => [pt.a.modelId, pt]));
@@ -316,9 +319,9 @@
         const pt = puntos.get(id);
         if (pt && pt.a.type !== 'doc') {
           for (const parrafo of lista(hijo(pt, 't'), 'p')) {
-            const runs = parrafo.h.filter((r) => (r.n === 'r' || r.n === 'fld') && hijo(r, 't'));
-            const texto = runs.map((r) => hijo(r, 't').t).join('');
-            if (texto.trim()) await this.bloque({ n: 'p', a: {}, t: '', h: [{ n: 'r', a: {}, t: '', h: [{ n: 't', a: {}, t: texto, h: [] }] }] }, ctx.extra);
+            const trozos = parrafo.h.filter((r) => r.n === 'br' || ((r.n === 'r' || r.n === 'fld') && hijo(r, 't')))
+              .map((r) => ({ n: r.n === 'br' ? 'br' : 't', a: {}, t: r.n === 'br' ? '' : hijo(r, 't').t, h: [] }));
+            if (trozos.some((x) => x.t.trim())) await this.bloque({ n: 'p', a: {}, t: '', h: [{ n: 'r', a: {}, t: '', h: trozos }] }, ctx.extra);
           }
         }
         for (const c of (hijos.get(id) || []).sort((a, b) => (+a.a.srcOrd || 0) - (+b.a.srcOrd || 0))) await recorrer(c.a.destId, prof + 1);

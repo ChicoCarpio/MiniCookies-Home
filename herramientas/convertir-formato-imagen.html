@@ -257,7 +257,11 @@ async function mostrarArchivo(archivo) {
     botonConvertir.disabled = true;
     return;
   }
-  imagenActual = await cargarImagen(archivo);
+  const animada = detectarAnimacion(archivo);
+  const imagen = await cargarImagen(archivo);
+  if (archivo !== archivoActual) return; // mientras cargaba se eligió otra
+  imagenActual = imagen;
+  animadaActual = animada;
   vistaPrevia.width = imagenActual.naturalWidth;
   vistaPrevia.height = imagenActual.naturalHeight;
   contexto.drawImage(imagenActual, 0, 0);
@@ -267,24 +271,21 @@ async function mostrarArchivo(archivo) {
 }
 
 // Animado: se le pregunta al decodificador del navegador cuántos cuadros trae (sin ImageDecoder, no se avisa).
-let esAnimada = false;
+let animadaActual = Promise.resolve(false); // la respuesta para imagenActual
 async function detectarAnimacion(archivo) {
   if (!/^image\/(gif|webp|png|apng|avif)$/.test(archivo.type) || typeof ImageDecoder === 'undefined') return false;
+  let decodificador;
   try {
-    const decodificador = new ImageDecoder({ data: await archivo.arrayBuffer(), type: archivo.type });
+    decodificador = new ImageDecoder({ data: await archivo.arrayBuffer(), type: archivo.type });
     await decodificador.tracks.ready;
     await decodificador.completed;
     return (decodificador.tracks.selectedTrack || {}).frameCount > 1;
-  } catch (e) { return false; }
+  } catch (e) { return false; } finally { if (decodificador && decodificador.state !== 'closed') decodificador.close(); }
 }
 
 function elegirArchivo(listaFileList) {
   const archivo = [...listaFileList].find(f => f.type.startsWith('image/'));
-  if (archivo) {
-    esAnimada = false;
-    detectarAnimacion(archivo).then((a) => { esAnimada = a; });
-    Promise.resolve(mostrarArchivo(archivo)).catch(() => alert(t('imagen-invalida')));
-  }
+  if (archivo) Promise.resolve(mostrarArchivo(archivo)).catch(() => alert(t('imagen-invalida')));
 }
 
 conectarZonaArrastre(zonaArrastre, entradaArchivo, elegirArchivo);
@@ -294,6 +295,7 @@ botonConvertir.addEventListener('click', async () => {
   botonConvertir.textContent = t('estado-convirtiendo');
   try {
     const calidad = parseInt(elCalidad.value, 10) / 100;
+    const animada = animadaActual;
     const blob = await ImagenBasica.convertir(imagenActual, formatoElegido, calidad);
     if (!blob) throw new Error(t('error-sin-formato'));
 
@@ -303,7 +305,7 @@ botonConvertir.addEventListener('click', async () => {
     const avisoFormato = document.getElementById('avisoFormato');
     const distinto = blob.type !== formatoElegido;
     // Un GIF o WebP animado sale con su primer cuadro: se dice.
-    const avisos = [distinto ? t('aviso-formato-distinto').replace('{f}', extension.toUpperCase()) : '', esAnimada ? t('aviso-animada') : ''].filter(Boolean);
+    const avisos = [distinto ? t('aviso-formato-distinto').replace('{f}', extension.toUpperCase()) : '', await animada ? t('aviso-animada') : ''].filter(Boolean);
     avisoFormato.textContent = avisos.join(' ');
     avisoFormato.style.display = avisos.length ? 'block' : 'none';
     enlaceDescarga.href = URL.createObjectURL(blob);

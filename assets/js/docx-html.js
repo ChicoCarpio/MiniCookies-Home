@@ -121,14 +121,17 @@ async function extraerRuns(elementoBloque, omitirListas, nodos) {
       }
       if (omitirListas && (nodo.tagName === 'UL' || nodo.tagName === 'OL')) return;
       const esCelda = nodo.tagName === 'TD' || nodo.tagName === 'TH';
+      const esBloque = BLOQUES_INTERIORES.test(nodo.tagName);
+      // La tabulación entre celdas gana al párrafo de la celda (<td><p>), pero no a la fila ni a la tabla.
+      const partir = () => { if (pendiente !== '\t' || nodo.tagName === 'TR' || nodo.tagName === 'TABLE') pendiente = '\n'; };
       if (esCelda) { if (nodo.previousElementSibling && pendiente !== '\n') pendiente = '\t'; }
-      else if (BLOQUES_INTERIORES.test(nodo.tagName)) pendiente = '\n';
+      else if (esBloque) partir();
       const desde = runs.length;
       for (const hijo of nodo.childNodes) {
         await recorrer(hijo);
       }
-      if (esCelda) { if (pendiente === '\n') pendiente = ''; } // el párrafo de una celda no parte la fila
-      else if (BLOQUES_INTERIORES.test(nodo.tagName)) pendiente = '\n';
+      if (esCelda) { if (pendiente === '\n' && runs.length > desde) pendiente = ''; } // el párrafo de una celda no parte la fila; con la celda vacía, el salto es el de la fila anterior
+      else if (esBloque) partir();
       // Un enlace a una página o a un correo (los internos, como una nota al pie, quedan como texto).
       const direccion = nodo.tagName === 'A' ? (nodo.getAttribute('href') || '').trim() : '';
       if (/^(https?:|mailto:)/i.test(direccion)) {
