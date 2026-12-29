@@ -23,6 +23,7 @@
       "word-pdf": "📄",
       "excel-csv-a-pdf": "📄",
       "editar-metadatos-pdf": "🏷️",
+      "rellenar-formulario-pdf": "🖊️",
       "tachar-pdf": "⬛",
       "ocr-pdf": "🔍"
     },
@@ -165,7 +166,7 @@
       { "id": "organizar", "es": "Organizar páginas", "en": "Organize pages",
         "herramientas": ["unir-pdf","dividir-pdf","extraer-paginas","administrar-paginas","rotar-pdf","superponer-pdf"] },
       { "id": "marcar", "es": "Marcar y describir", "en": "Mark and describe",
-        "herramientas": ["marca-de-agua","numerar-paginas","editar-metadatos-pdf"] },
+        "herramientas": ["marca-de-agua","numerar-paginas","editar-metadatos-pdf","rellenar-formulario-pdf"] },
       { "id": "proteger", "es": "Proteger, reducir y reparar", "en": "Protect, shrink and repair",
         "herramientas": ["proteger-pdf","tachar-pdf","desbloquear-pdf","optimizar-pdf","reparar-pdf","pdf-a-pdfa"] },
       { "id": "convertir", "es": "Convertir desde y hacia PDF", "en": "Convert to and from PDF",
@@ -415,6 +416,10 @@
     "editar-metadatos-epub": {
       "es": ["Editar metadatos de un EPUB", "Título, autor e idioma, sin tocar el contenido."],
       "en": ["Edit EPUB metadata", "Title, author and language, without touching the content."]
+    },
+    "rellenar-formulario-pdf": {
+      "es": ["Rellenar formulario PDF", "Completá campos de texto, casillas y listas de un formulario PDF."],
+      "en": ["Fill PDF form", "Complete the text fields, check boxes and lists of a PDF form."]
     },
     "editar-metadatos-pdf": {
       "es": ["Editar metadatos de un PDF", "Título, autor, asunto y palabras clave."],
