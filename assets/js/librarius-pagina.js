@@ -5,10 +5,10 @@
  *
  *   const lector = LibrariusPagina.crear({ ort, versus, librarius, alfabeto });
  *   const r = await lector.leer(gris, ancho, alto);     // gris: Uint8Array de ancho*alto (0 negro, 255 blanco)
- *   r.texto, r.lineas[{ texto, seguridad, centro, largo, alto, u }], r.giro (grados), r.tiempos (ms por etapa)
+ *   r.texto, r.lineas[{ texto, seguridad, centro, largo, alto, u, curva }], r.giro (grados), r.tiempos (ms por etapa)
  *
  * Etapas: 1) reducir la página a 1.024 px de lado largo y correr Versus; 2) componentes conexos, eje (PCA) y largo de cada línea, unir trozos;
- * 3) recortar cada línea enderezada y leerla; 4) orientación: votan líneas leídas al derecho y al revés; si la página estaba girada 90/180/270°,
+ * 3) recortar cada línea enderezada (siguiendo su curva) y leerla; 4) orientación: votan líneas leídas al derecho y al revés; si la página estaba girada 90/180/270°,
  * se endereza y se detecta de nuevo; 5) orden de lectura por corte recursivo X-Y.
  */
 (function (global) {
@@ -151,6 +151,52 @@
     return { centro: [cx, cy], u: [ux, uy], largo: tmax - tmin + f, alto: smax - smin + f };
   }
 
+  // Curva de una línea (como _curva de leer_pagina.py): en la foto de un libro abierto las líneas se doblan junto al lomo, y un recorte recto
+  // corta letras. La franja que marca Versus ya sigue esa curva: se ajusta un polinomio (hasta grado 3) a sus puntos, en el marco de la línea,
+  // y el recorte lo sigue. Solo cambia el recorte; el orden de lectura y lo demás usan centro, largo y alto. En una línea recta casi no hace nada.
+  // Medido (240 páginas deformadas, 2026-12-29): con una flecha de dos altos de línea el error baja de 2,50 a 1,77 % (el de la página plana).
+  function resolver(A, b) {                        // sistema chico por eliminación con pivote
+    const n = b.length;
+    for (let i = 0; i < n; i++) {
+      let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k;
+      [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
+      if (Math.abs(A[i][i]) < 1e-12) return null;
+      for (let k = i + 1; k < n; k++) {
+        const f = A[k][i] / A[i][i];
+        for (let j = i; j < n; j++) A[k][j] -= f * A[i][j];
+        b[k] -= f * b[i];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; }
+    return x;
+  }
+  const polinomio = (k, z) => k.reduceRight((s, c) => s * z + c, 0);
+  const pendiente = (k, z) => k.reduceRight((s, c, i) => (i ? s * z + i * c : s), 0);
+  function curvaDeLinea(px, py, l, f) {
+    const [cx, cy] = l.centro, [ex, ey] = l.u, n = px.length;
+    const t = new Float64Array(n), s = new Float64Array(n);
+    let t0 = Infinity, t1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const a = px[i] - cx, b = py[i] - cy;
+      t[i] = a * ex + b * ey; s[i] = b * ex - a * ey;
+      if (t[i] < t0) t0 = t[i]; if (t[i] > t1) t1 = t[i];
+    }
+    const tm = (t0 + t1) / 2, th = (t1 - t0) / 2;
+    if (!(th > 0)) return null;
+    const grado = Math.min(3, Math.max(1, Math.floor((Math.round((t1 - t0) / f) + 1) / 6))), m = grado + 1;
+    const sumas = new Float64Array(2 * grado + 1), b = new Array(m).fill(0);
+    for (let i = 0; i < n; i++) {
+      const z = (t[i] - tm) / th;
+      for (let j = 0, p = 1; j <= 2 * grado; j++, p *= z) { sumas[j] += p; if (j < m) b[j] += p * s[i]; }
+    }
+    const k = resolver(Array.from({ length: m }, (_, i) => Array.from({ length: m }, (_, j) => sumas[i + j])), b);
+    if (!k) return null;
+    let smin = Infinity, smax = -Infinity;
+    for (let i = 0; i < n; i++) { const r = s[i] - polinomio(k, (t[i] - tm) / th); if (r < smin) smin = r; if (r > smax) smax = r; }
+    return { c: [cx, cy], e: [ex, ey], tm, th, k, medio: (smin + smax) / 2, largo: t1 - t0 + f, alto: smax - smin + f };
+  }
+
   // ------------------------------------------------------------------ orden de lectura (corte recursivo X-Y)
   function ordenarLineas(lineas, giro) {
     const c = Math.cos(-giro), s = Math.sin(-giro);
@@ -238,6 +284,8 @@
     for (const lista of grupos.values()) {
       const fm = lista.length > 1 ? forma([].concat(...lista.map((n) => n.px)), [].concat(...lista.map((n) => n.py)), f) : forma(lista[0].px, lista[0].py, f);
       if (fm.largo < 2.0 * fm.alto || fm.alto < 3) continue;
+      const px = [].concat(...lista.map((n) => n.px)), py = [].concat(...lista.map((n) => n.py)), curva = curvaDeLinea(px, py, fm, f);
+      if (curva) fm.curva = curva;
       lineas.push(fm);
     }
     marca(tiempos, 'componentes', t0);
@@ -286,13 +334,24 @@
     const { alto, alturaRel, rellenoRel } = ctx;
     let ux = linea.u[0], uy = linea.u[1], vx = -uy, vy = ux;
     if (invertir) { ux = -ux; uy = -uy; vx = -vx; vy = -vy; }
-    const altoReal = Math.max(linea.alto * alturaRel, 8), ancho = linea.largo + 2 * rellenoRel * altoReal;
+    const curva = linea.curva, medida = curva || linea;
+    const altoReal = Math.max(medida.alto * alturaRel, 8), ancho = medida.largo + 2 * rellenoRel * altoReal;
     const W = Math.max(16, redondearPar(ancho)), H = Math.max(8, redondearPar(altoReal));
-    const c0 = linea.centro[0] - ux * W / 2 - vx * H / 2, c1 = linea.centro[1] - uy * W / 2 - vy * H / 2;
+    const ox = new Float64Array(W), oy = new Float64Array(W);               // dónde empieza (fila 0) cada columna del recorte
+    if (curva) {
+      const [ex, ey] = curva.e, { tm, th, k, medio } = curva, sentido = ux * ex + uy * ey < 0 ? -1 : 1;
+      for (let X = 0; X < W; X++) {
+        const t = tm + sentido * (X - W / 2), dentro = Math.min(tm + th, Math.max(tm - th, t)), z = (dentro - tm) / th;
+        const s = polinomio(k, z) + pendiente(k, z) / th * (t - dentro) + medio;      // fuera de la franja sigue recto
+        ox[X] = curva.c[0] + ex * t - ey * s - vx * H / 2; oy[X] = curva.c[1] + ey * t + ex * s - vy * H / 2;
+      }
+    } else {
+      for (let X = 0; X < W; X++) { ox[X] = linea.centro[0] + ux * (X - W / 2) - vx * H / 2; oy[X] = linea.centro[1] + uy * (X - W / 2) - vy * H / 2; }
+    }
     const a = new Uint8Array(W * H), wm = w - 1, hm = h - 1;
     for (let Y = 0; Y < H; Y++) {
-      let x = vx * Y + c0, y = vy * Y + c1;                                  // la columna X = 0 de esta fila; se avanza sumando u
-      for (let X = 0; X < W; X++, x += ux, y += uy) {
+      for (let X = 0; X < W; X++) {
+        const x = ox[X] + vx * Y, y = oy[X] + vy * Y;
         const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
         let p00, p10, p01, p11;
         if (x0 >= 0 && y0 >= 0 && x0 < wm && y0 < hm) {                      // caso común: los 4 vecinos están dentro de la página
@@ -519,6 +578,6 @@
   global.LibrariusPagina = {
     crear,
     _nucleo: { contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
-    _interno: { redimensionar, componentes, forma, ordenarLineas, girarPagina, percentil, redondearPar },
+    _interno: { redimensionar, componentes, forma, curvaDeLinea, ordenarLineas, girarPagina, percentil, redondearPar },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
