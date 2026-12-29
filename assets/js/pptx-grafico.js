@@ -714,7 +714,8 @@ const PptxGrafico = (() => {
   const AIRE_CATEGORIAS_IZQ = AIRE_VALORES;
   const AIRE_VALORES_EXCEL = 10.0; // en un gráfico de Excel las etiquetas de los valores quedan 1,5 pt más cerca del trazado (medido en pantalla y en el PDF)
   // Eje de series de un 3D (medido en 25-graficos-3d): del borde del piso al
-  // nombre y lo que el trazado se achica a la derecha además del nombre.
+  // nombre y lo que el trazado se achica a la derecha además del nombre.
+  const CORTE_3D = 0.9; // [calibrar] el renglón de una etiqueta de categoría 3D, como parte de su paso
   const AIRE_SERIES_3D = 14.7, RESERVA_SERIES_3D = 7.8;
   const AIRE_SERIES_CONTORNO = 7.5, MARCA_3D = 4.5, SALTO_SERIES_3D = 1.05; // [calibrar] los tres (superficies)
   const AIRE_BORDE = 5.27;     // de la mitad de una etiqueta centrada en el borde del trazado al contenido
@@ -1076,7 +1077,9 @@ const PptxGrafico = (() => {
               const ultima = cortar(lista[lista.length - 1].texto, e.letra, ancho / n + TOLERANCIA_CORTE, med);
               sobraRecta = Math.max(0, (0.95 * Math.max(0, ...ultima.map((x) => med.ancho(x, e.letra))) - ancho / n) / (2 - 1 / n));
             }
-            const d = disposicion(e, lista, ancho - sobraRecta, H, med, enBordes(e));
+            // En la caja 3D el lugar de cada etiqueta es su parte del frente, no del trazado entero.
+            const barras3D = g.ejesRectos && interior && g.grupos.find((x) => x.es3D && x.tipo === 'barra' && x.dir !== 'bar');
+            const d = disposicion(e, lista, barras3D ? caja3D(g, barras3D, interior).F.w * CORTE_3D : ancho - sobraRecta, H, med, enBordes(e));
             disposiciones.set(e.id, d);
             alto = d.alto;
             if (d.giro) extra.l = Math.max(extra.l, LIMITE_IZQ + d.sobraIzq - izq);
@@ -2456,11 +2459,31 @@ const PptxGrafico = (() => {
           const ancho = Math.max(0, ...etiquetas.map((x) => med.ancho(x.texto, e.letra))) + 4;
           while ((Math.ceil(e3.n / saltoCat) > caben || (saltoCat * dx < ancho && saltoCat * dy < SALTO_SERIES_3D * lh)) && saltoCat < e3.n) saltoCat++;
         }
+        const punto = (i) => {
+          const c = grupo.tipo === 'barra' ? i + 0.5 : ox0(i);
+          return horizontal ? cam.p([xL, e.invertido ? H - c : c, zN]) : cam.p([e.invertido ? W - c : c, 0, zN]);
+        };
+        // Como PowerPoint: las etiquetas largas se parten en renglones y, si
+        // ni la palabra más larga entra en su paso, giran (29-graficos-3d-etiquetas).
+        let limite = Infinity, giro = 0;
+        if (!horizontal && grupo.tipo !== 'superficie' && e3.n > 1) {
+          const paso = Math.abs(punto(e3.n - 1)[0] - punto(0)[0]) / (e3.n - 1);
+          limite = paso * CORTE_3D;
+          const palabra = Math.max(0, ...etiquetas.flatMap((x) => String(x.texto).split(/\s+/).map((w) => med.ancho(w, e.letra))));
+          if (palabra > limite) {
+            giro = paso * Math.SQRT1_2 >= e.letra.tamano ? -45 : -90;
+            while (paso * saltoCat < e.letra.tamano && saltoCat < e3.n) saltoCat++;
+          }
+        }
         etiquetas.forEach((x, i) => {
           if (i >= e3.n || i % saltoCat) return;
-          const c = grupo.tipo === 'barra' ? i + 0.5 : ox0(i);
-          if (horizontal) lado(cam.p([xL, e.invertido ? H - c : c, zN]), x.texto);
-          else abajo(cam.p([e.invertido ? W - c : c, 0, zN]), x.texto);
+          const P = punto(i);
+          if (horizontal) lado(P, x.texto);
+          else if (giro) {
+            const th = -giro * Math.PI / 180, d = asc - lh / 2;
+            escribir(ctx, x.texto, e.letra, P[0] + d * Math.sin(th), P[1] + BAJA_ETIQUETAS + lh / 2 * Math.cos(th) + d * Math.cos(th), 'right', giro);
+          } else if (limite === Infinity) abajo(P, x.texto);
+          else cortar(x.texto, e.letra, limite, med).forEach((tx, k) => abajo([P[0], P[1] + k * lh], tx));
         });
       }
     }
