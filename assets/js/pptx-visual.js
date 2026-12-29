@@ -168,6 +168,12 @@ async function dibujarConMotorPropio(archivo, canvas, alAvanzar, { conImagenes =
   return imagenes;
 }
 
+// Cuántos elementos quedaron fuera del dibujo, para avisarlo. Un estilo de tabla
+// desconocido no cuenta: la tabla sale, sin ese formato.
+function elementosOmitidos(imagenes) {
+  return imagenes.reduce((n, im) => n + ((im.motivos || []).filter((m) => m !== 'estilo de tabla desconocido').length), 0);
+}
+
 async function construirPdfDesdeImagenes(imagenes) {
   const { PDFDocument, pushGraphicsState, concatTransformationMatrix, drawObject, popGraphicsState } = PDFLib;
   const pdf = await PDFDocument.create();

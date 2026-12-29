@@ -38,16 +38,18 @@ const PptxGrafico = (() => {
   // gráfico va al respaldo en vez de salir distinto sin aviso.
   const NO_SOPORTADOS = [];
   // Lo que PowerPoint escribe cuando el archivo no trae el texto: en el idioma
-  // de quien mira (como Office, que lo pone en el de su instalación).
-  const TEXTOS = /^es/i.test((typeof navigator !== 'undefined' && navigator.language) || '') ? {
+  // de la página (como Office, que lo pone en el de su instalación). Sin página
+  // (hilo de trabajo), el del navegador.
+  let TEXTOS;
+  const TEXTOS_POR_IDIOMA = { es: {
     serie: 'Serie', titulo: 'Título del gráfico', tituloEje: 'Título del eje',
     tendencia: { linear: 'Lineal', exp: 'Exponencial', log: 'Logarítmica', poly: 'Polinómica', power: 'Potencial', movingAvg: 'Media móvil' },
     unidades: { hundreds: 'Cientos', thousands: 'Millares', tenThousands: 'Decenas de millar', hundredThousands: 'Cientos de miles', millions: 'Millones', tenMillions: 'Decenas de millones', hundredMillions: 'Cientos de millones', billions: 'Miles de millones', trillions: 'Billones' },
-  } : {
+  }, en: {
     serie: 'Series', titulo: 'Chart Title', tituloEje: 'Axis Title',
     tendencia: { linear: 'Linear', exp: 'Expon.', log: 'Log.', poly: 'Poly.', power: 'Power', movingAvg: 'Mov. Avg.' },
     unidades: { hundreds: 'Hundreds', thousands: 'Thousands', tenThousands: 'Ten Thousands', hundredThousands: 'Hundred Thousands', millions: 'Millions', tenMillions: 'Ten Millions', hundredMillions: 'Hundred Millions', billions: 'Billions', trillions: 'Trillions' },
-  };
+  } };
   const DIVISORES = { hundreds: 1e2, thousands: 1e3, tenThousands: 1e4, hundredThousands: 1e5, millions: 1e6, tenMillions: 1e7, hundredMillions: 1e8, billions: 1e9, trillions: 1e12 };
   // Los que sabe dibujar; con otro, el gráfico queda sin soporte (lo dibuja
   // la librería de respaldo).
@@ -61,6 +63,8 @@ const PptxGrafico = (() => {
   //   r.acento(i)     → color del acento i (1..6) del tema
   // Devuelve el modelo, o tira un Error con el motivo si no lo puede dibujar.
   function leer(raiz, r) {
+    const idioma = (typeof document !== 'undefined' && document.documentElement.lang) || (typeof navigator !== 'undefined' && navigator.language) || '';
+    TEXTOS = TEXTOS_POR_IDIOMA[/^es/i.test(idioma) ? 'es' : 'en'];
     rangoActual = r && typeof r.rango === 'function' ? r.rango : null;
     const chart = hijo(raiz, 'chart');
     const plot = hijo(chart, 'plotArea');
