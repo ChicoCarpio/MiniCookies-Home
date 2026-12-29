@@ -114,6 +114,12 @@ async function extraerRuns(elementoBloque, omitirListas, nodos) {
         runs.push(run);
         return;
       }
+      // La llamada a una nota del lector de Word (<sup><a href="#footnote-1">): se vuelve una nota de verdad.
+      if (nodo.tagName === 'SUP' && notasActuales) {
+        const a = nodo.querySelector(':scope > a[href^="#"]');
+        const nota = a && notasActuales.get(a.getAttribute('href').slice(1));
+        if (nota) { separar(); runs.push({ nota }); return; }
+      }
       if (nodo.tagName === 'IMG') {
         const imageRun = await crearImageRunDesdeImg(nodo);
         if (imageRun) { separar(); runs.push(imageRun); }
@@ -229,7 +235,31 @@ const tieneBloques = (el) => [...el.children].some((h) => !EN_LINEA_DOCX.has(h.t
 // Recorre los hijos de "contenedor" (un <div contenteditable> o el <body> de un HTML parseado)
 // y devuelve un array de párrafos y tablas para EscritorDocx. El texto suelto entre bloques
 // (la primera línea de un editor, sin envoltorio) forma un párrafo.
+// Las notas que el lector de Word deja al final (<ol><li id="footnote-1">): id → { tipo, parrafos }.
+let notasActuales = null;
+const SELECTOR_NOTAS = ':scope > ol > li[id^="footnote-"], :scope > ol > li[id^="endnote-"]';
+
 async function contenidoAParrafos(contenedor) {
+  const definiciones = [...contenedor.querySelectorAll(SELECTOR_NOTAS)];
+  if (!definiciones.length) return contenidoSinNotas(contenedor);
+  const anteriores = notasActuales;
+  const notas = new Map();
+  notasActuales = null; // una nota no lleva otra adentro
+  for (const li of definiciones) {
+    const copia = li.cloneNode(true);
+    for (const volver of copia.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#endnote-ref-"]')) volver.remove();
+    notas.set(li.id, { tipo: li.id.startsWith('endnote') ? 'endnote' : 'footnote', parrafos: (await contenidoSinNotas(copia)).filter((b) => b.tipo !== 'tabla') });
+  }
+  // Las listas de notas no son texto del documento; si una nota no se cita, se conserva como lista.
+  const citadas = new Set([...contenedor.querySelectorAll('sup > a[href^="#"]')].map((a) => a.getAttribute('href').slice(1)));
+  const sinNotas = contenedor.cloneNode(true);
+  for (const li of sinNotas.querySelectorAll(SELECTOR_NOTAS)) if (citadas.has(li.id)) li.remove();
+  for (const ol of sinNotas.querySelectorAll(':scope > ol')) if (!ol.children.length) ol.remove();
+  notasActuales = notas;
+  try { return await contenidoSinNotas(sinNotas); } finally { notasActuales = anteriores; }
+}
+
+async function contenidoSinNotas(contenedor) {
   const bloques = [];
   let suelto = [];
   const cerrarSuelto = async () => {
