@@ -23,6 +23,8 @@
     const ruta = raiz && raiz.destino;
     const pres = ruta ? await leerXmlDeZip(zip, ruta) : null;
     if (!pres || pres.documentElement.localName !== 'presentation') throw errorMC('pptx-unir-no-legible', { archivo: archivo.nombre }, '«{archivo}» no es una presentación .pptx que se pueda leer (puede estar dañada, tener contraseña o ser un .ppt antiguo).');
+    // La variante Strict usa otros espacios de nombres: mezclarla perdería diapositivas o dañaría el archivo.
+    if (pres.documentElement.namespaceURI !== P) throw errorMC('pptx-unir-estricto', { archivo: archivo.nombre }, '«{archivo}» está guardada como «Presentación Open XML estricta». Guardala en PowerPoint como «Presentación de PowerPoint (.pptx)» y volvé a probar.');
     const tipos = await leerXmlDeZip(zip, '[Content_Types].xml');
     if (!tipos) throw errorMC('pptx-unir-no-legible', { archivo: archivo.nombre }, '«{archivo}» no es una presentación .pptx que se pueda leer (puede estar dañada, tener contraseña o ser un .ppt antiguo).');
     const rels = await relacionesDeParte(zip, ruta);
@@ -36,12 +38,13 @@
     return nodo ? [...nodo.children].map((n) => origen.porId.get(n.getAttributeNS(R, 'id'))).filter((r) => r && origen.zip.file(r.destino)).map((r) => r.destino) : [];
   }
 
-  function nombreLibre(zip, ruta, usados) {
-    if (!zip.file(ruta) && !usados.has(ruta)) return ruta;
-    const m = /^(.*?)(\d*)(\.[^./]*)?$/.exec(ruta);
-    for (let n = 1; ; n++) {
+  // Los nombres de las partes no distinguen mayúsculas, y uno declarado en [Content_Types].xml cuenta aunque su parte falte: `usados` los tiene en minúscula.
+  function nombreLibre(destino, ruta) {
+    if (!destino.usados.has(ruta.toLowerCase())) return ruta;
+    const m = /^(.*?)(\d*)(\.[^./]*)?$/.exec(ruta), serie = (m[1] + '|' + (m[3] || '')).toLowerCase();
+    for (let n = destino.siguientes.get(serie) || 1; ; n++) {
       const otra = m[1] + n + (m[3] || '');
-      if (!zip.file(otra) && !usados.has(otra)) return otra;
+      if (!destino.usados.has(otra.toLowerCase())) { destino.siguientes.set(serie, n + 1); return otra; }
     }
   }
 
@@ -74,11 +77,11 @@
   // Copia una parte y todo lo que alcanza. `mapa`: ruta en el origen → ruta en el destino.
   async function copiar(destino, origen, ruta, mapa, avisos) {
     if (mapa.has(ruta)) return mapa.get(ruta);
-    const nueva = nombreLibre(destino.zip, ruta, destino.usados);
+    const nueva = nombreLibre(destino, ruta);
     mapa.set(ruta, nueva);
-    destino.usados.add(nueva);
+    destino.usados.add(nueva.toLowerCase());
     const demasiado = () => errorMC('pptx-unir-demasiadas-partes', {}, 'Las presentaciones son demasiado grandes para unirlas.');
-    if (destino.usados.size > MAX_PARTES) throw demasiado();
+    if (++destino.copiadas > MAX_PARTES) throw demasiado();
     let contenido = await origen.zip.file(ruta).async('uint8array');
     destino.bytes += contenido.length;
     if (destino.bytes > MAX_BYTES) throw demasiado();
@@ -134,18 +137,20 @@
     nodo.appendChild(n);
   }
 
-  // Los identificadores de patrones y diseños comparten numeración en toda la presentación (desde 2147483648) y los de diapositivas la suya.
-  async function idsUsados(destino) {
-    let patron = 2147483647, diapositiva = 255;
+  // Los identificadores de patrones y diseños comparten numeración en toda la presentación (desde 2147483648) y los de diapositivas la suya
+  // (de 256 a 2147483647). Se da el primero libre: el que sigue al mayor podría pasarse del tope.
+  async function numeradores(destino) {
+    const patrones = new Set(), diapositivas = new Set();
+    const numerador = (usados, n) => () => { while (usados.has(n)) n++; return n++; };
     for (const n of destino.pres.getElementsByTagName('*')) {
-      if (n.localName === 'sldMasterId') patron = Math.max(patron, Number(n.getAttribute('id')) || 0);
-      if (n.localName === 'sldId' && n.parentNode.localName === 'sldIdLst') diapositiva = Math.max(diapositiva, Number(n.getAttribute('id')) || 0);
+      if (n.localName === 'sldMasterId') patrones.add(Number(n.getAttribute('id')));
+      if (n.localName === 'sldId' && n.parentNode.localName === 'sldIdLst') diapositivas.add(Number(n.getAttribute('id')));
     }
     for (const ruta of listadas(destino, 'sldMasterIdLst')) {
       const doc = await leerXmlDeZip(destino.zip, ruta);
-      for (const n of doc.getElementsByTagName('*')) if (n.localName === 'sldLayoutId') patron = Math.max(patron, Number(n.getAttribute('id')) || 0);
+      for (const n of doc.getElementsByTagName('*')) if (n.localName === 'sldLayoutId') patrones.add(Number(n.getAttribute('id')));
     }
-    return { patron, diapositiva };
+    return { patron: numerador(patrones, 2147483648), diapositiva: numerador(diapositivas, 256) };
   }
 
   async function unirEstilosDeTabla(destino, origen) {
@@ -165,13 +170,15 @@
   async function unir(archivos) {
     if (!archivos || archivos.length < 2) throw errorMC('pptx-unir-pocas', {}, 'Se necesitan al menos dos presentaciones.');
     const destino = await abrir(archivos[0]);
-    destino.usados = new Set();
+    destino.usados = new Set([...Object.keys(destino.zip.files), ...[...destino.tipos.getElementsByTagName('Override')].map((n) => (n.getAttribute('PartName') || '').slice(1))].map((r) => r.toLowerCase()));
+    destino.siguientes = new Map();
+    destino.copiadas = 0;
     destino.relsDoc = await leerXmlDeZip(destino.zip, rutaRelsDeParte(destino.ruta));
     // Si la primera ya salió de esta herramienta, sus rIdU no se repiten.
     destino.siguienteRel = 1 + Math.max(0, ...[...destino.relsDoc.getElementsByTagName('Relationship')].map((n) => Number((/^rIdU(\d+)$/.exec(n.getAttribute('Id')) || [])[1]) || 0));
     destino.bytes = 0;
     const avisos = new Set();
-    const ids = await idsUsados(destino);
+    const ids = await numeradores(destino);
     for (const archivo of archivos.slice(1)) {
       const origen = await abrir(archivo);
       if (tamano(origen.pres) !== tamano(destino.pres)) avisos.add('tamano');
@@ -186,15 +193,15 @@
       for (const ruta of listadas(origen, 'sldIdLst')) diapositivas.push(await copiar(destino, origen, ruta, mapa, avisos));
 
       for (const ruta of patrones) {
-        const idPatron = ++ids.patron;
+        const idPatron = ids.patron();
         const doc = await leerXmlDeZip(destino.zip, ruta);
-        for (const n of doc.getElementsByTagName('*')) if (n.localName === 'sldLayoutId') n.setAttribute('id', String(++ids.patron));
+        for (const n of doc.getElementsByTagName('*')) if (n.localName === 'sldLayoutId') n.setAttribute('id', String(ids.patron()));
         guardarXmlEnZip(destino.zip, ruta, doc);
         anotar(destino, 'sldMasterIdLst', 'sldMasterId', relacionar(destino, 'slideMaster', ruta), idPatron, ['notesMasterIdLst', 'handoutMasterIdLst', 'sldIdLst', 'sldSz']);
       }
       const nuevos = [];
       for (const ruta of diapositivas) {
-        const id = ++ids.diapositiva;
+        const id = ids.diapositiva();
         anotar(destino, 'sldIdLst', 'sldId', relacionar(destino, 'slide', ruta), id, ['sldSz', 'notesSz']);
         nuevos.push(id);
       }

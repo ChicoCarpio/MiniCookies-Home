@@ -37,7 +37,7 @@ window.i18nPagina = {
   "sin-codificador": "Este navegador no puede crear ese formato. Elegí WAV o FLAC.",
   "limitaciones-titulo": "Limitaciones",
   "limite1": "No crea MP3 (sí los lee).",
-  "limite2": "Opus y AAC dependen del navegador; WAV y FLAC funcionan en todos.",
+  "limite2": "Opus y AAC dependen del navegador; WAV y FLAC funcionan en todos. Opus sale a 48 kHz; AAC, a 44,1 o 48 kHz y, según el navegador, desde 96 kbps.",
   "limite3": "FLAC sale en 16 bits. Los archivos muy largos (varias horas) pueden no caber en la memoria.",
   "guia-titulo": "Cómo convertir audio en el navegador",
   "guia-intro": "Para pasar una grabación a un formato que pesa menos, o a uno que pide otro programa, sin instalar nada.",
@@ -77,7 +77,7 @@ window.i18nPagina = {
   "sin-codificador": "This browser can’t create that format. Pick WAV or FLAC.",
   "limitaciones-titulo": "Limitations",
   "limite1": "It doesn’t create MP3 (it does read it).",
-  "limite2": "Opus and AAC depend on the browser; WAV and FLAC work everywhere.",
+  "limite2": "Opus and AAC depend on the browser; WAV and FLAC work everywhere. Opus is written at 48 kHz; AAC at 44.1 or 48 kHz and, in some browsers, from 96 kbps up.",
   "limite3": "FLAC is written in 16 bits. Very long files (several hours) may not fit in memory.",
   "guia-titulo": "How to convert audio in the browser",
   "guia-intro": "To turn a recording into a smaller format, or one another program asks for, without installing anything.",
@@ -141,7 +141,7 @@ window.i18nPagina = {
     <h3 style="margin-top:0;" data-i18n="limitaciones-titulo">Limitaciones</h3>
     <ul style="color:var(--texto-suave);">
       <li data-i18n="limite1">No crea MP3 (sí los lee).</li>
-      <li data-i18n="limite2">Opus y AAC dependen del navegador; WAV y FLAC funcionan en todos.</li>
+      <li data-i18n="limite2">Opus y AAC dependen del navegador; WAV y FLAC funcionan en todos. Opus sale a 48 kHz; AAC, a 44,1 o 48 kHz y, según el navegador, desde 96 kbps.</li>
       <li data-i18n="limite3">FLAC sale en 16 bits. Los archivos muy largos (varias horas) pueden no caber en la memoria.</li>
     </ul>
   </div>
@@ -189,7 +189,7 @@ const aviso = document.getElementById('aviso');
 const EXTENSIONES = { wav: 'wav', wav24: 'wav', flac: 'flac', opus: 'ogg', aac: 'aac' };
 const TIPOS = { wav: 'audio/wav', wav24: 'audio/wav', flac: 'audio/flac', opus: 'audio/ogg', aac: 'audio/aac' };
 
-let archivos = [];
+let archivos = [], convirtiendo = false;
 
 function actualizarLista() {
   listaArchivos.innerHTML = '';
@@ -203,10 +203,10 @@ function actualizarLista() {
     item.appendChild(quitar);
     listaArchivos.appendChild(item);
   });
-  boton.disabled = !archivos.length;
+  boton.disabled = convirtiendo || !archivos.length;
 }
 
-// La frecuencia propia del archivo, cuando su cabecera la dice (WAV, FLAC, MP3, Ogg Vorbis); el navegador no la informa: remuestrea a la del contexto.
+// La frecuencia propia del archivo, cuando su cabecera la dice (WAV, FLAC, MP3, Ogg Vorbis, AAC, M4A); el navegador no la informa: remuestrea a la del contexto.
 function frecuenciaDe(b) {
   const texto = (i, n) => String.fromCharCode(...b.subarray(i, i + n));
   const le32 = (i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
@@ -215,33 +215,67 @@ function frecuenciaDe(b) {
   }
   if (texto(0, 4) === 'fLaC') return (b[18] << 12) | (b[19] << 4) | (b[20] >> 4);
   if (texto(0, 4) === 'OggS') { const i = texto(0, 200).indexOf('\x01vorbis'); if (i >= 0) return le32(i + 12); return 48000; }
+  // AAC (suelto o en MP4): si dice 24 kHz o menos puede ser HE-AAC, que suena al doble; ahí se queda en 48 kHz.
+  const deAac = (f) => (f > 24000 ? f : 48000);
+  if (b[0] === 0xFF && (b[1] & 0xF6) === 0xF0) return deAac([96000, 88200, 64000, 48000, 44100, 32000][(b[2] >> 2) & 15] || 0);
+  if (texto(4, 4) === 'ftyp') {
+    for (let i = b.indexOf(0x6D); i >= 0; i = b.indexOf(0x6D, i + 1)) if (b[i + 1] === 0x70 && b[i + 2] === 0x34 && b[i + 3] === 0x61 && texto(i + 32, 8).endsWith('esds')) return deAac((b[i + 28] << 8) | b[i + 29]);
+    return 48000;
+  }
   let p = 0;
   if (texto(0, 3) === 'ID3') p = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]);
   for (const fin = Math.min(b.length - 3, p + 4096); p < fin; p++) {
     if (b[p] !== 0xFF || (b[p + 1] & 0xE0) !== 0xE0 || (b[p + 1] & 6) !== 2) continue;
-    const version = (b[p + 1] >> 3) & 3, indice = (b[p + 2] >> 2) & 3;
-    if (version !== 1 && indice !== 3) return [44100, 48000, 32000][indice] / (version === 3 ? 1 : version === 2 ? 2 : 4);
+    const version = (b[p + 1] >> 3) & 3, indice = (b[p + 2] >> 2) & 3, tasa = b[p + 2] >> 4;
+    if (version === 1 || indice === 3 || !tasa || tasa === 15) continue;
+    const f = [44100, 48000, 32000][indice] / (version === 3 ? 1 : version === 2 ? 2 : 4);
+    // Solo vale si donde termina este cuadro empieza otro igual (o el archivo): dos bytes sueltos parecidos aparecen en cualquier formato.
+    const kbps = (version === 3 ? [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[tasa - 1];
+    const otro = p + Math.floor((version === 3 ? 144000 : 72000) * kbps / f) + ((b[p + 2] >> 1) & 1);
+    if (otro >= b.length || (b[otro] === 0xFF && b[otro + 1] === b[p + 1] && ((b[otro + 2] >> 2) & 3) === indice)) return f;
   }
   return 48000;
 }
 
-async function leer(archivo, frecuenciaPedida, mono, formato) {
+// Mezcla de varios canales a dos (las fórmulas de la Web Audio API): sin ella, de un 5.1 se perdería la voz, que va en el canal central.
+function aDos(canales) {
+  const [i, d] = canales, k = Math.SQRT1_2;
+  const suma = canales.length === 4 ? [[[i, 0.5], [canales[2], 0.5]], [[d, 0.5], [canales[3], 0.5]]]
+    : canales.length === 6 ? [[[i, 1], [canales[2], k], [canales[4], k]], [[d, 1], [canales[2], k], [canales[5], k]]] : [[[i, 1]], [[d, 1]]];
+  let tope = 1;
+  const salida = suma.map((partes) => {
+    const x = new Float32Array(i.length);
+    for (const [canal, peso] of partes) for (let n = 0; n < x.length; n++) x[n] += canal[n] * peso;
+    for (let n = 0; n < x.length; n++) if (Math.abs(x[n]) > tope) tope = Math.abs(x[n]);
+    return x;
+  });
+  if (tope > 1) for (const x of salida) for (let n = 0; n < x.length; n++) x[n] /= tope;
+  return salida;
+}
+
+// El navegador solo crea AAC en algunas frecuencias y calidades: las pedidas o, si no, las más cercanas que admita.
+async function ajusteAac(frecuencia, bitrate) {
+  const otras = 44100 % frecuencia && frecuencia % 44100 ? [48000, 44100] : [44100, 48000];
+  for (const f of [frecuencia, ...otras]) for (const b of [bitrate, 96000, 128000]) if (await AudioCodificar.admite('aac', 2, f, b)) return { frecuencia: f, bitrate: b };
+  throw new Error(t('sin-codificador'));
+}
+
+async function leer(archivo, frecuenciaPedida, mono, formato, bitrate) {
   const bytes = await archivo.arrayBuffer();
-  let frecuencia = formato === 'opus' ? 48000 : frecuenciaPedida || frecuenciaDe(new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 1 << 20))) || 48000;
+  let frecuencia = formato === 'opus' ? 48000 : frecuenciaPedida || frecuenciaDe(new Uint8Array(bytes)) || 48000;
   frecuencia = Math.min(192000, Math.max(8000, frecuencia));
+  if (formato === 'aac') ({ frecuencia, bitrate } = await ajusteAac(frecuencia, bitrate));
   let audio;
   try { audio = await new OfflineAudioContext(1, 1, frecuencia).decodeAudioData(bytes); } catch (e) { throw new Error(t('error-leer').replace('{nombre}', archivo.name)); }
   let canales = [];
   for (let c = 0; c < audio.numberOfChannels; c++) canales.push(audio.getChannelData(c));
   // Opus y AAC del navegador: hasta dos canales.
-  if (mono || ((formato === 'opus' || formato === 'aac') && canales.length > 2)) {
-    const suma = new Float32Array(audio.length), cuantos = mono ? canales.length : 2;
-    if (mono) {
-      for (const canal of canales) for (let i = 0; i < suma.length; i++) suma[i] += canal[i] / cuantos;
-      canales = [suma];
-    } else canales = canales.slice(0, 2);
-  }
-  return { canales, frecuencia };
+  if (mono) {
+    const suma = new Float32Array(audio.length);
+    for (const canal of canales) for (let i = 0; i < suma.length; i++) suma[i] += canal[i] / canales.length;
+    canales = [suma];
+  } else if ((formato === 'opus' || formato === 'aac') && canales.length > 2) canales = aDos(canales);
+  return { canales, frecuencia, bitrate };
 }
 
 elFormato.addEventListener('change', () => { document.getElementById('campoCalidad').hidden = elFormato.value !== 'opus' && elFormato.value !== 'aac'; });
@@ -252,18 +286,20 @@ conectarZonaArrastre(document.getElementById('zonaArrastre'), document.getElemen
 });
 
 boton.addEventListener('click', async () => {
+  convirtiendo = true;
   boton.disabled = true;
   aviso.style.display = 'none';
+  for (const a of salidas.querySelectorAll('a')) URL.revokeObjectURL(a.href);
   salidas.textContent = '';
   progreso.style.display = 'block';
-  const formato = elFormato.value, bitrate = +document.getElementById('calidad').value;
+  const formato = elFormato.value, calidad = +document.getElementById('calidad').value;
   const errores = [];
-  for (const archivo of archivos) {
+  for (const archivo of [...archivos]) {
     const decir = (p) => { progreso.textContent = t('progreso').replace('{nombre}', archivo.name).replace('{pct}', Math.round(p * 100)); };
     decir(0);
     try {
-      const { canales, frecuencia } = await leer(archivo, +document.getElementById('frecuencia').value, document.getElementById('canales').value === '1', formato);
-      if ((formato === 'opus' || formato === 'aac') && !(await AudioCodificar.admite(formato, canales.length, frecuencia))) throw new Error(t('sin-codificador'));
+      const { canales, frecuencia, bitrate } = await leer(archivo, +document.getElementById('frecuencia').value, document.getElementById('canales').value === '1', formato, calidad);
+      if ((formato === 'opus' || formato === 'aac') && !(await AudioCodificar.admite(formato, canales.length, frecuencia, bitrate))) throw new Error(t('sin-codificador'));
       await new Promise((listo) => setTimeout(listo, 0));
       const bytes = formato === 'flac' ? AudioCodificar.flac(canales, frecuencia)
         : formato === 'opus' ? await AudioCodificar.opus(canales, bitrate, decir)
@@ -283,7 +319,8 @@ boton.addEventListener('click', async () => {
   }
   if (errores.length) { aviso.textContent = errores.join(' '); aviso.style.display = 'block'; }
   progreso.style.display = 'none';
-  boton.disabled = false;
+  convirtiendo = false;
+  boton.disabled = !archivos.length;
 });
 </script>
 <script src="../assets/js/tema.js"></script>

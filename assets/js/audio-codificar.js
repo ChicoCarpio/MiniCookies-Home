@@ -3,7 +3,7 @@
 //
 //   AudioCodificar.wav(canales, frecuencia, bits)        → Uint8Array  WAV PCM de 16 o 24 bits
 //   AudioCodificar.flac(canales, frecuencia)             → Uint8Array  FLAC de 16 bits (predictores fijos y códigos de Rice; sin pérdida)
-//   await AudioCodificar.admite(tipo, canales, frecuencia)  → si el navegador codifica 'opus' o 'aac' (WebCodecs)
+//   await AudioCodificar.admite(tipo, canales, frecuencia, bitrate)  → si el navegador codifica 'opus' o 'aac' (WebCodecs)
 //   await AudioCodificar.opus(canales, bitrate, avance)  → Uint8Array  Ogg Opus (las muestras a 48000 Hz)
 //   await AudioCodificar.aac(canales, frecuencia, bitrate, avance) → Uint8Array  AAC en ADTS
 (function () {
@@ -170,9 +170,9 @@
     ? { codec: 'opus', sampleRate: 48000, numberOfChannels: nc, bitrate: bitrate || 128000 }
     : { codec: 'mp4a.40.2', sampleRate: frecuencia, numberOfChannels: nc, bitrate: bitrate || 128000, aac: { format: 'adts' } });
 
-  async function admite(tipo, canales, frecuencia) {
+  async function admite(tipo, canales, frecuencia, bitrate) {
     if (typeof AudioEncoder === 'undefined' || canales > 2) return false;
-    try { return !!(await AudioEncoder.isConfigSupported(config(tipo, canales, frecuencia))).supported; } catch (e) { return false; }
+    try { return !!(await AudioEncoder.isConfigSupported(config(tipo, canales, frecuencia, bitrate))).supported; } catch (e) { return false; }
   }
 
   async function codificar(cfg, canales, avance) {
@@ -200,7 +200,7 @@
       await ceder();
     }
     if (!fallo) await enc.flush();
-    enc.close();
+    if (enc.state !== 'closed') enc.close();
     if (fallo) throw fallo;
     return { trozos, descripcion };
   }

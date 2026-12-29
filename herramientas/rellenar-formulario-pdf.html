@@ -24,6 +24,7 @@
 window.i18nPagina = {
   es: {
   "archivo-relleno": "formulario-relleno.pdf",
+  "sufijo-relleno": "-relleno",
   "titulo-pagina": "Rellenar formularios PDF gratis y sin subir el archivo — Mini Cookies",
   "meta-descripcion": "Rellená los campos de un formulario PDF (texto, casillas, opciones y listas) y descargalo, gratis y sin subir tu archivo a ningún servidor.",
   "h1": "Rellenar formulario PDF",
@@ -37,6 +38,7 @@ window.i18nPagina = {
   "sin-elegir": "(sin elegir)",
   "sin-campos": "Este PDF no tiene campos para rellenar. Si es un formulario escaneado, no hay campos que completar.",
   "con-xfa": "Este PDF usa un formulario dinámico (XFA), que esta herramienta no puede rellenar. Probá con Adobe Reader.",
+  "con-firma": "⚠️ Este PDF está firmado digitalmente: al guardarlo relleno, la firma deja de ser válida.",
   "con-contrasena": "El PDF está protegido con contraseña. Quitásela primero con la herramienta «Desbloquear PDF».",
   "error-abrir": "No se pudo abrir el PDF",
   "error-guardar": "No se pudo guardar el formulario",
@@ -59,6 +61,7 @@ window.i18nPagina = {
 },
   en: {
   "archivo-relleno": "filled-form.pdf",
+  "sufijo-relleno": "-filled",
   "titulo-pagina": "Fill PDF forms free without uploading the file — Mini Cookies",
   "meta-descripcion": "Fill in the fields of a PDF form (text, check boxes, options and lists) and download it, free and without uploading your file anywhere.",
   "h1": "Fill PDF form",
@@ -72,6 +75,7 @@ window.i18nPagina = {
   "sin-elegir": "(none)",
   "sin-campos": "This PDF has no fields to fill. A scanned form has no fields.",
   "con-xfa": "This PDF uses a dynamic form (XFA), which this tool can’t fill. Try Adobe Reader.",
+  "con-firma": "⚠️ This PDF is digitally signed: once saved with your answers, the signature is no longer valid.",
   "con-contrasena": "The PDF is password-protected. Remove the password first with the “Unlock PDF” tool.",
   "error-abrir": "Couldn’t open the PDF",
   "error-guardar": "Couldn’t save the form",
@@ -195,22 +199,42 @@ const avisar = (texto) => { aviso.textContent = texto; aviso.style.display = tex
 
 function tipoDe(campo) {
   if (campo instanceof PDFLib.PDFTextField) return 'texto';
-  if (campo instanceof PDFLib.PDFCheckBox) return 'casilla';
+  // Casillas con un mismo nombre y valores distintos (Sí / No): son excluyentes, se elige una.
+  if (campo instanceof PDFLib.PDFCheckBox) return new Set(marcasDe(campo)).size > 1 ? 'grupo' : 'casilla';
   if (campo instanceof PDFLib.PDFRadioGroup) return 'opcion';
   if (campo instanceof PDFLib.PDFDropdown) return 'desplegable';
   if (campo instanceof PDFLib.PDFOptionList) return 'lista';
   return null;   // botones y firmas no se rellenan
 }
 
-// Dónde está cada recuadro: página (desde 0) y rectángulo en puntos del PDF.
-function lugares(doc, campo) {
+const marcasDe = (campo) => campo.acroField.getWidgets().map((w) => w.getOnValue()).filter(Boolean);
+
+// Los campos del formulario. El texto con formato no lo sabe leer pdf-lib y haría fallar todo: se trata como texto simple.
+function camposDe(form) {
+  const lista = form.getFields();
+  for (const campo of lista) if (campo instanceof PDFLib.PDFTextField && campo.isRichFormatted()) campo.disableRichFormatting();
+  return lista;
+}
+
+// Opciones de un desplegable o lista: el PDF guarda un valor y muestra otro texto (o el mismo).
+const opcionesDe = (campo) => campo.acroField.getOptions().map((o) => ({ valor: o.value, texto: (o.display || o.value).decodeText() }));
+function elegidosDe(campo) {
+  const opciones = opcionesDe(campo);
+  return campo.acroField.getValues().map((v) => v.decodeText()).map((v) => (opciones.find((o) => o.valor.decodeText() === v) || { texto: v }).texto);
+}
+
+// En qué página (desde 0) está cada anotación.
+function paginasDeAnotaciones(doc) {
   const deAnotacion = new Map();
   doc.getPages().forEach((p, i) => {
     const anots = p.node.Annots();
     if (anots) for (let k = 0; k < anots.size(); k++) deAnotacion.set(anots.lookup(k), i);
   });
-  return campo.acroField.getWidgets().map((w) => ({ pagina: deAnotacion.get(w.dict), r: w.getRectangle() })).filter((l) => l.pagina !== undefined);
+  return deAnotacion;
 }
+const seVe = (w) => !(w.getFlags() & (2 | 32));   // ni «Hidden» ni «NoView»
+// Dónde está cada recuadro: página y rectángulo en puntos del PDF.
+const lugares = (deAnotacion, campo) => campo.acroField.getWidgets().map((w) => ({ pagina: deAnotacion.get(w.dict), r: w.getRectangle() })).filter((l) => l.pagina !== undefined);
 
 function control(campo, tipo) {
   if (tipo === 'texto') {
@@ -228,10 +252,20 @@ function control(campo, tipo) {
     return el;
   }
   const el = document.createElement('select');
-  const elegidos = tipo === 'opcion' ? [campo.getSelected()] : campo.getSelected();
+  if (tipo === 'grupo') {
+    const marcas = [...new Set(marcasDe(campo))], puesta = marcas.indexOf(campo.acroField.getValue());
+    el.add(new Option(t('sin-elegir'), ''));
+    marcas.forEach((m, i) => el.add(new Option(m.decodeText(), i)));
+    el.value = puesta < 0 ? '' : puesta;
+    return el;
+  }
+  const elegidos = tipo === 'opcion' ? [campo.getSelected()] : elegidosDe(campo);
+  const opciones = tipo === 'opcion' ? campo.getOptions() : opcionesDe(campo).map((o) => o.texto);
+  // Un desplegable puede traer escrito algo que no está entre sus opciones.
+  if (tipo === 'desplegable' && elegidos[0] && !opciones.includes(elegidos[0])) opciones.unshift(elegidos[0]);
   if (tipo === 'lista') el.multiple = campo.isMultiselect();
   if (!el.multiple) el.add(new Option(t('sin-elegir'), ''));
-  for (const o of campo.getOptions()) el.add(new Option(o, o, false, elegidos.includes(o)));
+  for (const o of opciones) el.add(new Option(o, o, false, elegidos.includes(o)));
   if (!el.multiple && !elegidos.filter(Boolean).length) el.value = '';
   return el;
 }
@@ -284,14 +318,17 @@ async function abrir(archivo) {
   resultado.classList.remove('visible');
   contCampos.textContent = '';
   try {
-    bytesActuales = await archivo.arrayBuffer();
+    const bytes = await archivo.arrayBuffer();
+    const doc = await PDFLib.PDFDocument.load(bytes);
+    if (mio !== turno) return;
+    bytesActuales = bytes;
     nombreActual = archivo.name.replace(/\.pdf$/i, '');
-    const doc = await PDFLib.PDFDocument.load(bytesActuales);
     const acro = doc.catalog.lookup(PDFLib.PDFName.of('AcroForm'));
     const xfa = acro && acro.has(PDFLib.PDFName.of('XFA'));
-    campos = doc.getForm().getFields().map((campo) => ({ nombre: campo.getName(), tipo: tipoDe(campo), campo, lugares: lugares(doc, campo) }))
-      .filter((c) => c.tipo && !c.campo.isReadOnly());
-    if (mio !== turno) return;
+    const todos = camposDe(doc.getForm()), deAnotacion = paginasDeAnotaciones(doc);
+    // `indice`: dos campos pueden tener el mismo nombre completo, así que al guardar no se buscan por él.
+    campos = todos.map((campo, indice) => ({ nombre: campo.getName(), indice, tipo: tipoDe(campo), campo, lugares: lugares(deAnotacion, campo) }))
+      .filter((c) => c.tipo && !c.campo.isReadOnly() && c.campo.acroField.getWidgets().some(seVe));
     if (!campos.length) { avisar(t(xfa ? 'con-xfa' : 'sin-campos')); return; }
     let paginaAnterior = -1;
     campos.forEach((c, i) => {
@@ -313,6 +350,7 @@ async function abrir(archivo) {
       etiqueta.append(texto, c.el);
       contCampos.appendChild(etiqueta);
     });
+    if (todos.some((campo) => campo instanceof PDFLib.PDFSignature && campo.acroField.dict.has(PDFLib.PDFName.of('V')))) avisar(t('con-firma'));
     trabajo.hidden = false;
     acciones.hidden = false;
     await dibujarPaginas(bytesActuales, mio);
@@ -331,6 +369,11 @@ function valorDe(c) {
 function poner(campo, c) {
   if (c.tipo === 'texto') campo.setText(c.el.value || undefined);
   else if (c.tipo === 'casilla') { if (c.el.checked) campo.check(); else campo.uncheck(); }
+  else if (c.tipo === 'grupo') {
+    const no = PDFLib.PDFName.of('Off'), marca = c.el.value === '' ? no : [...new Set(marcasDe(campo))][+c.el.value];
+    campo.acroField.dict.set(PDFLib.PDFName.of('V'), marca);
+    for (const w of campo.acroField.getWidgets()) w.setAppearanceState(w.getOnValue() === marca ? marca : no);
+  }
   else {
     const elegidos = [...c.el.selectedOptions].map((o) => o.value).filter(Boolean);
     if (!elegidos.length) campo.clear();
@@ -338,26 +381,49 @@ function poner(campo, c) {
   }
 }
 
+// pdf-lib guarda como valor el texto que se ve; el formulario espera el valor de la opción. Va después de dibujar el campo.
+function ponerValorDeOpcion(campo) {
+  const textos = campo.getSelected(), opciones = opcionesDe(campo);
+  const valores = textos.map((x) => (opciones.find((o) => o.texto === x) || {}).valor).filter(Boolean);
+  if (valores.length && valores.length === textos.length) campo.acroField.dict.set(PDFLib.PDFName.of('V'), valores.length === 1 ? valores[0] : campo.doc.context.obj(valores));
+}
+
+// Antes de fijar: cada recuadro queda con un solo aspecto, el que se ve. Los ocultos, los que no están en ninguna página y las
+// firmas vacías quedan en blanco (pdf-lib falla con unos y haría visibles los otros).
+function prepararParaFijar(doc, form) {
+  const { PDFName, PDFDict, PDFStream, PDFRef } = PDFLib;
+  const AP = PDFName.of('AP'), NORMAL = PDFName.of('N'), deAnotacion = paginasDeAnotaciones(doc), hojas = doc.getPages();
+  const vacio = doc.context.register(doc.context.formXObject([], { BBox: [0, 0, 0, 0] }));
+  for (const campo of form.getFields()) for (const w of campo.acroField.getWidgets()) {
+    const pagina = deAnotacion.get(w.dict);
+    let dentro = w.dict.lookup(AP), clave = NORMAL;
+    if (dentro instanceof PDFDict && dentro.lookup(NORMAL) instanceof PDFDict) { dentro = dentro.lookup(NORMAL); clave = w.getAppearanceState(); }
+    const aspecto = dentro instanceof PDFDict && clave ? dentro.get(clave) : null;
+    const sirve = pagina !== undefined && seVe(w) && aspecto instanceof PDFRef && doc.context.lookup(aspecto) instanceof PDFStream;
+    w.dict.set(AP, doc.context.obj({ N: sirve ? aspecto : vacio }));
+    w.dict.set(PDFName.of('P'), hojas[pagina || 0].ref);
+  }
+}
+
 // La fuente estándar del PDF solo escribe latino occidental: para lo demás se incrusta Noto Sans (griego, cirílico…).
+// Devuelve la fuente y si un texto se puede escribir con ella.
 async function fuentePara(doc, textos) {
   const estandar = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
   const cabe = (fuente, texto) => { try { fuente.encodeText(texto.replace(/[\r\n\t]/g, ' ')); return true; } catch (e) { return false; } };
-  if (textos.every((x) => cabe(estandar, x.texto))) return estandar;
+  if (textos.every((x) => cabe(estandar, x))) return { fuente: estandar, puede: () => true };
   if (!window.fontkit) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = URL_FONTKIT; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
   doc.registerFontkit(window.fontkit);
   const noto = await doc.embedFont(new Uint8Array(await (await fetch(URL_FUENTE)).arrayBuffer()), { subset: false });
   const letras = new Set(noto.getCharacterSet());
-  for (const x of textos) {
-    if ([...x.texto].some((ch) => !/[\r\n\t]/.test(ch) && !letras.has(ch.codePointAt(0)))) throw new Error(t('error-letras').replace('{campo}', x.campo));
-  }
-  return noto;
+  return { fuente: noto, puede: (texto) => [...texto].every((ch) => /[\r\n\t]/.test(ch) || letras.has(ch.codePointAt(0))) };
 }
 
 // pdf-lib guarda todos los objetos, también los que ya nada usa: el aspecto viejo de un campo seguiría dentro del archivo, con el
 // texto anterior. Se borra lo que no se alcanza desde la raíz del documento.
 function quitarSinUso(doc) {
-  const { PDFRef, PDFDict, PDFArray, PDFStream } = PDFLib;
-  const vivos = new Set(), pendientes = [doc.context.trailerInfo.Root, doc.context.trailerInfo.Info, doc.context.trailerInfo.Encrypt];
+  const { PDFRef, PDFDict, PDFArray, PDFStream, PDFInvalidObject } = PDFLib;
+  const { Root, Info, Encrypt, ID } = doc.context.trailerInfo;
+  const vivos = new Set(), pendientes = [Root, Info, Encrypt, ID];
   while (pendientes.length) {
     let o = pendientes.pop();
     if (o instanceof PDFRef) {
@@ -365,6 +431,8 @@ function quitarSinUso(doc) {
       vivos.add(o);
       o = doc.context.lookup(o);
     }
+    // Un objeto que pdf-lib no entendió se guarda tal cual: lo que nombra también se usa.
+    if (o instanceof PDFInvalidObject) for (const m of new TextDecoder('latin1').decode(o.data).matchAll(/(\d{1,10})\s+(\d{1,5})\s+R\b/g)) pendientes.push(PDFRef.of(+m[1], +m[2]));
     if (o instanceof PDFStream) o = o.dict;
     if (o instanceof PDFDict) for (const [, v] of o.entries()) pendientes.push(v);
     else if (o instanceof PDFArray) for (let i = 0; i < o.size(); i++) pendientes.push(o.get(i));
@@ -377,17 +445,24 @@ botonRellenar.addEventListener('click', async () => {
   resultado.classList.remove('visible');
   try {
     const doc = await PDFLib.PDFDocument.load(bytesActuales);
-    const form = doc.getForm();
-    const textos = campos.filter((c) => c.tipo !== 'casilla').map((c) => ({ campo: c.nombre, texto: c.tipo === 'texto' ? c.el.value : [...c.el.selectedOptions].map((o) => o.value).join(' ') }));
-    const fuente = await fuentePara(doc, textos);
-    for (const c of campos) if (valorDe(c) !== c.antes) poner(form.getField(c.nombre), c);
-    form.updateFieldAppearances(fuente);
-    if (document.getElementById('aplanar').checked) form.flatten({ updateFieldAppearances: false });
+    const form = doc.getForm(), todos = camposDe(form), fijo = document.getElementById('aplanar').checked;
+    const cambiados = new Map(campos.filter((c) => valorDe(c) !== c.antes).map((c) => [todos[c.indice], c]));
+    for (const [campo, c] of cambiados) poner(campo, c);
+    // Se redibujan los cambiados y los que no traían aspecto; los demás quedan como estaban, en el alfabeto que sea.
+    const textoDe = (campo) => (campo instanceof PDFLib.PDFTextField ? campo.getText() || '' : campo.getSelected && !(campo instanceof PDFLib.PDFRadioGroup) ? campo.getSelected().join(' ') : '');
+    const porDibujar = todos.filter((campo) => campo.needsAppearancesUpdate());
+    const { fuente, puede } = await fuentePara(doc, porDibujar.map(textoDe));
+    for (const campo of porDibujar) {
+      if (puede(textoDe(campo))) campo.defaultUpdateAppearances(fuente);
+      else if (fijo || cambiados.has(campo)) throw new Error(t('error-letras').replace('{campo}', () => campo.getName()));
+    }
+    for (const [campo, c] of cambiados) if (c.tipo === 'desplegable' || c.tipo === 'lista') ponerValorDeOpcion(campo);
+    if (fijo) { prepararParaFijar(doc, form); form.flatten({ updateFieldAppearances: false }); }
     await doc.flush();
     quitarSinUso(doc);
     const bytes = await doc.save({ updateFieldAppearances: false });
     enlaceDescarga.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    enlaceDescarga.download = nombreActual + '-relleno.pdf';
+    enlaceDescarga.download = nombreActual + t('sufijo-relleno') + '.pdf';
     resultado.classList.add('visible');
   } catch (error) {
     alert(t('error-guardar') + ': ' + detalleError(error));
