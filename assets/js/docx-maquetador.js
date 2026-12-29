@@ -81,6 +81,7 @@
       this.imagenes = new Map();
       this.sinNombre = 0;
       this.notas = [];          // notas al pie y finales citadas en el texto: { id, fin }
+      this.partesNotas = new Map();
       this.numeroNotaActual = 0;
       this.nParrafo = 0;  // párrafos leídos hasta ahora
       this.flotIzq = null; // último dibujo flotante a la izquierda: { borde (pt desde el margen), n (párrafo) }
@@ -212,7 +213,8 @@
         case 'instrText': { const c = contexto.campos[contexto.campos.length - 1]; if (c) c.instr += e.t; break; }
         case 'footnoteReference': case 'endnoteReference': {
           const n = d.notaNueva(e.a.id, e.n === 'endnoteReference');
-          if (n) salida.push({ t: 'texto', s: String(n), r: { ...r, alineacionVertical: 'superscript' } });
+          // data-nota: html-a-pdf.js pone la nota al pie de la hoja donde quede la llamada (las finales van al final).
+          if (n) salida.push({ t: 'texto', s: String(n), r: { ...r, alineacionVertical: 'superscript' }, nota: e.n === 'footnoteReference' ? n : undefined });
           break;
         }
         case 'footnoteRef': case 'endnoteRef':
@@ -386,7 +388,7 @@
     const sal = [];
     for (const it of items) {
       const ult = sal[sal.length - 1];
-      if (it.t === 'texto' && ult && ult.t === 'texto' && ult.r === it.r && ult.enlace === it.enlace) ult.s += it.s;
+      if (it.t === 'texto' && ult && ult.t === 'texto' && ult.r === it.r && ult.enlace === it.enlace && ult.nota === it.nota) ult.s += it.s;
       else sal.push({ ...it });
     }
     return sal;
@@ -410,7 +412,7 @@
     for (const it of agruparRuns(items)) {
       if (it.t === 'ancla') { html += `<a id="${esc(it.nombre)}"></a>`; continue; }
       if (it.enlace !== anclaEnlace) { cerrarEnlace(); if (it.enlace) { html += `<a href="${esc(it.enlace)}" style="color:inherit">`; anclaEnlace = it.enlace; } }
-      if (it.t === 'texto') html += `<span style="${cssRun(d, it.r, esDefecto, bajar)}">${conCasillas(it.s)}</span>`;
+      if (it.t === 'texto') html += `<span${it.nota ? ` data-nota="${it.nota}"` : ''} style="${cssRun(d, it.r, esDefecto, bajar)}">${conCasillas(it.s)}</span>`;
       else if (it.t === 'tab') html += `<span data-tab="1" style="${cssRun(d, it.r, false)};display:inline-block;white-space:pre">\t</span>`;
       else if (it.t === 'br') { const lado = { all: 'both', left: 'left', right: 'right' }[it.limpiar]; html += `<br${typeof lado === 'string' ? ` style="clear:${lado}"` : ''}>`; }
       else if (it.t === 'campo') html += `<span data-campo="${it.nombre}" style="${cssRun(d, it.r, false, bajar)}">1</span>`;
@@ -886,31 +888,45 @@
       if (previa && cfg.continua && previa.cfg.ancho === cfg.ancho && previa.cfg.alto === cfg.alto && !cfg.referencias.length) previa.partes.push({ columnas: cfg.columnas, html: t.html });
       else secciones.push({ cfg, partes: [{ columnas: cfg.columnas, html: t.html }], repetidos: await repetidosDe(d, cfg) });
     }
-    // Notas al pie y finales: al final del documento (Word las pone al pie de cada página).
+    // Notas al pie: cada sección lleva las suyas aparte (data-notas) y html-a-pdf.js las pone al pie de su hoja; en la vista
+    // previa se ven al final de la sección. Las notas finales van al final del documento.
     if (d.notas.length && secciones.length) {
+      for (const s of secciones) {
+        const texto = s.partes.map((p) => p.html).join('');
+        const citadas = d.notas.map((n, i) => ({ n, numero: i + 1 })).filter((x) => !x.n.fin && texto.includes(`data-nota="${x.numero}"`));
+        if (!citadas.length) continue;
+        const ancho = s.cfg.ancho - s.cfg.izquierda - s.cfg.derecha;
+        let notas = '<div data-notas="1"><div style="width:144pt;border-top:0.5pt solid #000000;margin-top:14pt;margin-bottom:6pt"></div>';
+        for (const x of citadas) notas += `<div data-nota-texto="${x.numero}">${await htmlNota(d, x.n, x.numero, ancho)}</div>`;
+        s.partes.push({ columnas: null, html: notas + '</div>' });
+      }
       const ultima = secciones[secciones.length - 1];
-      ultima.partes.push({ columnas: null, html: await htmlNotas(d, ultima.cfg.ancho - ultima.cfg.izquierda - ultima.cfg.derecha) });
+      const finales = d.notas.map((n, i) => ({ n, numero: i + 1 })).filter((x) => x.n.fin);
+      if (finales.length) {
+        let notas = '<div style="width:144pt;border-top:0.5pt solid #000000;margin-top:14pt;margin-bottom:6pt"></div>';
+        for (const x of finales) notas += await htmlNota(d, x.n, x.numero, ultima.cfg.ancho - ultima.cfg.izquierda - ultima.cfg.derecha);
+        ultima.partes.push({ columnas: null, html: notas });
+      }
     }
     if (typeof PptxTexto !== 'undefined' && PptxTexto.cargarFuentes) await PptxTexto.cargarFuentes([...d.fuentes.values()]);
     const html = await resolverTabulaciones(secciones.map((x) => htmlSeccion(x.cfg, x.partes, x.repetidos, modelo.ajustes.parImpar)).join(''), d);
     return { html, mensajes };
   }
 
-  async function htmlNotas(d, ancho) {
-    let html = '<div style="width:144pt;border-top:0.5pt solid #000000;margin-top:14pt;margin-bottom:6pt"></div>';
-    for (const tipo of [false, true]) {
-      const rel = [...d.rels.values()].find((r) => r.tipo.endsWith(tipo ? '/endnotes' : '/footnotes'));
-      const f = d.zip.file(rel ? rel.destino : tipo ? 'word/endnotes.xml' : 'word/footnotes.xml');
-      if (!f || !d.notas.some((n) => n.fin === tipo)) continue;
-      const raiz = DocxBase.arbol(await f.async('string'));
-      for (const [i, n] of d.notas.entries()) {
-        if (n.fin !== tipo) continue;
-        const nota = lista(raiz, tipo ? 'endnote' : 'footnote').find((x) => x.a.id === n.id);
-        if (!nota) continue;
-        d.numeroNotaActual = i + 1;
-        html += (await bloques(d, nota, ancho)).html;
-      }
+  async function htmlNota(d, n, numero, ancho) {
+    const tipo = n.fin;
+    const rel = [...d.rels.values()].find((r) => r.tipo.endsWith(tipo ? '/endnotes' : '/footnotes'));
+    const ruta = rel ? rel.destino : tipo ? 'word/endnotes.xml' : 'word/footnotes.xml';
+    // La parte de notas se lee una sola vez por documento.
+    if (!d.partesNotas.has(ruta)) {
+      const f = d.zip.file(ruta);
+      d.partesNotas.set(ruta, f ? DocxBase.arbol(await f.async('string')) : null);
     }
+    const raiz = d.partesNotas.get(ruta);
+    const nota = raiz && lista(raiz, tipo ? 'endnote' : 'footnote').find((x) => x.a.id === n.id);
+    if (!nota) return '';
+    d.numeroNotaActual = numero;
+    const { html } = await bloques(d, nota, ancho);
     d.numeroNotaActual = 0;
     return html;
   }

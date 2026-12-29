@@ -154,6 +154,7 @@
       const e = getComputedStyle(padre);
       // Número de página o total (PAGE/NUMPAGES): su valor se sabe al repartir las hojas.
       const campo = padre.closest('[data-campo]');
+      const llamada = padre.closest('[data-nota]');
       const estilo = {
         color: color(e.color) || PDFLib.rgb(0, 0, 0),
         tamano: parseFloat(e.fontSize),
@@ -192,6 +193,7 @@
         // `e`: el estilo del texto, compartido por todas las palabras del mismo nodo (con millones de palabras, copiarlo en cada una gasta cientos de MB).
         const pieza = { tipo: 'texto', x: r.left - origen.x, y: r.top - origen.y, ancho: r.width, alto: r.height, texto: m[0], e: estilo };
         if (campo) pieza.campo = campo.dataset.campo;
+        if (llamada) pieza.nota = llamada.dataset.nota;
         piezas.push(pieza);
       }
     }
@@ -202,7 +204,8 @@
   // queda partida (si una pieza es más alta que la página, se la corta igual),
   // o en un salto forzado. Las piezas van ordenadas por y: un libro tiene
   // cientos de miles de palabras y recorrerlas todas por cada corte no termina.
-  function calcularCortes(ordenadas, altoContenido, altoTotal, saltos) {
+  // `reserva(desde, hasta)`: alto que ocupan al pie las notas citadas entre esos dos puntos (0 sin notas).
+  function calcularCortes(ordenadas, altoContenido, altoTotal, saltos, reserva = () => 0) {
     // Márgenes más altos que la hoja (un archivo armado a propósito) dejaban el alto en 0 o negativo y el
     // bucle de abajo no avanzaba nunca: cada hoja tiene al menos 1 px de contenido.
     if (!(altoContenido >= 1)) altoContenido = Math.max(altoTotal, 1);
@@ -212,8 +215,12 @@
     let inicio = 0;
     // 1 px de tolerancia: el alto calculado de una hoja A4 (1122,53) y el medido
     // (1122,53125) difieren en milésimas y agregaban una hoja en blanco.
-    while (inicio + altoContenido < altoTotal - 1 || forzados.some((f) => f > inicio + 1)) {
-      const limite = inicio + altoContenido;
+    while (inicio + altoContenido - reserva(inicio, altoTotal) < altoTotal - 1 || forzados.some((f) => f > inicio + 1)) {
+      // Las notas de la hoja le quitan alto: se achica hasta que el texto y sus notas entren juntos.
+      const lleno = inicio + altoContenido;
+      let limite = lleno;
+      for (let vuelta = 0; vuelta < 60 && limite - inicio + reserva(inicio, limite) > altoContenido + 1; vuelta++) limite = Math.min(lleno - reserva(inicio, limite), limite - 2);
+      limite = Math.max(limite, inicio + altoContenido * 0.2);
       const forzado = forzados.find((f) => f > inicio + 1 && f <= limite);
       let corte = forzado ?? limite;
       if (forzado === undefined) {
@@ -388,6 +395,18 @@
         return { el, tipo: el.dataset.repetido, cual: el.dataset.cual, dist: parseFloat(el.dataset.dist || '0') / PX_A_PT, x: e.left - r.left, ancho: e.width, alto: e.height };
       }) : [];
       for (const rep of repetidos) rep.el.style.display = 'none';
+      // Notas al pie (data-notas): se miden, se esconden del texto y se dibujan al pie de la hoja que las cita.
+      const bloqueNotas = elemento.querySelector(':scope > [data-notas]');
+      const notas = new Map();
+      let altoSeparador = 0;
+      if (bloqueNotas) {
+        const textos = [...bloqueNotas.querySelectorAll(':scope > [data-nota-texto]')];
+        const separador = bloqueNotas.firstElementChild;
+        altoSeparador = separador && !separador.dataset.notaTexto ? separador.getBoundingClientRect().height + 20 : 0; // 14pt y 6pt de margen
+        const ancho = bloqueNotas.getBoundingClientRect().width, x = bloqueNotas.getBoundingClientRect().left - r.left;
+        for (const el of textos) notas.set(el.dataset.notaTexto, { el, alto: el.getBoundingClientRect().height, x, ancho });
+        bloqueNotas.style.display = 'none';
+      }
       const origen = { x: r.left, y: r.top + margenArriba };
       const { piezas, saltos } = recogerPiezas(elemento, origen);
       const fondos = piezas.filter((p) => p.tipo === 'fondo');
@@ -413,7 +432,14 @@
         }
         altoTotal = Math.max(fondo, 1);
       }
-      const cortes = calcularCortes(ordenadas, altoContenido, altoTotal, saltos.filter((y) => y > 0));
+      // Cada nota se reserva una vez, en la hoja de su primera llamada.
+      const llamadas = notas.size ? ordenadas.filter((p) => p.nota && notas.has(p.nota)) : [];
+      const reserva = !llamadas.length ? undefined : (desde, hasta) => {
+        let alto = 0;
+        for (const p of llamadas) if (p.y >= desde && p.y < hasta) alto += notas.get(p.nota).alto;
+        return alto ? alto + altoSeparador : 0;
+      };
+      const cortes = calcularCortes(ordenadas, altoContenido, altoTotal, saltos.filter((y) => y > 0), reserva);
       // Cada pieza a su hoja una sola vez (lo de antes del primer corte, como un
       // encabezado, va a la primera).
       const porHoja = cortes.map(() => []);
@@ -422,7 +448,7 @@
         while (hojaActual + 1 < cortes.length && p.y >= cortes[hojaActual + 1]) hojaActual++;
         porHoja[hojaActual].push(p);
       }
-      grupos.push({ pagina, margenArriba: margenSuperior, margenOriginal: margenArriba, fondos, cortes, porHoja, repetidos, r });
+      grupos.push({ pagina, margenArriba: margenSuperior, margenInferior, margenOriginal: margenArriba, fondos, cortes, porHoja, repetidos, r, bloqueNotas, notas, altoSeparador });
     }
     const totalHojas = grupos.reduce((a, g) => a + g.cortes.length, 0);
 
@@ -447,6 +473,24 @@
         for (const p of porHoja[i]) if (p.campo) p.texto = p.campo === 'NUMPAGES' ? String(totalHojas) : String(numeroHoja);
         await pintar(hoja, [...fondos, ...porHoja[i]], aX, aY, { desde, hasta, primera: i === 0, margenArriba: margenOriginal });
 
+        // Notas al pie de esta hoja: la raya y los textos, pegados al margen de abajo.
+        const citadas = [...new Set(porHoja[i].map((p) => p.nota).filter((n) => n && g.notas.has(n)))];
+        if (citadas.length) {
+          g.bloqueNotas.style.display = '';
+          const altoNotas = citadas.reduce((a, n) => a + g.notas.get(n).alto, 0) + g.altoSeparador;
+          let arriba = altoPx - g.margenInferior - altoNotas + g.altoSeparador;
+          const primera = g.notas.get(citadas[0]);
+          hoja.drawLine({ start: { x: primera.x * PX_A_PT, y: altoHoja - (arriba - 8) * PX_A_PT }, end: { x: (primera.x + 192) * PX_A_PT, y: altoHoja - (arriba - 8) * PX_A_PT }, thickness: 0.5 });
+          for (const n of citadas) {
+            const nota = g.notas.get(n);
+            const e = nota.el.getBoundingClientRect();
+            const { piezas: pn } = recogerPiezas(nota.el, { x: e.left, y: e.top });
+            const y0 = arriba;
+            await pintar(hoja, pn.sort((a, b) => (a.tipo === 'fondo' ? 0 : 1) - (b.tipo === 'fondo' ? 0 : 1)), (x) => (nota.x + x) * PX_A_PT, (y) => altoHoja - (y0 + y) * PX_A_PT, null);
+            arriba += nota.alto;
+          }
+          g.bloqueNotas.style.display = 'none';
+        }
         // Encabezado y pie de esta hoja: el de la primera página, el de las pares o el normal.
         for (const tipo of ['encabezado', 'pie']) {
           const candidatos = repetidos.filter((x) => x.tipo === tipo);
