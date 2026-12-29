@@ -73,6 +73,8 @@ function dentroDePre(nodo, raiz) {
   return raiz.tagName === 'PRE';
 }
 
+const BLOQUES_INTERIORES = /^(P|DIV|LI|UL|OL|TABLE|TR|H[1-6]|BLOCKQUOTE|PRE|SECTION|ARTICLE)$/;
+
 // omitirListas: en un <li>, las sublistas (<ul>/<ol> anidadas) se
 // convierten aparte, como párrafos de nivel siguiente; si no se omiten, su
 // texto quedaba pegado al del ítem padre.
@@ -80,9 +82,23 @@ async function extraerRuns(elementoBloque, omitirListas, nodos) {
   const runs = [];
   const originales = new Map(); // run de texto fuera de <pre> → su texto antes de colapsar los saltos
   const saltos = new Set(); // runs de un <br>
+  // Un bloque dentro del bloque (varios <p> en un <li>, una tabla dentro de una celda) no puede quedar pegado al texto
+  // de al lado: queda pendiente un salto de línea (o una tabulación entre celdas), que se escribe antes del texto siguiente.
+  let pendiente = '';
+  const separar = () => {
+    if (pendiente && runs.some((r) => r.imagen || (r.texto && r.texto.trim()))) {
+      const anterior = runs[runs.length - 1];
+      if (originales.has(anterior)) anterior.texto = anterior.texto.replace(/ +$/, '');
+      const run = { texto: pendiente };
+      if (pendiente === '\n') saltos.add(run);
+      runs.push(run);
+    }
+    pendiente = '';
+  };
   async function recorrer(nodo) {
     if (nodo.nodeType === Node.TEXT_NODE) {
-      if (nodo.textContent === '') return;
+      if (nodo.textContent === '' || (pendiente && !nodo.textContent.trim())) return;
+      separar();
       const formato = leerFormatoDeAncestros(nodo, elementoBloque);
       const pre = dentroDePre(nodo, elementoBloque);
       const run = { texto: pre ? nodo.textContent : nodo.textContent.replace(SALTO_HTML, ' '), ...formato };
@@ -92,6 +108,7 @@ async function extraerRuns(elementoBloque, omitirListas, nodos) {
     }
     if (nodo.nodeType === Node.ELEMENT_NODE) {
       if (nodo.tagName === 'BR') {
+        separar();
         const run = { texto: '\n' };
         saltos.add(run);
         runs.push(run);
@@ -99,14 +116,19 @@ async function extraerRuns(elementoBloque, omitirListas, nodos) {
       }
       if (nodo.tagName === 'IMG') {
         const imageRun = await crearImageRunDesdeImg(nodo);
-        if (imageRun) runs.push(imageRun);
+        if (imageRun) { separar(); runs.push(imageRun); }
         return;
       }
       if (omitirListas && (nodo.tagName === 'UL' || nodo.tagName === 'OL')) return;
+      const esCelda = nodo.tagName === 'TD' || nodo.tagName === 'TH';
+      if (esCelda) { if (nodo.previousElementSibling && pendiente !== '\n') pendiente = '\t'; }
+      else if (BLOQUES_INTERIORES.test(nodo.tagName)) pendiente = '\n';
       const desde = runs.length;
       for (const hijo of nodo.childNodes) {
         await recorrer(hijo);
       }
+      if (esCelda) { if (pendiente === '\n') pendiente = ''; } // el párrafo de una celda no parte la fila
+      else if (BLOQUES_INTERIORES.test(nodo.tagName)) pendiente = '\n';
       // Un enlace a una página o a un correo (los internos, como una nota al pie, quedan como texto).
       const direccion = nodo.tagName === 'A' ? (nodo.getAttribute('href') || '').trim() : '';
       if (/^(https?:|mailto:)/i.test(direccion)) {
