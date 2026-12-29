@@ -969,6 +969,19 @@ async function unirPaquetesEpub(paquetes, { titulo, autor }) {
     nodo.textContent = nombre;
     base.opf.getElementsByTagNameNS(NS_OPF_EPUB, 'metadata')[0].appendChild(nodo);
   }
+  // Si los libros están en distintos idiomas, se declaran todos (el del primero sigue siendo el principal).
+  const metadatos = base.opf.getElementsByTagNameNS(NS_OPF_EPUB, 'metadata')[0];
+  const idiomas = new Set([...base.opf.getElementsByTagNameNS(NS_DC_EPUB, 'language')].map((e) => e.textContent.trim().toLowerCase()));
+  for (const { paquete } of libros.slice(1)) {
+    for (const e of paquete.opf.getElementsByTagNameNS(NS_DC_EPUB, 'language')) {
+      const idioma = e.textContent.trim();
+      if (!idioma || idiomas.has(idioma.toLowerCase())) continue;
+      idiomas.add(idioma.toLowerCase());
+      const nodo = base.opf.createElementNS(NS_DC_EPUB, 'dc:language');
+      nodo.textContent = idioma;
+      metadatos.appendChild(nodo);
+    }
+  }
   // La descripción del primer libro no describe la unión.
   [...base.opf.getElementsByTagNameNS(NS_DC_EPUB, 'description')].forEach((e) => quitarMetadatoEpub(base, e));
   await nuevoIdentificadorEpub(base);
@@ -1015,7 +1028,22 @@ async function repararPaqueteEpub(archivo) {
   for (const ref of hijosDirectosEpub(spine, 'itemref')) {
     if (!vistos.has(ref.getAttribute('idref'))) { spine.removeChild(ref); arreglos.push('spine'); }
   }
-  if (!(await capitulosDePaqueteEpub(paquete)).length) throw new Error(textoEpub('epub-sin-contenido', 'No se encontró contenido legible dentro del EPUB.'));
+  const capitulos = await capitulosDePaqueteEpub(paquete);
+  if (!capitulos.length) throw new Error(textoEpub('epub-sin-contenido', 'No se encontró contenido legible dentro del EPUB.'));
+  // Una imagen que el capítulo pide y el libro no trae: se quita y queda su texto alternativo (si lo tiene).
+  for (const capitulo of capitulos) {
+    try {
+      const doc = await documentoDePaqueteEpub(paquete, capitulo.ruta);
+      for (const img of [...doc.getElementsByTagNameNS('*', 'img'), ...doc.getElementsByTagNameNS('*', 'image')]) {
+        const src = img.getAttribute('src') || img.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || img.getAttribute('href') || '';
+        if (!src || /^(https?:|data:)/i.test(src)) continue;
+        const ruta = rutaDesdeHrefEpub(carpetaDeRutaEpub(capitulo.ruta), src);
+        if (ruta && zip.file(ruta)) continue;
+        img.replaceWith(doc.createTextNode(img.getAttribute('alt') || ''));
+        arreglos.push('imagen');
+      }
+    } catch (errorCapitulo) { /* un capítulo que no se puede leer como XML queda como estaba */ paquete.docs.delete(capitulo.ruta); }
+  }
   try {
     await ajustarIndicesEpub(paquete);
   } catch (errorIndice) {
