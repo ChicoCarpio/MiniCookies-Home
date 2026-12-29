@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="titulo-pagina">Unir varios Word en uno gratis — Mini Cookies</title>
+<meta name="description" data-i18n-attr="content:meta-descripcion" content="Combiná varios documentos Word (.docx, .doc u .odt) en uno solo, cada uno empezando en una página nueva, gratis y sin subir tus archivos a ningún servidor.">
+<link rel="icon" type="image/png" href="../marca-logo/minicookies_galleta.png">
+<link rel="stylesheet" href="../assets/css/estilos.css">
+<link rel="stylesheet" href="../assets/css/fondo-decorativo.css">
+<script>(function(){try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>
+window.i18nPagina = {
+  es: {
+  "archivo-audio": "audio.wav",
+  "titulo-pagina": "Convertidor de audio gratis: WAV, FLAC, Opus y AAC — Mini Cookies",
+  "meta-descripcion": "Convertí audio a WAV, FLAC, Opus o AAC en tu navegador, gratis y sin subir tus archivos a ningún servidor.",
+  "h1": "Convertidor de audio",
+  "intro": "Elegí uno o más archivos de audio (o videos: se toma su sonido) y el formato de salida.",
+  "zona-arrastre": "🎵 Arrastrá tus audios acá o hacé clic para elegirlos",
+  "campo-formato": "Formato de salida",
+  "formato-wav": "WAV 16 bits",
+  "formato-wav24": "WAV 24 bits",
+  "formato-flac": "FLAC (sin pérdida)",
+  "formato-opus": "Opus (.ogg)",
+  "formato-aac": "AAC (.aac)",
+  "campo-frecuencia": "Frecuencia",
+  "como-original": "Como el original",
+  "campo-canales": "Canales",
+  "canales-original": "Como el original",
+  "canales-mono": "Mono",
+  "campo-calidad": "Calidad",
+  "boton-convertir": "Convertir",
+  "progreso": "Convirtiendo {nombre}… {pct}%",
+  "descargar": "Descargar {nombre}",
+  "error-leer": "El navegador no pudo leer el sonido de «{nombre}»: puede estar dañado o usar un formato que no admite.",
+  "sin-codificador": "Este navegador no puede crear ese formato. Elegí WAV o FLAC.",
+  "limitaciones-titulo": "Limitaciones",
+  "limite1": "No crea MP3 (sí los lee).",
+  "limite2": "Opus y AAC dependen del navegador; WAV y FLAC funcionan en todos.",
+  "limite3": "FLAC sale en 16 bits. Los archivos muy largos (varias horas) pueden no caber en la memoria.",
+  "guia-titulo": "Cómo convertir audio en el navegador",
+  "guia-intro": "Para pasar una grabación a un formato que pesa menos, o a uno que pide otro programa, sin instalar nada.",
+  "guia-paso-1": "Arrastrá los archivos a la zona de arriba.",
+  "guia-paso-2": "Elegí el formato: FLAC conserva todo y ocupa menos que WAV; Opus y AAC ocupan mucho menos con una pérdida pequeña.",
+  "guia-paso-3": "Tocá «Convertir» y descargá cada resultado.",
+  "guia-p1": "¿Se suben mis grabaciones?",
+  "guia-r1": "No, la conversión se hace en tu navegador.",
+  "guia-p2": "¿Mejora el sonido al pasar a FLAC o WAV?",
+  "guia-r2": "No: se guarda lo que ya había en el original, sin perder nada más.",
+  "guia-p3": "¿Por qué no hay MP3 de salida?",
+  "guia-r3": "El navegador no lo crea y no usamos un codificador de otros para ese formato. AAC u Opus dan mejor calidad con el mismo tamaño."
+},
+  en: {
+  "archivo-audio": "audio.wav",
+  "titulo-pagina": "Free audio converter: WAV, FLAC, Opus and AAC — Mini Cookies",
+  "meta-descripcion": "Convert audio to WAV, FLAC, Opus or AAC in your browser, free and without uploading your files anywhere.",
+  "h1": "Audio converter",
+  "intro": "Pick one or more audio files (or videos: their sound is used) and the output format.",
+  "zona-arrastre": "🎵 Drag your audio here or click to choose it",
+  "campo-formato": "Output format",
+  "formato-wav": "WAV 16-bit",
+  "formato-wav24": "WAV 24-bit",
+  "formato-flac": "FLAC (lossless)",
+  "formato-opus": "Opus (.ogg)",
+  "formato-aac": "AAC (.aac)",
+  "campo-frecuencia": "Sample rate",
+  "como-original": "Same as original",
+  "campo-canales": "Channels",
+  "canales-original": "Same as original",
+  "canales-mono": "Mono",
+  "campo-calidad": "Quality",
+  "boton-convertir": "Convert",
+  "progreso": "Converting {nombre}… {pct}%",
+  "descargar": "Download {nombre}",
+  "error-leer": "The browser couldn’t read the sound of “{nombre}”: it may be damaged or use a format it doesn’t support.",
+  "sin-codificador": "This browser can’t create that format. Pick WAV or FLAC.",
+  "limitaciones-titulo": "Limitations",
+  "limite1": "It doesn’t create MP3 (it does read it).",
+  "limite2": "Opus and AAC depend on the browser; WAV and FLAC work everywhere.",
+  "limite3": "FLAC is written in 16 bits. Very long files (several hours) may not fit in memory.",
+  "guia-titulo": "How to convert audio in the browser",
+  "guia-intro": "To turn a recording into a smaller format, or one another program asks for, without installing anything.",
+  "guia-paso-1": "Drag the files onto the area above.",
+  "guia-paso-2": "Pick the format: FLAC keeps everything and is smaller than WAV; Opus and AAC are much smaller with a small loss.",
+  "guia-paso-3": "Click “Convert” and download each result.",
+  "guia-p1": "Are my recordings uploaded?",
+  "guia-r1": "No, the conversion happens in your browser.",
+  "guia-p2": "Does converting to FLAC or WAV improve the sound?",
+  "guia-r2": "No: it keeps what the original already had, without losing anything else.",
+  "guia-p3": "Why is there no MP3 output?",
+  "guia-r3": "The browser doesn’t create it and we don’t use a third-party encoder for it. AAC or Opus give better quality at the same size."
+}
+};
+</script>
+</head>
+<body>
+
+<div id="fondoDecorativo"></div>
+
+<header class="sitio">
+  <div class="marca"><a href="../index.html"><img src="../marca-logo/mini-cookies-logo-horizontal.png" alt="Mini Cookies" class="logo-marca"><div class="texto-marca" aria-hidden="true">Mini<span>Cookies</span></div></a></div>
+  <nav class="sitio"><a href="../generales.html" data-i18n="nav-cat-generales">Herramientas generales</a>  <button class="boton-tema" id="botonIdioma" title="Switch to English">EN</button>
+  <button class="boton-tema" id="botonTema" aria-label="Cambiar a modo oscuro" data-i18n-attr="aria-label:tema-aria;title:tema-title" title="Cambiar tema">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <h1 data-i18n="h1">Convertidor de audio</h1>
+  <p data-i18n="intro">Elegí uno o más archivos de audio (o videos: se toma su sonido) y el formato de salida.</p>
+
+  <div class="panel-herramienta">
+    <div class="zona-arrastre" id="zonaArrastre">
+      <span data-i18n="zona-arrastre">🎵 Arrastrá tus audios acá o hacé clic para elegirlos</span>
+      <input type="file" id="entradaArchivos" accept="audio/*,video/*,.flac,.ogg,.opus,.m4a,.mp3,.wav" multiple hidden>
+    </div>
+    <ul class="lista-archivos" id="listaArchivos"></ul>
+    <div class="controles">
+      <label class="campo"><span data-i18n="campo-formato">Formato de salida</span>
+        <select id="formato"><option value="wav" data-i18n="formato-wav">WAV 16 bits</option><option value="wav24" data-i18n="formato-wav24">WAV 24 bits</option><option value="flac" data-i18n="formato-flac">FLAC (sin pérdida)</option><option value="opus" data-i18n="formato-opus">Opus (.ogg)</option><option value="aac" data-i18n="formato-aac">AAC (.aac)</option></select>
+      </label>
+      <label class="campo"><span data-i18n="campo-frecuencia">Frecuencia</span>
+        <select id="frecuencia"><option value="0" data-i18n="como-original">Como el original</option><option value="48000">48 kHz</option><option value="44100">44,1 kHz</option><option value="22050">22,05 kHz</option><option value="16000">16 kHz</option></select>
+      </label>
+      <label class="campo"><span data-i18n="campo-canales">Canales</span>
+        <select id="canales"><option value="0" data-i18n="canales-original">Como el original</option><option value="1" data-i18n="canales-mono">Mono</option></select>
+      </label>
+      <label class="campo" id="campoCalidad" hidden><span data-i18n="campo-calidad">Calidad</span>
+        <select id="calidad"><option value="64000">64 kbps</option><option value="96000">96 kbps</option><option value="128000" selected>128 kbps</option><option value="192000">192 kbps</option></select>
+      </label>
+      <button class="boton" id="botonConvertir" disabled data-i18n="boton-convertir">Convertir</button>
+    </div>
+    <p id="progreso" style="color:var(--texto-suave); display:none;"></p>
+    <p id="aviso" style="color:#b45309; display:none;"></p>
+    <ul class="lista-archivos" id="salidas"></ul>
+  </div>
+
+  <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
+
+  <div class="panel-herramienta">
+    <h3 style="margin-top:0;" data-i18n="limitaciones-titulo">Limitaciones</h3>
+    <ul style="color:var(--texto-suave);">
+      <li data-i18n="limite1">No crea MP3 (sí los lee).</li>
+      <li data-i18n="limite2">Opus y AAC dependen del navegador; WAV y FLAC funcionan en todos.</li>
+      <li data-i18n="limite3">FLAC sale en 16 bits. Los archivos muy largos (varias horas) pueden no caber en la memoria.</li>
+    </ul>
+  </div>
+
+  <section class="guia-uso">
+    <h2 data-i18n="guia-titulo">Cómo convertir audio en el navegador</h2>
+    <p data-i18n="guia-intro">Para pasar una grabación a un formato que pesa menos, o a uno que pide otro programa, sin instalar nada.</p>
+    <h3 data-i18n="guia-pasos">Paso a paso</h3>
+    <ol>
+      <li data-i18n="guia-paso-1">Arrastrá los archivos a la zona de arriba.</li>
+      <li data-i18n="guia-paso-2">Elegí el formato: FLAC conserva todo y ocupa menos que WAV; Opus y AAC ocupan mucho menos con una pérdida pequeña.</li>
+      <li data-i18n="guia-paso-3">Tocá «Convertir» y descargá cada resultado.</li>
+    </ol>
+    <h3 data-i18n="guia-faq">Preguntas frecuentes</h3>
+    <details>
+      <summary data-i18n="guia-p1">¿Se suben mis grabaciones?</summary>
+      <p data-i18n="guia-r1">No, la conversión se hace en tu navegador.</p>
+    </details>
+    <details>
+      <summary data-i18n="guia-p2">¿Mejora el sonido al pasar a FLAC o WAV?</summary>
+      <p data-i18n="guia-r2">No: se guarda lo que ya había en el original, sin perder nada más.</p>
+    </details>
+    <details>
+      <summary data-i18n="guia-p3">¿Por qué no hay MP3 de salida?</summary>
+      <p data-i18n="guia-r3">El navegador no lo crea y no usamos un codificador de otros para ese formato. AAC u Opus dan mejor calidad con el mismo tamaño.</p>
+    </details>
+  </section>
+</main>
+
+<footer class="sitio">
+  <p data-i18n="footer-tagline">Mini Cookies — gratis, sin registro, sin subir tus archivos a ningún lado.</p>
+  <p><a href="../todas.html" data-i18n="footer-todas">Todas las herramientas</a> · <a href="../privacidad.html" data-i18n="footer-privacidad">Política de privacidad</a> · <a href="../terminos.html" data-i18n="footer-terminos">Términos de uso</a> · <a href="../creditos.html" data-i18n="footer-creditos">Créditos</a> · <a href="../acerca.html" data-i18n="footer-acerca">Acerca de</a> · <a href="../guias/index.html" data-i18n="footer-guias">Guías</a> · <a href="../contacto.html" data-i18n="footer-contacto">Contacto</a></p>
+</footer>
+
+<script src="../assets/js/audio-codificar.js"></script>
+<script src="../assets/js/seguridad-html.js"></script>
+<script src="../assets/js/zona-arrastre.js"></script>
+<script>
+const listaArchivos = document.getElementById('listaArchivos');
+const salidas = document.getElementById('salidas');
+const boton = document.getElementById('botonConvertir');
+const elFormato = document.getElementById('formato');
+const progreso = document.getElementById('progreso');
+const aviso = document.getElementById('aviso');
+const EXTENSIONES = { wav: 'wav', wav24: 'wav', flac: 'flac', opus: 'ogg', aac: 'aac' };
+const TIPOS = { wav: 'audio/wav', wav24: 'audio/wav', flac: 'audio/flac', opus: 'audio/ogg', aac: 'audio/aac' };
+
+let archivos = [];
+
+function actualizarLista() {
+  listaArchivos.innerHTML = '';
+  archivos.forEach((archivo, i) => {
+    const item = document.createElement('li');
+    item.innerHTML = `<span>${escaparHtml(archivo.name)}</span>`;
+    const quitar = document.createElement('button');
+    quitar.className = 'quitar';
+    quitar.textContent = '✕';
+    quitar.onclick = () => { archivos.splice(i, 1); actualizarLista(); };
+    item.appendChild(quitar);
+    listaArchivos.appendChild(item);
+  });
+  boton.disabled = !archivos.length;
+}
+
+// La frecuencia propia del archivo, cuando su cabecera la dice (WAV, FLAC, MP3, Ogg Vorbis); el navegador no la informa: remuestrea a la del contexto.
+function frecuenciaDe(b) {
+  const texto = (i, n) => String.fromCharCode(...b.subarray(i, i + n));
+  const le32 = (i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+  if (texto(0, 4) === 'RIFF' && texto(8, 4) === 'WAVE') {
+    for (let p = 12; p + 8 <= b.length && p < 65536; p += 8 + le32(p + 4) + (le32(p + 4) & 1)) if (texto(p, 4) === 'fmt ') return le32(p + 12);
+  }
+  if (texto(0, 4) === 'fLaC') return (b[18] << 12) | (b[19] << 4) | (b[20] >> 4);
+  if (texto(0, 4) === 'OggS') { const i = texto(0, 200).indexOf('\x01vorbis'); if (i >= 0) return le32(i + 12); return 48000; }
+  let p = 0;
+  if (texto(0, 3) === 'ID3') p = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]);
+  for (const fin = Math.min(b.length - 3, p + 4096); p < fin; p++) {
+    if (b[p] !== 0xFF || (b[p + 1] & 0xE0) !== 0xE0 || (b[p + 1] & 6) !== 2) continue;
+    const version = (b[p + 1] >> 3) & 3, indice = (b[p + 2] >> 2) & 3;
+    if (version !== 1 && indice !== 3) return [44100, 48000, 32000][indice] / (version === 3 ? 1 : version === 2 ? 2 : 4);
+  }
+  return 48000;
+}
+
+async function leer(archivo, frecuenciaPedida, mono, formato) {
+  const bytes = await archivo.arrayBuffer();
+  let frecuencia = formato === 'opus' ? 48000 : frecuenciaPedida || frecuenciaDe(new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 1 << 20))) || 48000;
+  frecuencia = Math.min(192000, Math.max(8000, frecuencia));
+  let audio;
+  try { audio = await new OfflineAudioContext(1, 1, frecuencia).decodeAudioData(bytes); } catch (e) { throw new Error(t('error-leer').replace('{nombre}', archivo.name)); }
+  let canales = [];
+  for (let c = 0; c < audio.numberOfChannels; c++) canales.push(audio.getChannelData(c));
+  // Opus y AAC del navegador: hasta dos canales.
+  if (mono || ((formato === 'opus' || formato === 'aac') && canales.length > 2)) {
+    const suma = new Float32Array(audio.length), cuantos = mono ? canales.length : 2;
+    if (mono) {
+      for (const canal of canales) for (let i = 0; i < suma.length; i++) suma[i] += canal[i] / cuantos;
+      canales = [suma];
+    } else canales = canales.slice(0, 2);
+  }
+  return { canales, frecuencia };
+}
+
+elFormato.addEventListener('change', () => { document.getElementById('campoCalidad').hidden = elFormato.value !== 'opus' && elFormato.value !== 'aac'; });
+
+conectarZonaArrastre(document.getElementById('zonaArrastre'), document.getElementById('entradaArchivos'), (lista) => {
+  for (const archivo of lista) archivos.push(archivo);
+  actualizarLista();
+});
+
+boton.addEventListener('click', async () => {
+  boton.disabled = true;
+  aviso.style.display = 'none';
+  salidas.textContent = '';
+  progreso.style.display = 'block';
+  const formato = elFormato.value, bitrate = +document.getElementById('calidad').value;
+  const errores = [];
+  for (const archivo of archivos) {
+    const decir = (p) => { progreso.textContent = t('progreso').replace('{nombre}', archivo.name).replace('{pct}', Math.round(p * 100)); };
+    decir(0);
+    try {
+      const { canales, frecuencia } = await leer(archivo, +document.getElementById('frecuencia').value, document.getElementById('canales').value === '1', formato);
+      if ((formato === 'opus' || formato === 'aac') && !(await AudioCodificar.admite(formato, canales.length, frecuencia))) throw new Error(t('sin-codificador'));
+      await new Promise((listo) => setTimeout(listo, 0));
+      const bytes = formato === 'flac' ? AudioCodificar.flac(canales, frecuencia)
+        : formato === 'opus' ? await AudioCodificar.opus(canales, bitrate, decir)
+        : formato === 'aac' ? await AudioCodificar.aac(canales, frecuencia, bitrate, decir)
+        : AudioCodificar.wav(canales, frecuencia, formato === 'wav24' ? 24 : 16);
+      const nombre = archivo.name.replace(/\.[^.]+$/, '') + '.' + EXTENSIONES[formato];
+      const enlace = document.createElement('a');
+      enlace.href = URL.createObjectURL(new Blob([bytes], { type: TIPOS[formato] }));
+      enlace.download = nombre;
+      enlace.textContent = t('descargar').replace('{nombre}', nombre) + ' (' + (bytes.length / 1048576).toFixed(bytes.length < 104858 ? 2 : 1) + ' MB)';
+      const item = document.createElement('li');
+      item.appendChild(enlace);
+      salidas.appendChild(item);
+    } catch (error) {
+      errores.push(error.message);
+    }
+  }
+  if (errores.length) { aviso.textContent = errores.join(' '); aviso.style.display = 'block'; }
+  progreso.style.display = 'none';
+  boton.disabled = false;
+});
+</script>
+<script src="../assets/js/tema.js"></script>
+<script src="../assets/js/fondo-decorativo.js"></script>
+<script src="../assets/js/idioma.js"></script>
+</body>
+</html>

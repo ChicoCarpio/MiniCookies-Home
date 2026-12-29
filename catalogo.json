@@ -143,6 +143,7 @@
       "comparador-texto": "🔍",
       "contador-palabras": "📝",
       "dictado-voz": "🎙️",
+      "convertir-audio": "🎵",
       "enviar-archivos-qr": "📲",
       "extractor-contacto": "📇",
       "formateador-json": "🧾",
@@ -250,7 +251,9 @@
       { "id": "codigos", "es": "Códigos QR y de barras", "en": "QR and barcodes",
         "herramientas": ["generador-qr","lector-codigos","generador-codigo-barras"] },
       { "id": "texto", "es": "Texto y datos", "en": "Text and data",
-        "herramientas": ["contador-palabras","comparador-texto","convertidor-mayusculas","generador-lorem-ipsum","extractor-contacto","formateador-json","dictado-voz"] }
+        "herramientas": ["contador-palabras","comparador-texto","convertidor-mayusculas","generador-lorem-ipsum","extractor-contacto","formateador-json","dictado-voz"] },
+      { "id": "audio", "es": "Audio", "en": "Audio",
+        "herramientas": ["convertir-audio"] }
     ],
     "flujos": [
       { "id": "listos", "es": "Flujos listos", "en": "Ready-made flows",
@@ -375,6 +378,10 @@
       "es": ["Desbloquear PDF", "Quitar la contraseña de un PDF protegido (si la conocés)."],
       "en": ["Unlock PDF", "Remove the password from a protected PDF (if you know it)."],
       "palabras": ["abrir pdf con clave", "quitar clave", "pdf protegido", "unlock pdf"]
+    },
+    "convertir-audio": {
+      "es": ["Convertidor de audio", "Pasá audio a WAV, FLAC, Opus o AAC sin subirlo."],
+      "en": ["Audio converter", "Turn audio into WAV, FLAC, Opus or AAC without uploading it."]
     },
     "dictado-voz": {
       "es": ["Dictado por voz", "Grabá tu voz y convertila a texto, 100% en tu navegador — elegí entre modelo rápido o preciso."],
