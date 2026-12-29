@@ -40,13 +40,13 @@ self.addEventListener('message', (e) => {
   else pendientes.set(d.id, info);
 });
 
-// El tipo, el nombre y el tamaño los dice el otro dispositivo: un tipo raro o un
-// tamaño inválido haría fallar la descarga, así que se normalizan.
-const TIPO_VALIDO = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$/;
+// El nombre y el tamaño los dice el otro dispositivo: se normalizan.
 function respuesta(info) {
   info.puerto.postMessage('leyendo'); // el navegador ya pidió la descarga: esto sí confirma que arrancó
   const cabeceras = {
-    'Content-Type': TIPO_VALIDO.test(info.tipo || '') ? info.tipo : 'application/octet-stream',
+    // Siempre como datos, diga lo que diga el otro dispositivo: en este origen nada recibido se abre como página.
+    'Content-Type': 'application/octet-stream',
+    'X-Content-Type-Options': 'nosniff',
     'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(String(info.nombre || 'archivo')),
     'Cache-Control': 'no-store',
   };
@@ -59,7 +59,12 @@ self.addEventListener('fetch', (e) => {
   if (!m) return;
   const id = m[1];
   // Sondeo: la página comprueba que este service worker atiende las descargas antes de abrir una.
-  if (id === 'sondeo') { e.respondWith(new Response(null, { status: 204, headers: { 'X-MC-SW': '1' } })); return; }
+  if (id === 'sondeo') {
+    // En un iframe (como lo pide la página, que está fuera de su alcance) se contesta con un texto que se pueda leer.
+    const enMarco = e.request.mode === 'navigate';
+    e.respondWith(new Response(enMarco ? 'mc-sw' : null, { status: enMarco ? 200 : 204, headers: { 'X-MC-SW': '1', 'Content-Type': 'text/plain' } }));
+    return;
+  }
   if (pendientes.has(id)) {
     const info = pendientes.get(id);
     pendientes.delete(id);

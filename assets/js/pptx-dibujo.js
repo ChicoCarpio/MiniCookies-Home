@@ -59,6 +59,7 @@ const PptxDibujo = (() => {
           if (c.texto) for (const p of c.texto.parrafos) usos.push(...p.trozos, p.fin);
         }
         if (el.hijos) recorrer(el.hijos);
+        for (const s of el.encima || []) recorrer(s.elementos);
       }
     })(elementos);
     const imagenes = new Map();
@@ -110,6 +111,18 @@ const PptxDibujo = (() => {
         dibujarTabla(ctx, el, mapa({ x: 0, y: 0, w: 914400, h: 914400 }).w / 914400, entorno);
       } else if (el.tipo === 'grafico') {
         dibujarGrafico(ctx, el, caja, entorno);
+        // Las formas dibujadas encima del gráfico, en EMU relativos a su esquina.
+        const W = el.xfrm.w, H = el.xfrm.h, kx = W ? caja.w / W : 1, ky = H ? caja.h / H : 1;
+        const mapaEncima = (x) => ({ x: x.x * kx, y: x.y * ky, w: x.w * kx, h: x.h * ky });
+        for (const s of el.encima || []) {
+          const lugar = { x: s.de.x * W, y: s.de.y * H, w: s.a ? (s.a.x - s.de.x) * W : s.tam.w, h: s.a ? (s.a.y - s.de.y) * H : s.tam.h };
+          // Girada entre 45° y 135° (o al otro lado), el ancla es la caja que ocupa ya acostada: ancho y alto van cambiados (medido en PowerPoint).
+          const acostado = { x: lugar.x + (lugar.w - lugar.h) / 2, y: lugar.y + (lugar.h - lugar.w) / 2, w: lugar.h, h: lugar.w };
+          for (const forma of s.elementos) {
+            const giro = (((forma.xfrm ? forma.xfrm.rot : 0) % 180) + 180) % 180;
+            dibujarElemento(ctx, { ...forma, xfrm: { ...(forma.xfrm || { rot: 0, flipH: false, flipV: false }), ...(giro >= 45 && giro < 135 ? acostado : lugar) } }, mapaEncima, entorno, null);
+          }
+        }
       } else if (el.tipo === 'grupo') {
         const h = el.xfrm.hijos || { x: el.xfrm.x, y: el.xfrm.y, w: el.xfrm.w, h: el.xfrm.h };
         const kx = h.w ? caja.w / h.w : 1, ky = h.h ? caja.h / h.h : 1;

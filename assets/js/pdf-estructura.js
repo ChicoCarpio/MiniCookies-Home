@@ -181,6 +181,12 @@
   // Artículos, preposiciones y conjunciones (es/en): una frase no termina en ellas.
   const PALABRAS_DE_ENLACE = new Set(('el la los las lo un una unos unas su sus mi mis tu tus al del de en y e o u a con por para sin sobre entre que como ' +
     'the a an of to in on at by for with and or but from into').split(' '));
+  // El renglón deja abierto un signo («<War», «(ver») que se cierra en el siguiente: la frase sigue, aunque la palabra empiece con mayúscula.
+  const PARES = [['<', '>'], ['«', '»'], ['(', ')'], ['[', ']'], ['“', '”']];
+  const quedaAbierto = (antes, despues) => PARES.some(([a, c]) => {
+    const i = antes.lastIndexOf(a);
+    return i >= 0 && antes.indexOf(c, i) < 0 && despues.includes(c) && (despues.indexOf(a) < 0 || despues.indexOf(c) < despues.indexOf(a));
+  });
   function anchoDentroDe(fragmento, trozo) {
     const texto = trozo.texto;
     if (!fragmento || !texto.trim()) return 0;
@@ -212,16 +218,98 @@
           else if (hueco > t.tamano * 0.15 && !/\s$/.test(r.corridas.at(-1)?.texto || '') && !/^\s/.test(texto)) texto = ' ' + texto;
         }
         const anterior = r.corridas.at(-1);
-        if (anterior && anterior.negrita === t.negrita && anterior.cursiva === t.cursiva && Math.abs(anterior.tamano - t.tamano) < 0.3 && anterior.familia === t.familia) {
+        if (anterior && anterior.negrita === t.negrita && anterior.cursiva === t.cursiva && Math.abs(anterior.tamano - t.tamano) < 0.3 && anterior.familia === t.familia && anterior.color === t.color) {
           anterior.texto += texto;
         } else {
-          r.corridas.push({ texto, negrita: t.negrita, cursiva: t.cursiva, tamano: t.tamano, familia: t.familia });
+          r.corridas.push({ texto, negrita: t.negrita, cursiva: t.cursiva, tamano: t.tamano, familia: t.familia, color: t.color });
         }
         fin = t.x + t.ancho;
       }
       r.corridas.at(-1).texto = r.corridas.at(-1).texto.replace(/\s+$/, '');
     }
     return renglones;
+  }
+
+  // Hoja a dos columnas: sin esto los renglones de las dos salen mezclados. Se busca un corredor vertical en el medio que casi
+  // ningún renglón cruce y con bastantes renglones de texto corrido a cada lado. Se cuenta por renglón, no por trozo: en un texto
+  // justificado cada palabra es un trozo y casi ninguna cruza, aunque todos los renglones sigan de largo.
+  // Devuelve null (una columna) o { x, grupos: [{ trozos, lleno }] } en orden de lectura: lo que cruza el corredor (un título a
+  // todo lo ancho, una figura, una tabla) separa franjas; en cada franja va primero la columna izquierda y después la derecha.
+  function gruposDeLectura(pagina) {
+    const { trozos, imagenes, ancho: anchoHoja } = pagina;
+    if (trozos.length < 16) return null;
+    // El detector de tablas descarta la prosa a dos columnas solo con bastantes renglones: de los últimos sale una tabla falsa (pocas
+    // filas, juntas como los renglones de un párrafo y con celdas largas).
+    const letra = [...trozos].map((t) => t.tamano).sort((a, b) => a - b)[trozos.length >> 1];
+    const esProsa = (t) => { const celdas = t.filas.flat(); return t.filas.length < 7 && (t.abajo - t.arriba) / t.filas.length < letra * 1.6 && celdas.filter((c) => c.length >= 25).length >= celdas.length * 0.5; };
+    const tablas = pagina.tablas.filter((t) => !esProsa(t));
+    const enTabla = (r) => tablas.some((t) => r.y - r.tamano * 0.3 >= t.arriba - 2 && r.y - r.tamano * 0.3 <= t.abajo + 2);
+    const renglones = armarRenglones(trozos), sueltos = renglones.filter((r) => !enTabla(r));
+    const cruza = (r, x) => r.trozos.some((t) => t.x < x + 3 && t.x + t.ancho > x - 3);
+    let mejor = null;
+    for (let x = anchoHoja * 0.38; x <= anchoHoja * 0.62; x += 4) {
+      const cruzan = sueltos.filter((r) => cruza(r, x)).length;
+      if (cruzan <= sueltos.length * 0.3 && (!mejor || cruzan < mejor.cruzan)) mejor = { x, cruzan };
+    }
+    if (!mejor) return null;
+    const x = mejor.x;
+    const deLado = sueltos.filter((r) => !cruza(r, x)).flatMap((r) => r.trozos);
+    for (const izquierda of [true, false]) {
+      const r = armarRenglones(deLado.filter((t) => t.x < x === izquierda));
+      const corridos = r.filter((q) => q.x1 - q.x0 > anchoHoja * 0.25 && !q.tabs.length).length;
+      if (r.length < 8 || corridos < r.length * 0.5) return null;
+    }
+    const grupos = [];
+    let izq = [], der = [], lleno = [];
+    const cerrar = () => { for (const [g, ancho] of [[izq], [der], [lleno, true]]) if (g.length) grupos.push({ trozos: g, lleno: !!ancho }); izq = []; der = []; lleno = []; };
+    const figuras = imagenes.filter((i) => i.x < x - 3 && i.x + i.ancho > x + 3 && i.ancho * i.alto <= anchoHoja * pagina.alto * 0.6).map((i) => i.y).sort((a, b) => a - b);
+    for (const r of renglones) {
+      if (figuras.length && r.y > figuras[0]) { cerrar(); while (figuras.length && r.y > figuras[0]) figuras.shift(); }
+      if (cruza(r, x) || enTabla(r)) { if (izq.length || der.length) cerrar(); lleno.push(...r.trozos); continue; }
+      if (lleno.length) cerrar();
+      for (const t of r.trozos) (t.x < x ? izq : der).push(t);
+    }
+    cerrar();
+    pagina.tablas = tablas;
+    return { x, grupos };
+  }
+
+  // Color de cada trozo de texto, mirando la hoja dibujada (el texto que da PDF.js no lo dice): el tono que más se repite
+  // entre lo que no es papel dentro de su caja. Solo se anota cuando no es negro ni gris oscuro.
+  async function leerColores(pagina, vista, trozos) {
+    const escala = Math.min(2, 2200 / Math.max(vista.width, vista.height));
+    const vp = pagina.getViewport({ scale: escala });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(vp.width));
+    canvas.height = Math.max(1, Math.round(vp.height));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await pagina.render({ canvasContext: ctx, viewport: vp }).promise;
+    for (const t of trozos) {
+      const x = Math.max(0, Math.floor(t.x * escala)), y = Math.max(0, Math.floor((t.y - t.tamano * 0.8) * escala));
+      const w = Math.min(canvas.width - x, Math.ceil(t.ancho * escala)), h = Math.min(canvas.height - y, Math.ceil(t.tamano * escala));
+      if (w < 2 || h < 2) continue;
+      const d = ctx.getImageData(x, y, w, h).data;
+      const veces = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        const k = ((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5);
+        const v = veces.get(k) || [0, 0, 0, 0];
+        v[0]++; v[1] += d[i]; v[2] += d[i + 1]; v[3] += d[i + 2];
+        veces.set(k, v);
+      }
+      const orden = [...veces.values()].sort((a, b) => b[0] - a[0]);
+      // El más repetido es el fondo; el texto es el más repetido de los que se le parecen poco.
+      const media = (v) => [v[1] / v[0], v[2] / v[0], v[3] / v[0]];
+      const fondo = media(orden[0]);
+      const tinta = orden.slice(1).filter((v) => v[0] > d.length / 4 / 100 && media(v).reduce((s, c, i) => s + Math.abs(c - fondo[i]), 0) > 150)[0];
+      if (!tinta || fondo.reduce((a, b) => a + b, 0) < 600) continue; // sobre fondo oscuro se deja en negro: en Word sería ilegible
+      const [r, g, b] = media(tinta).map(Math.round);
+      // Un gris en letra chica es el borde suavizado de una letra negra, no su color.
+      if (Math.max(r, g, b) - Math.min(r, g, b) < 60 && (Math.max(r, g, b) < 130 || t.tamano * escala < 16)) continue;
+      t.color = [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+    canvas.width = canvas.height = 0;
   }
 
   // Renglones → párrafos, con alineación y sangría según la columna de texto.
@@ -266,7 +354,9 @@
           // "en el / Calabozo" sigue siendo el mismo párrafo.)
           const ultimaPalabra = (finPrevio.split(/\s+/).at(-1) || '').toLowerCase().replace(/[^\p{L}]/gu, '');
           const alLimite = sobrante > -r.tamano * 0.6 && /^\p{Lu}/u.test(palabra) && !/[,;\-–]$/.test(finPrevio) && !PALABRAS_DE_ENLACE.has(ultimaPalabra);
-          const llenaba = previo.x1 > columna.x1 - anchoCol * 0.25 && sobrante < 0 && !alLimite;
+          // Con un signo abierto no importa lo que diga la medida: la frase sigue.
+          const abierto = quedaAbierto(previo.trozos.map((t) => t.texto).join(''), r.trozos.map((t) => t.texto).join(''));
+          const llenaba = previo.x1 > columna.x1 - anchoCol * 0.25 && (abierto || (sobrante < 0 && !alLimite));
           const margen = p.renglones.length > 1 ? p.renglones[1].x0 : r.x0;
           unir = huecoNormal && llenaba && Math.abs(r.x0 - margen) < r.tamano * 1.5;
         } else if (r.alineacion === 'centro') {
@@ -300,7 +390,7 @@
             else texto = ' ' + texto;
           }
           const ultima = p.corridas.at(-1);
-          if (ultima && ultima.negrita === c.negrita && ultima.cursiva === c.cursiva && Math.abs(ultima.tamano - c.tamano) < 0.3 && ultima.familia === c.familia) ultima.texto += texto;
+          if (ultima && ultima.negrita === c.negrita && ultima.cursiva === c.cursiva && Math.abs(ultima.tamano - c.tamano) < 0.3 && ultima.familia === c.familia && ultima.color === c.color) ultima.texto += texto;
           else p.corridas.push({ ...c, texto });
         });
       });
@@ -350,7 +440,15 @@
       const pagina = await pdf.getPage(n);
       const vista = pagina.getViewport({ scale: 1 });
       const graficos = await leerGraficos(pagina, vista, pdfjs); // primero: deja las fuentes cargadas
-      const trozos = await leerTexto(pagina, vista);
+      let trozos = await leerTexto(pagina, vista);
+      // opciones.ocr (Esfuerzo alto): una hoja sin texto (un escaneo, letras dibujadas como trazos) se lee con el OCR propio
+      let leidaConOcr = false;
+      if (!trozos.length && opciones.ocr) {
+        try { trozos = await opciones.ocr(pagina, vista); } catch (e) { console.warn('El OCR no pudo leer la hoja ' + n, e); trozos = []; }
+        leidaConOcr = trozos.length > 0;
+        if (leidaConOcr) graficos.imagenes = graficos.imagenes.filter((i) => i.ancho * i.alto < vista.width * vista.height * 0.6);
+      }
+      if (opciones.colores && trozos.length && !leidaConOcr) await leerColores(pagina, vista, trozos).catch(() => {});
       // Sin texto: si lo que hay son fotos (un escaneo), se usan tal cual; si hay
       // dibujos o nada extraíble, la página se guarda como imagen para no perderla.
       if (!trozos.length && (!graficos.imagenes.length || graficos.trazos > 40)) {
@@ -408,7 +506,15 @@
         const cx = (r.x0 + r.x1) / 2 / pagina.ancho, cy = (r.y - r.tamano * 0.3) / pagina.alto, m = 0.004;
         return ia.findIndex((b) => (b.cajas || []).some((c) => cx >= c[0] - m && cx <= c[2] + m && cy >= c[1] - m && cy <= c[3] + m));
       } : null;
-      const parrafos = armarParrafos(renglones, pagina.columna, columna.x0, bloqueDe);
+      // A dos columnas, cada grupo se arma con sus propios márgenes y van en orden de lectura.
+      const columnas = opciones.dispositor ? null : gruposDeLectura(pagina);
+      const parrafos = !columnas ? armarParrafos(renglones, pagina.columna, columna.x0, bloqueDe) : columnas.grupos.flatMap(({ trozos, lleno }) => {
+        const r = armarRenglones(trozos);
+        if (lleno) return armarParrafos(r, pagina.columna, columna.x0, bloqueDe);
+        const col = { x0: minimo(r, (q) => q.x0), x1: maximo(r, (q) => q.x1) + 4 };
+        return armarParrafos(r, col, col.x0 > pagina.ancho * 0.4 ? col.x0 : columna.x0, bloqueDe);
+      });
+      pagina.enColumnas = !!columnas;
       if (ia) for (const p of parrafos) {
         const votos = new Map();
         for (const r of p.renglones) { const k = bloqueDe(r); if (k >= 0) votos.set(k, (votos.get(k) || 0) + 1); }
@@ -427,7 +533,15 @@
       const sueltos = parrafos.filter((p) => { const k = tablaDe(p); if (k < 0) return true; usadas.add(k); return false; });
       // Imágenes: flotantes si comparten altura con texto que está a su lado; si no, en el flujo.
       const bloques = sueltos.map((p) => ({ tipo: 'parrafo', arriba: p.arriba, p }));
-      for (const k of usadas) bloques.push({ tipo: 'tabla', arriba: pagina.tablas[k].arriba, abajo: pagina.tablas[k].abajo, filas: pagina.tablas[k].filas });
+      // A dos columnas los párrafos ya van en orden de lectura: lo demás entra después del último que tiene arriba, en su lado.
+      const poner = (bloque, x0, x1) => {
+        if (!columnas) { bloques.push(bloque); return; }
+        const enSuLado = (b) => { const r = b.p.renglones[0]; return (r.x0 < columnas.x && x0 < columnas.x) || (r.x1 > columnas.x && x1 > columnas.x); };
+        let i = bloques.length;
+        while (i > 0 && !(bloques[i - 1].arriba <= bloque.arriba && (!bloques[i - 1].p || enSuLado(bloques[i - 1])))) i--;
+        bloques.splice(i, 0, bloque);
+      };
+      for (const k of usadas) poner({ tipo: 'tabla', arriba: pagina.tablas[k].arriba, abajo: pagina.tablas[k].abajo, filas: pagina.tablas[k].filas }, 0, pagina.ancho);
       for (const img of pagina.imagenes) {
         const pagCompleta = img.ancho * img.alto > pagina.ancho * pagina.alto * 0.6;
         const alLado = !pagCompleta && pagina.trozos.some((t) => t.y > img.y && t.y - t.tamano < img.y + img.alto && (t.x + t.ancho < img.x - 2 || t.x > img.x + img.ancho + 2));
@@ -435,9 +549,9 @@
           const ancla = sueltos.find((p) => p.abajo >= img.y) || sueltos.at(-1);
           if (ancla) { (ancla.flotantes ||= []).push(img); continue; }
         }
-        bloques.push({ tipo: 'imagen', arriba: img.y, img, pagCompleta });
+        poner({ tipo: 'imagen', arriba: img.y, img, pagCompleta }, img.x, img.x + img.ancho);
       }
-      bloques.sort((a, b) => a.arriba - b.arriba);
+      if (!pagina.enColumnas) bloques.sort((a, b) => a.arriba - b.arriba); // a dos columnas ya van en orden de lectura
       pagina.parrafos = parrafos;
       pagina.bloques = bloques;
     }

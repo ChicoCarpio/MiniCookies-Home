@@ -64,13 +64,17 @@
       const clave = disponible + '|' + (pag && pag.pagina) + '|' + (pag && pag.paginas);
       const previo = tablas.get(b);
       if (previo && previo.clave === clave) return previo.t;
-      const t = calcularTabla(b, disponible, pag);
-      tablas.set(b, { clave, t });
+      // Al cambiar de hoja (mismo ancho), las celdas sin PAGE ni NUMPAGES miden lo mismo: se reutilizan.
+      const celdas = previo && previo.disponible === disponible ? previo.celdas : new Map();
+      const t = calcularTabla(b, disponible, pag, celdas);
+      tablas.set(b, { clave, t, disponible, celdas });
       return t;
     }
     const tablas = new WeakMap();
 
-    function calcularTabla(b, disponible, pag) {
+    const celdaConCampo = (c) => c.bloques.some((x) => (x.tipo === 'p' ? (x.piezas || []).some((z) => z.t === 'campo' && (z.nombre === 'PAGE' || z.nombre === 'NUMPAGES')) : x.filas && (usaCampo(x, 'PAGE') || usaCampo(x, 'NUMPAGES'))));
+
+    function calcularTabla(b, disponible, pag, medidas) {
       const tbl = b.tbl || {};
       const margenesT = { top: 0, bottom: 0, left: 0, right: 0, ...(tbl.margenes || {}) };
       const nCols = b.nCols;
@@ -118,10 +122,15 @@
           const bd = bordesDe(c, 1, false);
           const mg = { ...margenesDe(c) }; mg.left += bd.left; mg.right += bd.right;
           let mn = 0, mx = 0;
-          for (const bl of c.bloques) {
-            if (bl.tipo !== 'p') continue;
-            const k = motor.contenido(bl, pag);
-            mn = Math.max(mn, k.min); mx = Math.max(mx, k.max);
+          const guardada = medidas.get(c);
+          if (guardada && guardada.min !== undefined) { mn = guardada.min; mx = guardada.max; }
+          else {
+            for (const bl of c.bloques) {
+              if (bl.tipo !== 'p') continue;
+              const k = motor.contenido(bl, pag);
+              mn = Math.max(mn, k.min); mx = Math.max(mx, k.max);
+            }
+            if (!celdaConCampo(c)) medidas.set(c, { min: mn, max: mx });
           }
           mins[c.col] = Math.max(mins[c.col], mn + mg.left + mg.right);
           maxs[c.col] = Math.max(maxs[c.col], mx + mg.left + mg.right);
@@ -159,7 +168,12 @@
           const bd = bordesDe(c, i, i === b.filas.length - 1);
           const mg = { ...margenesDe(c) }; mg.left += bd.left; mg.top += bd.top; mg.bottom += i === b.filas.length - 1 ? bd.bottom : 0; mg.right += bd.right;
           const w = sumaCols(cols, c.col, c.span);
-          const fl = flujo(c.bloques, Math.max(w - mg.left - mg.right, 1), pag);
+          const anchoTexto = Math.max(w - mg.left - mg.right, 1);
+          let m2 = medidas.get(c), fl = m2 && m2.ancho === anchoTexto ? m2.fl : null;
+          if (!fl) {
+            fl = flujo(c.bloques, anchoTexto, pag);
+            if (!celdaConCampo(c)) { if (!m2) medidas.set(c, m2 = {}); m2.ancho = anchoTexto; m2.fl = fl; }
+          }
           return { ...c, x: xs[c.col], ancho: w, mg, contenido: fl, alto: fl.alto + mg.top + mg.bottom };
         });
         let alto = 0;

@@ -13,6 +13,7 @@
 //               espaciado?: { antes, despues, linea, regla: 'minimo'|'exacto'|'auto' }, tabs?: [{ tipo, pos }],
 //               bordeAbajo?: { tam, color, espacio }, bordeIzquierda?: { tam, color, espacio }, saltoAntes?, lista?: { id, nivel, instancia? } | { vineta: true, nivel }, hijos: [run] }
 //   run     = { texto, negrita?, cursiva?, subrayado?, tamano?, fuente?, color?, enlace? }  // '\t' = tabulación, '\n' = salto de línea
+//             o { nota: { tipo: 'footnote'|'endnote', parrafos: [parrafo] } }  (nota al pie o final: la llamada va en ese lugar)
 //           | { salto: 'pagina' } | { campo: 'pagina'|'paginas', …formato }
 //           | { imagen: { datos: Uint8Array, tipo?, ancho, alto, flotante?: { x, y } } } // ancho/alto en px; x, y en EMU desde la hoja
 //   tabla   = { tipo: 'tabla', anchoPct, filas: [{ celdas: [{ hijos: [parrafo], span?: columnas que ocupa, vMerge?: 'abrir'|'continuar' }] }] }
@@ -165,7 +166,15 @@
         + `<w:r>${rpr}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${rpr}<w:t>1</w:t></w:r><w:r>${rpr}<w:fldChar w:fldCharType="end"/></w:r>`;
     }
 
+    // Notas al pie y finales: la llamada queda en el texto y su contenido va en footnotes.xml / endnotes.xml.
+    const notas = { footnote: [], endnote: [] };
     function run(r) {
+      if (r.nota) {
+        const tipo = r.nota.tipo === 'endnote' ? 'endnote' : 'footnote';
+        if (sinEnlaces) return ''; // ni el encabezado, ni el pie, ni otra nota admiten notas
+        const id = notas[tipo].push(r.nota.parrafos || []);
+        return `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:${tipo}Reference w:id="${id}"/></w:r>`;
+      }
       if (r.salto === 'pagina') return '<w:r><w:br w:type="page"/></w:r>';
       if (r.campo) return campo(r.campo === 'pagina' ? 'PAGE' : 'NUMPAGES', r);
       if (r.imagen) return dibujo(r.imagen);
@@ -271,6 +280,26 @@
     };
     if (doc.encabezado) bloque(doc.encabezado, 'w:hdr', 'word/header1.xml', 'header', 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml', 'header', 'rIdEnc');
     if (doc.pie) bloque(doc.pie, 'w:ftr', 'word/footer1.xml', 'footer', 'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml', 'footer', 'rIdPie');
+
+    for (const tipo of ['footnote', 'endnote']) {
+      if (!notas[tipo].length) continue;
+      const desde = medios.length;
+      sinEnlaces = true;
+      const separador = (clase, id, marca) => `<w:${tipo} w:type="${clase}" w:id="${id}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:${marca}/></w:r></w:p></w:${tipo}>`;
+      const llamada = `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:${tipo}Ref/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`;
+      const cuerpoNotas = notas[tipo].map((parrafos, i) => {
+        const ps = (parrafos.length ? parrafos : [{ hijos: [] }]).map((p, k) => {
+          const xml = parrafo({ espaciado: { despues: 0 }, ...p, hijos: (p.hijos || []).map((h) => (h.texto === undefined || h.tamano ? h : { ...h, tamano: 20 })) });
+          if (k) return xml;
+          return xml.startsWith('<w:p><w:pPr>') ? xml.replace('</w:pPr>', '</w:pPr>' + llamada) : xml.replace('<w:p>', '<w:p>' + llamada);
+        });
+        return `<w:${tipo} w:id="${i + 1}">${ps.join('')}</w:${tipo}>`;
+      }).join('');
+      sinEnlaces = false;
+      const imagenes = medios.map((x, i) => [x, i + 1]).slice(desde);
+      partes.push({ ruta: `word/${tipo}s.xml`, tipo: `application/vnd.openxmlformats-officedocument.wordprocessingml.${tipo}s+xml`, rid: tipo === 'footnote' ? 'rIdNot' : 'rIdFin', tipoRel: `${tipo}s`, imagenes,
+        xml: `${CABECERA}<w:${tipo}s xmlns:w="${NS_W}" xmlns:r="${NS_R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">${separador('separator', -1, 'separator')}${separador('continuationSeparator', 0, 'continuationSeparator')}${cuerpoNotas}</w:${tipo}s>` });
+    }
 
     const m = pagina.margen;
     const seccion = `<w:sectPr>${refs.join('')}<w:pgSz w:w="${entero(pagina.ancho)}" w:h="${entero(pagina.alto)}"/>`

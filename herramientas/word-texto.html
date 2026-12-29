@@ -24,7 +24,7 @@ window.i18nPagina = {
     'dir-texto-a-word': 'Texto → Word',
     'zona-arrastre-word': '📝 Arrastrá tu documento Word (.docx, .doc u .odt) acá o hacé clic para elegirlo',
     'boton-extraer': 'Extraer texto',
-    'ayuda-word-texto': 'Sale el texto del cuerpo del documento: párrafos, listas, cuadros de texto y tablas (con sus columnas alineadas). No salen los encabezados ni los pies de página, las notas al pie, los comentarios ni el texto de los SmartArt y gráficos. De un campo (número de página, fórmula) sale el último resultado que guardó Word.',
+    'ayuda-word-texto': 'Sale el texto del cuerpo del documento: párrafos, listas, cuadros de texto, SmartArt y tablas (con sus columnas alineadas). No salen los encabezados ni los pies de página, las notas al pie, los comentarios ni el texto de los gráficos. De un campo (número de página, fórmula) sale el último resultado que guardó Word.',
     'boton-extraer-procesando': 'Extrayendo...',
     'boton-copiar': 'Copiar texto',
     'boton-copiado': '¡Copiado!',
@@ -46,7 +46,7 @@ window.i18nPagina = {
     'guia-paso-2': 'En Word → Texto, arrastrá uno o varios documentos Word (.docx, .doc u .odt) a la zona y hacé clic en «Extraer texto». Con un solo archivo verás el texto en pantalla y podrás usar «Copiar texto» o «Descargar .txt» (texto-extraido.txt).',
     'guia-paso-3': 'Con varios documentos, el resultado es un ZIP (texto-desde-word.zip) con un .txt por cada documento y un resumen del lote.',
     'guia-paso-4': 'En Texto → Word, arrastrá un archivo .txt, escribí el «Nombre del archivo» (se propone el del .txt) y hacé clic en «Convertir a Word». Descargá con «Descargar Word».',
-    'guia-consejo-1': 'En Word → Texto sale el texto del cuerpo: párrafos, listas, cuadros de texto y tablas (en columnas alineadas, con una fila por renglón y una línea de guiones bajo el encabezado). No salen encabezados ni pies de página, notas al pie, comentarios ni el texto de SmartArt y gráficos. El botón «?» lo recuerda.',
+    'guia-consejo-1': 'En Word → Texto sale el texto del cuerpo: párrafos, listas, cuadros de texto, SmartArt y tablas (en columnas alineadas, con una fila por renglón y una línea de guiones bajo el encabezado). No salen encabezados ni pies de página, notas al pie, comentarios ni el texto de los gráficos. El botón «?» lo recuerda.',
     'guia-consejo-2': 'De los campos (número de página, fórmulas) sale el último resultado que guardó Word.',
     'guia-consejo-3': 'Al convertir un texto a Word, las líneas en blanco separan los párrafos y los saltos de línea simples se mantienen dentro del mismo párrafo.',
     'guia-consejo-4': 'Si aparece un aviso naranja de advertencias al extraer, algún elemento del documento puede no haberse extraído perfectamente: revisá el texto.',
@@ -71,7 +71,7 @@ window.i18nPagina = {
     'dir-texto-a-word': 'Text → Word',
     'zona-arrastre-word': '📝 Drag your Word document (.docx, .doc or .odt) here or click to choose it',
     'boton-extraer': 'Extract text',
-    'ayuda-word-texto': 'You get the text of the document body: paragraphs, lists, text boxes and tables (with their columns lined up). Headers and footers, footnotes, comments and the text of SmartArt and charts are left out. For a field (page number, formula) you get the last result Word saved.',
+    'ayuda-word-texto': 'You get the text of the document body: paragraphs, lists, text boxes, SmartArt and tables (with their columns lined up). Headers and footers, footnotes, comments and the text of charts are left out. For a field (page number, formula) you get the last result Word saved.',
     'boton-extraer-procesando': 'Extracting...',
     'boton-copiar': 'Copy text',
     'boton-copiado': 'Copied!',
@@ -93,7 +93,7 @@ window.i18nPagina = {
     'guia-paso-2': 'In Word → Text, drag one or more Word files (.docx, .doc or .odt) onto the area and click “Extract text”. With a single file you’ll see the text on screen and can use “Copy text” or “Download .txt” (extracted-text.txt).',
     'guia-paso-3': 'With several documents, the result is a ZIP (text-from-word.zip) with one .txt per document and a summary of the batch.',
     'guia-paso-4': 'In Text → Word, drag a .txt file, type the “File name” (the .txt’s name is suggested) and click “Convert to Word”. Download with “Download Word”.',
-    'guia-consejo-1': 'In Word → Text you get the body text: paragraphs, lists, text boxes and tables (in aligned columns, one row per line, with a line of dashes under the header). Headers and footers, footnotes, comments and the text of SmartArt and charts are left out. The “?” button reminds you of this.',
+    'guia-consejo-1': 'In Word → Text you get the body text: paragraphs, lists, text boxes, SmartArt and tables (in aligned columns, one row per line, with a line of dashes under the header). Headers and footers, footnotes, comments and the text of charts are left out. The “?” button reminds you of this.',
     'guia-consejo-2': 'For fields (page number, formulas) you get the last result Word saved.',
     'guia-consejo-3': 'When converting text to Word, blank lines separate paragraphs and single line breaks stay within the same paragraph.',
     'guia-consejo-4': 'If an orange warning notice appears when extracting, some element of the document may not have been extracted perfectly: check the text.',
@@ -141,7 +141,7 @@ window.i18nPagina = {
         <button class="boton" id="botonExtraer" disabled data-i18n="boton-extraer">Extraer texto</button>
         <span class="ayuda-tip">
           <button type="button" class="ayuda-boton" data-i18n-attr="aria-label:ayuda-etiqueta">?</button>
-          <span class="ayuda-burbuja" data-i18n="ayuda-word-texto">Sale el texto del cuerpo del documento: párrafos, listas, cuadros de texto y tablas (con sus columnas alineadas). No salen los encabezados ni los pies de página, las notas al pie, los comentarios ni el texto de los SmartArt y gráficos. De un campo (número de página, fórmula) sale el último resultado que guardó Word.</span>
+          <span class="ayuda-burbuja" data-i18n="ayuda-word-texto">Sale el texto del cuerpo del documento: párrafos, listas, cuadros de texto, SmartArt y tablas (con sus columnas alineadas). No salen los encabezados ni los pies de página, las notas al pie, los comentarios ni el texto de los gráficos. De un campo (número de página, fórmula) sale el último resultado que guardó Word.</span>
         </span>
       </div>
       <p id="advertencias" style="color:#b45309; display:none; font-size:0.85rem;"></p>
@@ -189,7 +189,7 @@ window.i18nPagina = {
     </ol>
     <h3 data-i18n="guia-consejos">Consejos</h3>
     <ul>
-      <li data-i18n="guia-consejo-1">En Word → Texto sale el texto del cuerpo: párrafos, listas, cuadros de texto y tablas (en columnas alineadas, con una fila por renglón y una línea de guiones bajo el encabezado). No salen encabezados ni pies de página, notas al pie, comentarios ni el texto de SmartArt y gráficos. El botón «?» lo recuerda.</li>
+      <li data-i18n="guia-consejo-1">En Word → Texto sale el texto del cuerpo: párrafos, listas, cuadros de texto, SmartArt y tablas (en columnas alineadas, con una fila por renglón y una línea de guiones bajo el encabezado). No salen encabezados ni pies de página, notas al pie, comentarios ni el texto de los gráficos. El botón «?» lo recuerda.</li>
       <li data-i18n="guia-consejo-2">De los campos (número de página, fórmulas) sale el último resultado que guardó Word.</li>
       <li data-i18n="guia-consejo-3">Al convertir un texto a Word, las líneas en blanco separan los párrafos y los saltos de línea simples se mantienen dentro del mismo párrafo.</li>
       <li data-i18n="guia-consejo-4">Si aparece un aviso naranja de advertencias al extraer, algún elemento del documento puede no haberse extraído perfectamente: revisá el texto.</li>

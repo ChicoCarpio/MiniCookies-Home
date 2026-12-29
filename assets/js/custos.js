@@ -199,8 +199,8 @@ const Custos = (() => {
   // Validación (14 fotos con varias hojas, 270 de una): 38 % -> 65 % (normal) y 68 % (alto), precisión 96 %. Los recortes de 2/3 y de
   // 1/3 no sumaban hojas y agregaban falsas: quedaron fuera.
   // Una hoja que ocupa cerca del 70 % de la foto (un comprobante pegado en un cuaderno) sale cortada en todos esos recortes: por
-  // eso, antes, 4 recortes del 80 % (desde 0 y 0,2). Medido aparte: 66,0 % -> 68,6 % de las hojas, precisión 86,8 -> 86,5 %, una
-  // hoja 0,894 -> 0,899, sin papel igual; validación 67,6 % -> 70,3 %.
+  // eso, antes, 4 recortes del 80 % (desde 0 y 0,2). Medido (medir-mosaico-publicado.log): 65,4 % -> 68,6 % de las hojas, precisión
+  // 88,9 -> 88,6 %, una hoja 0,898 -> 0,903, sin papel igual; validación 67,6 % -> 70,3 %.
   const RESCATE = 0.3, CONFIRMA = 0.8, REPETIDA = 0.6, BORDE = 0.02, LLENA = 0.85, AMPLIA = 1.6;
   const RECORTES = [{ lado: 0.8, desde: [0, 0.2] }, { lado: 0.5, desde: [0, 0.25, 0.5] }];
 

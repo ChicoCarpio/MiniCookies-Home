@@ -106,6 +106,7 @@
       this.mensajes = [];
       this.notas = [];        // referencias vistas: { tipo, id }
       this.imagenes = new Map();
+      this.diagramas = new Set(); // partes de datos de SmartArt ya leídas
       this.prof = 0;
     }
 
@@ -276,7 +277,7 @@
             this.emitir(ctx, { k: 'nota', tipo, id: x.a.id, n: this.notas.filter((m) => m.tipo === tipo).length });
             break;
           }
-          case 'drawing': case 'pict': case 'object': await this.imagen(x, ctx); await this.cuadros(x, ctx); break;
+          case 'drawing': case 'pict': case 'object': await this.imagen(x, ctx); await this.cuadros(x, ctx); await this.smartArt(x, ctx); break;
           case 'AlternateContent': {
             const c = hijo(x, 'Fallback') || hijo(x, 'Choice');
             if (c) { await this.imagen(c, ctx); await this.cuadros(c, ctx); }
@@ -291,6 +292,41 @@
     async cuadros(e, ctx) {
       const caja = buscar(e, 'txbxContent');
       if (caja) await this.bloques(caja, ctx.extra);
+    }
+
+    // El texto de un SmartArt no está en el documento sino en su parte de datos (diagrams/dataN.xml). Sale como los cuadros de
+    // texto, un párrafo por nodo, en el orden del árbol del diagrama (el de sus conexiones «padre de»).
+    async smartArt(e, ctx) {
+      const ids = buscar(e, 'relIds');
+      const rel = ids && this.rels.get(ids.a.dm);
+      const f = rel && !rel.externo && this.zip.file(rel.destino);
+      // Word da una parte a cada diagrama: mil dibujos que apuntan a la misma son un archivo hecho para trabar.
+      if (!f || this.diagramas.has(rel.destino)) return;
+      this.diagramas.add(rel.destino);
+      let datos;
+      try { datos = arbol(await f.async('string')); } catch (error) { this.aviso('Hay un gráfico SmartArt que no se pudo leer.'); return; }
+      const puntos = new Map(lista(hijo(datos, 'ptLst'), 'pt').map((pt) => [pt.a.modelId, pt]));
+      const hijos = new Map();
+      for (const c of lista(hijo(datos, 'cxnLst'), 'cxn')) {
+        if (c.a.type && c.a.type !== 'parOf') continue;
+        if (!hijos.has(c.a.srcId)) hijos.set(c.a.srcId, []);
+        hijos.get(c.a.srcId).push(c);
+      }
+      const vistos = new Set();
+      const recorrer = async (id, prof) => {
+        if (vistos.has(id) || prof > 30) return;
+        vistos.add(id);
+        const pt = puntos.get(id);
+        if (pt && pt.a.type !== 'doc') {
+          for (const parrafo of lista(hijo(pt, 't'), 'p')) {
+            const trozos = parrafo.h.filter((r) => r.n === 'br' || ((r.n === 'r' || r.n === 'fld') && hijo(r, 't')))
+              .map((r) => ({ n: r.n === 'br' ? 'br' : 't', a: {}, t: r.n === 'br' ? '' : hijo(r, 't').t, h: [] }));
+            if (trozos.some((x) => x.t.trim())) await this.bloque({ n: 'p', a: {}, t: '', h: [{ n: 'r', a: {}, t: '', h: trozos }] }, ctx.extra);
+          }
+        }
+        for (const c of (hijos.get(id) || []).sort((a, b) => (+a.a.srcOrd || 0) - (+b.a.srcOrd || 0))) await recorrer(c.a.destId, prof + 1);
+      };
+      for (const pt of puntos.values()) if (pt.a.type === 'doc') await recorrer(pt.a.modelId, 0);
     }
 
     async imagen(e, ctx) {

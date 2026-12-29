@@ -73,6 +73,8 @@ function dentroDePre(nodo, raiz) {
   return raiz.tagName === 'PRE';
 }
 
+const BLOQUES_INTERIORES = /^(P|DIV|LI|UL|OL|TABLE|TR|H[1-6]|BLOCKQUOTE|PRE|SECTION|ARTICLE)$/;
+
 // omitirListas: en un <li>, las sublistas (<ul>/<ol> anidadas) se
 // convierten aparte, como párrafos de nivel siguiente; si no se omiten, su
 // texto quedaba pegado al del ítem padre.
@@ -80,9 +82,23 @@ async function extraerRuns(elementoBloque, omitirListas, nodos) {
   const runs = [];
   const originales = new Map(); // run de texto fuera de <pre> → su texto antes de colapsar los saltos
   const saltos = new Set(); // runs de un <br>
+  // Un bloque dentro del bloque (varios <p> en un <li>, una tabla dentro de una celda) no puede quedar pegado al texto
+  // de al lado: queda pendiente un salto de línea (o una tabulación entre celdas), que se escribe antes del texto siguiente.
+  let pendiente = '';
+  const separar = () => {
+    if (pendiente && runs.some((r) => r.imagen || (r.texto && r.texto.trim()))) {
+      const anterior = runs[runs.length - 1];
+      if (originales.has(anterior)) anterior.texto = anterior.texto.replace(/ +$/, '');
+      const run = { texto: pendiente };
+      if (pendiente === '\n') saltos.add(run);
+      runs.push(run);
+    }
+    pendiente = '';
+  };
   async function recorrer(nodo) {
     if (nodo.nodeType === Node.TEXT_NODE) {
-      if (nodo.textContent === '') return;
+      if (nodo.textContent === '' || (pendiente && !nodo.textContent.trim())) return;
+      separar();
       const formato = leerFormatoDeAncestros(nodo, elementoBloque);
       const pre = dentroDePre(nodo, elementoBloque);
       const run = { texto: pre ? nodo.textContent : nodo.textContent.replace(SALTO_HTML, ' '), ...formato };
@@ -92,21 +108,36 @@ async function extraerRuns(elementoBloque, omitirListas, nodos) {
     }
     if (nodo.nodeType === Node.ELEMENT_NODE) {
       if (nodo.tagName === 'BR') {
+        separar();
         const run = { texto: '\n' };
         saltos.add(run);
         runs.push(run);
         return;
       }
+      // La llamada a una nota del lector de Word (<sup><a href="#footnote-1">): se vuelve una nota de verdad.
+      if (nodo.tagName === 'SUP' && notasActuales) {
+        const a = nodo.querySelector(':scope > a[href^="#"]');
+        const nota = a && notasActuales.get(a.getAttribute('href').slice(1));
+        if (nota) { separar(); runs.push({ nota }); return; }
+      }
       if (nodo.tagName === 'IMG') {
         const imageRun = await crearImageRunDesdeImg(nodo);
-        if (imageRun) runs.push(imageRun);
+        if (imageRun) { separar(); runs.push(imageRun); }
         return;
       }
       if (omitirListas && (nodo.tagName === 'UL' || nodo.tagName === 'OL')) return;
+      const esCelda = nodo.tagName === 'TD' || nodo.tagName === 'TH';
+      const esBloque = BLOQUES_INTERIORES.test(nodo.tagName);
+      // La tabulación entre celdas gana al párrafo de la celda (<td><p>), pero no a la fila ni a la tabla.
+      const partir = () => { if (pendiente !== '\t' || nodo.tagName === 'TR' || nodo.tagName === 'TABLE') pendiente = '\n'; };
+      if (esCelda) { if (nodo.previousElementSibling && pendiente !== '\n') pendiente = '\t'; }
+      else if (esBloque) partir();
       const desde = runs.length;
       for (const hijo of nodo.childNodes) {
         await recorrer(hijo);
       }
+      if (esCelda) { if (pendiente === '\n' && runs.length > desde) pendiente = ''; } // el párrafo de una celda no parte la fila; con la celda vacía, el salto es el de la fila anterior
+      else if (esBloque) partir();
       // Un enlace a una página o a un correo (los internos, como una nota al pie, quedan como texto).
       const direccion = nodo.tagName === 'A' ? (nodo.getAttribute('href') || '').trim() : '';
       if (/^(https?:|mailto:)/i.test(direccion)) {
@@ -201,10 +232,36 @@ async function convertirTablaADocx(tablaEl) {
 const EN_LINEA_DOCX = new Set(['A', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'SPAN', 'BR', 'IMG', 'CODE', 'SMALL', 'SUB', 'SUP', 'MARK', 'FONT', 'ABBR', 'CITE', 'Q', 'TT', 'DEL', 'INS', 'KBD', 'VAR', 'WBR']);
 const tieneBloques = (el) => [...el.children].some((h) => !EN_LINEA_DOCX.has(h.tagName));
 
+// Las notas que el lector de Word deja al final (<ol><li id="footnote-1">): id → { tipo, parrafos }.
+let notasActuales = null;
+const SELECTOR_NOTAS = ':scope > ol > li[id^="footnote-"], :scope > ol > li[id^="endnote-"]';
+
 // Recorre los hijos de "contenedor" (un <div contenteditable> o el <body> de un HTML parseado)
 // y devuelve un array de párrafos y tablas para EscritorDocx. El texto suelto entre bloques
 // (la primera línea de un editor, sin envoltorio) forma un párrafo.
 async function contenidoAParrafos(contenedor) {
+  const definiciones = [...contenedor.querySelectorAll(SELECTOR_NOTAS)];
+  if (!definiciones.length) return contenidoSinNotas(contenedor);
+  const anteriores = notasActuales;
+  const notas = new Map();
+  notasActuales = null; // una nota no lleva otra adentro
+  // Una tabla dentro de una nota: el escritor solo pone párrafos ahí, quedan los de sus celdas.
+  const aplanar = (b) => (b.tipo === 'tabla' ? b.filas.flatMap((f) => f.celdas.flatMap((c) => c.hijos.flatMap(aplanar))) : [b]);
+  for (const li of definiciones) {
+    const copia = li.cloneNode(true);
+    for (const volver of copia.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#endnote-ref-"]')) volver.remove();
+    notas.set(li.id, { tipo: li.id.startsWith('endnote') ? 'endnote' : 'footnote', parrafos: (await contenidoSinNotas(copia)).flatMap(aplanar) });
+  }
+  // Las listas de notas no son texto del documento; si una nota no se cita, se conserva como lista.
+  const citadas = new Set([...contenedor.querySelectorAll('sup > a[href^="#"]')].map((a) => a.getAttribute('href').slice(1)));
+  const sinNotas = contenedor.cloneNode(true);
+  for (const li of sinNotas.querySelectorAll(SELECTOR_NOTAS)) if (citadas.has(li.id)) li.remove();
+  for (const ol of sinNotas.querySelectorAll(':scope > ol')) if (!ol.children.length) ol.remove();
+  notasActuales = notas;
+  try { return await contenidoSinNotas(sinNotas); } finally { notasActuales = anteriores; }
+}
+
+async function contenidoSinNotas(contenedor) {
   const bloques = [];
   let suelto = [];
   const cerrarSuelto = async () => {

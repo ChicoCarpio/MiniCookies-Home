@@ -51,6 +51,8 @@
   const razones = new Map();
   // Alto natural de una línea de esa fuente, en veces el tamaño (Calibri 1,22; Arial 1,15…).
   function razonLinea(familiaCss) {
+    // Intos tiene los anchos de Aptos pero la línea más alta: vale la de Aptos en Word (medida: 1,22, como Calibri).
+    if (familiaCss.includes('Intos')) return 1.2207;
     if (razones.has(familiaCss)) return razones.get(familiaCss);
     let razon = 1.2;
     try {
@@ -81,6 +83,7 @@
       this.imagenes = new Map();
       this.sinNombre = 0;
       this.notas = [];          // notas al pie y finales citadas en el texto: { id, fin }
+      this.partesNotas = new Map();
       this.numeroNotaActual = 0;
       this.nParrafo = 0;  // párrafos leídos hasta ahora
       this.flotIzq = null; // último dibujo flotante a la izquierda: { borde (pt desde el margen), n (párrafo) }
@@ -212,7 +215,8 @@
         case 'instrText': { const c = contexto.campos[contexto.campos.length - 1]; if (c) c.instr += e.t; break; }
         case 'footnoteReference': case 'endnoteReference': {
           const n = d.notaNueva(e.a.id, e.n === 'endnoteReference');
-          if (n) salida.push({ t: 'texto', s: String(n), r: { ...r, alineacionVertical: 'superscript' } });
+          // data-nota: html-a-pdf.js pone la nota al pie de la hoja donde quede la llamada (las finales van al final).
+          if (n) salida.push({ t: 'texto', s: String(n), r: { ...r, alineacionVertical: 'superscript' }, nota: e.n === 'footnoteReference' ? n : undefined });
           break;
         }
         case 'footnoteRef': case 'endnoteRef':
@@ -241,21 +245,62 @@
     const ext = caja && hijo(caja, 'extent');
     if (!ext) return null;
     const ancho = acotar(emuPt(ext.a.cx), 0, MAX_PT), alto = acotar(emuPt(ext.a.cy), 0, MAX_PT);
-    const contenido = await contenidoDibujo(d, caja, ancho, alto, !!inl);
+    const medida = { ancho, alto }; // una imagen girada ocupa otra caja: contenidoDibujo la cambia
+    const contenido = await contenidoDibujo(d, caja, ancho, alto, !!inl, medida);
     if (!contenido) return null;
     // Un cuadro de texto en línea lleva <p> adentro: no cabe en un <p>, parrafo() lo deja entre dos trozos.
     if (inl) return contenido.startsWith('<div') ? { t: 'bloque', r, html: contenido } : { t: 'html', r, html: contenido };
     // Va aparte (antes del párrafo): un <div> o un <p> dentro de un <p> cierra el párrafo al leer el HTML.
-    return { t: 'flotante', r, html: colocarAncla(d, anc, ancho, alto, contenido) };
+    return { t: 'flotante', r, html: colocarAncla(d, anc, medida.ancho, medida.alto, contenido) };
+  }
+
+  function ajusteImagen(recorte, xfrm) {
+    const parte = (v) => acotar((parseFloat(v) || 0) / 100000, 0, 0.99);
+    const a = { l: parte(recorte.l), t: parte(recorte.t), r: parte(recorte.r), b: parte(recorte.b),
+      giro: (((parseFloat(xfrm.rot) || 0) / 60000) % 360 + 360) % 360,
+      volteoH: xfrm.flipH === '1' || xfrm.flipH === 'true', volteoV: xfrm.flipV === '1' || xfrm.flipV === 'true' };
+    return a.l || a.t || a.r || a.b || a.giro || a.volteoH || a.volteoV ? a : null;
+  }
+
+  // Devuelve { src, ancho, alto } (la caja en puntos) o null si la imagen no se puede abrir.
+  async function ajustarImagen(src, a, ancho, alto) {
+    const img = new Image();
+    img.src = src;
+    try { await img.decode(); } catch (e) { return null; }
+    const anchoN = img.naturalWidth, altoN = img.naturalHeight;
+    const sw = anchoN * Math.max(1 - a.l - a.r, 0.01), sh = altoN * Math.max(1 - a.t - a.b, 0.01);
+    if (!(sw > 0 && sh > 0 && ancho > 0 && alto > 0)) return null;
+    const rad = (a.giro * Math.PI) / 180, cos = Math.abs(Math.cos(rad)), sen = Math.abs(Math.sin(rad));
+    const cajaAncho = ancho * cos + alto * sen, cajaAlto = ancho * sen + alto * cos;
+    // Píxeles por punto: los de la imagen recortada, sin pasar de 4000 px de lado.
+    const k = Math.min(Math.max(sw / ancho, sh / alto), 4000 / Math.max(cajaAncho, cajaAlto));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.max(1, Math.round(cajaAncho * k));
+    lienzo.height = Math.max(1, Math.round(cajaAlto * k));
+    const c = lienzo.getContext('2d');
+    c.translate(lienzo.width / 2, lienzo.height / 2);
+    c.rotate(rad);
+    c.scale(a.volteoH ? -1 : 1, a.volteoV ? -1 : 1);
+    c.drawImage(img, anchoN * a.l, altoN * a.t, sw, sh, -(ancho * k) / 2, -(alto * k) / 2, ancho * k, alto * k);
+    return { src: lienzo.toDataURL('image/png'), ancho: cajaAncho, alto: cajaAlto };
   }
 
   // La imagen o el cuadro de texto, sin posición.
-  async function contenidoDibujo(d, caja, ancho, alto, enLinea) {
+  async function contenidoDibujo(d, caja, ancho, alto, enLinea, medida) {
     const doc = hijo(caja, 'docPr');
     const blip = buscar(caja, 'blip');
     if (blip && blip.a.embed) {
-      const src = await d.imagenDe(blip.a.embed);
+      let src = await d.imagenDe(blip.a.embed);
       if (!src) return null;
+      // Recorte, giro y volteo: se aplican a los píxeles (el PDF pone la imagen derecha en su caja). La caja que ocupa una imagen
+      // girada es la del rectángulo que la contiene, como en Word.
+      const relleno = buscar(caja, 'blipFill'), recorte = relleno && hijo(relleno, 'srcRect');
+      const spPr = buscar(caja, 'spPr'), xfrm = spPr && hijo(spPr, 'xfrm');
+      const ajuste = ajusteImagen(recorte ? recorte.a : {}, xfrm ? xfrm.a : {});
+      if (ajuste) {
+        const nueva = await ajustarImagen(src, ajuste, ancho, alto);
+        if (nueva) { ({ src, ancho, alto } = nueva); Object.assign(medida, { ancho, alto }); }
+      }
       return `<img src="${esc(src)}" alt="${esc(doc ? doc.a.descr || '' : '')}" style="${css({ width: pt(ancho), height: pt(alto), display: enLinea ? 'inline-block' : 'block', 'max-width': 'none', 'vertical-align': enLinea ? 'baseline' : undefined })}">`;
     }
     const wsp = buscar(caja, 'wsp');
@@ -318,7 +363,13 @@
       const centro = x + w / 2, mitad = (ml + W - mr) / 2;
       const aLaDerecha = lado === 'left' ? true : lado === 'right' ? false : centro > mitad;
       if (!aLaDerecha) d.flotIzq = { borde: x - ml + w + dist.r, n: d.nParrafo };
+      // Ajuste estrecho o transparente: el texto sigue el contorno de la imagen (wp:wrapPolygon, en 21600 partes de su caja).
+      const poligono = (envoltura === 'wrapTight' || envoltura === 'wrapThrough') && hijo(hijo(anc, envoltura), 'wrapPolygon');
+      const puntos = poligono ? poligono.h.filter((e) => e.n === 'start' || e.n === 'lineTo').slice(0, 500)
+        .map((e) => `${n3(acotar((parseFloat(e.a.x) || 0) / 216, -100, 200))}% ${n3(acotar((parseFloat(e.a.y) || 0) / 216, -100, 200))}%`) : [];
       return `<div style="${css({
+        'shape-outside': puntos.length > 2 ? `polygon(${puntos.join(', ')}) content-box` : undefined,
+        'shape-margin': puntos.length > 2 ? pt(aLaDerecha ? dist.l : dist.r) : undefined,
         float: aLaDerecha ? 'right' : 'left', 'text-indent': '0', 'line-height': '0',
         margin: `${pt(dist.t + Math.max(despV, 0))} ${pt(aLaDerecha ? Math.max(W - mr - (x + w), 0) : dist.r)} ${pt(dist.b)} ${pt(aLaDerecha ? dist.l : Math.max(x - ml, 0))}`,
       })}">${contenido}</div>`;
@@ -345,7 +396,7 @@
     const sal = [];
     for (const it of items) {
       const ult = sal[sal.length - 1];
-      if (it.t === 'texto' && ult && ult.t === 'texto' && ult.r === it.r && ult.enlace === it.enlace) ult.s += it.s;
+      if (it.t === 'texto' && ult && ult.t === 'texto' && ult.r === it.r && ult.enlace === it.enlace && ult.nota === it.nota) ult.s += it.s;
       else sal.push({ ...it });
     }
     return sal;
@@ -369,7 +420,7 @@
     for (const it of agruparRuns(items)) {
       if (it.t === 'ancla') { html += `<a id="${esc(it.nombre)}"></a>`; continue; }
       if (it.enlace !== anclaEnlace) { cerrarEnlace(); if (it.enlace) { html += `<a href="${esc(it.enlace)}" style="color:inherit">`; anclaEnlace = it.enlace; } }
-      if (it.t === 'texto') html += `<span style="${cssRun(d, it.r, esDefecto, bajar)}">${conCasillas(it.s)}</span>`;
+      if (it.t === 'texto') html += `<span${it.nota ? ` data-nota="${it.nota}"` : ''} style="${cssRun(d, it.r, esDefecto, bajar)}">${conCasillas(it.s)}</span>`;
       else if (it.t === 'tab') html += `<span data-tab="1" style="${cssRun(d, it.r, false)};display:inline-block;white-space:pre">\t</span>`;
       else if (it.t === 'br') { const lado = { all: 'both', left: 'left', right: 'right' }[it.limpiar]; html += `<br${typeof lado === 'string' ? ` style="clear:${lado}"` : ''}>`; }
       else if (it.t === 'campo') html += `<span data-campo="${it.nombre}" style="${cssRun(d, it.r, false, bajar)}">1</span>`;
@@ -380,9 +431,9 @@
     return html;
   }
 
-  // El PDF solo puede escribir las viñetas que están en WinAnsi o en Noto Sans (html-a-pdf.js): el resto
-  // (●, ■, ➢…) saldría en blanco. Los círculos vacíos quedan como "o"; los demás, como "•".
-  const simboloEscribible = (s) => (/^[○◦□▫o]$/.test(s) ? 'o' : '•');
+  // El PDF escribe las viñetas geométricas con la fuente que las tenga (html-a-pdf.js). El cuadradito de Wingdings pasa a su
+  // carácter normal; las demás (flechas y dibujos de fuentes de símbolos) saldrían en blanco y quedan como «•».
+  const simboloEscribible = (s) => (s === '\uf0a7' ? '▪' : /^[●○◦■□▪▫◆◇]$/.test(s) ? s : s === 'o' ? 'o' : '•');
 
   // Un párrafo de Word → uno o varios <p> (un salto de página parte el párrafo en dos).
   async function parrafo(d, p, medio) {
@@ -439,6 +490,7 @@
       else if (Math.abs(linea - 240) > 1) altoLinea = natural * tamMax * linea / 240;
     }
     if (altoLinea !== undefined) lineHeight = pt(altoLinea);
+    else if (famBase.includes('Intos')) lineHeight = pt(natural * tamMax); // «normal» usaría las medidas de Intos
     // Word pone el espacio de más de la línea arriba del texto; CSS lo reparte mitad y mitad:
     // se mueve el texto lo que haga falta (puede ser hacia arriba).
     const bajar = altoLinea !== undefined ? (altoLinea - natural * tamMax) * (PARTE_ARRIBA[esp.regla] ?? PARTE_ARRIBA.auto) - (altoLinea - natural * tamMax) / 2 : 0;
@@ -672,7 +724,15 @@
       }
       html += '</tr>';
     }
-    return `${html}</table>`;
+    html += '</table>';
+    // Tabla flotante (w:tblpPr): el texto que sigue la rodea. Si ocupa casi todo el ancho no hay dónde rodearla y va como las demás.
+    const flota = hijo(hijo(t, 'tblPr'), 'tblpPr');
+    if (!flota || total > disponible * 0.85) return html;
+    const v = (nombre, defecto = 0) => (flota.a[nombre] !== undefined ? acotar(parseFloat(flota.a[nombre]) / 20 || 0, -MAX_PT, MAX_PT) : defecto);
+    const x = v('tblpX');
+    const derecha = flota.a.tblpXSpec === 'right' || flota.a.tblpXSpec === 'outside' || (!flota.a.tblpXSpec && x + total / 2 > disponible / 2);
+    return `<div style="${css({ float: derecha ? 'right' : 'left', 'text-indent': '0',
+      margin: `${pt(Math.max(v('topFromText') + v('tblpY'), 0))} ${pt(derecha ? 0 : v('rightFromText', 9))} ${pt(v('bottomFromText'))} ${pt(derecha ? v('leftFromText', 9) : Math.max(x, 0))}` })}">${html}</div>`;
   }
 
   // ───────── Bloques y secciones ─────────
@@ -747,7 +807,9 @@
 
   function htmlSeccion(s, partes, repetidos, parImpar) {
     // Con columnas, CSS reparte el texto en partes iguales (como Word al final de una sección continua).
-    const cuerpo = partes.map(({ columnas: c, html }) => (c ? `<div style="${css({ 'column-count': c.n, 'column-gap': pt(c.espacio), 'column-rule': c.linea ? '0.5pt solid #000000' : undefined })}">${html}</div>` : html)).join('');
+    // Las columnas que no van seguidas de una sección continua se llenan una tras otra (word-a-pdf.js, data-llenar).
+    const ultimaDeTexto = partes.reduce((u, p, i) => (p.html.startsWith('<div data-notas') ? u : i), -1);
+    const cuerpo = partes.map(({ columnas: c, html }, i) => (c ? `<div${i === ultimaDeTexto ? ` data-llenar="${c.n}"` : ''} style="${css({ 'column-count': c.n, 'column-gap': pt(c.espacio), 'column-rule': c.linea ? '0.5pt solid #000000' : undefined })}">${html}</div>` : html)).join('');
     return `<section class="docx" data-titulopg="${s.portada ? 1 : 0}" data-parimpar="${parImpar ? 1 : 0}"${s.inicioPaginas !== undefined ? ` data-pginicio="${s.inicioPaginas}"` : ''} style="${css({
       'box-sizing': 'border-box', display: 'block', position: 'relative', 'z-index': '0', width: pt(s.ancho), 'min-height': pt(s.alto),
       padding: `${pt(s.arriba)} ${pt(s.derecha)} ${pt(s.abajo)} ${pt(s.izquierda)}`, margin: '0', background: '#ffffff', color: '#000000',
@@ -845,31 +907,45 @@
       if (previa && cfg.continua && previa.cfg.ancho === cfg.ancho && previa.cfg.alto === cfg.alto && !cfg.referencias.length) previa.partes.push({ columnas: cfg.columnas, html: t.html });
       else secciones.push({ cfg, partes: [{ columnas: cfg.columnas, html: t.html }], repetidos: await repetidosDe(d, cfg) });
     }
-    // Notas al pie y finales: al final del documento (Word las pone al pie de cada página).
+    // Notas al pie: cada sección lleva las suyas aparte (data-notas) y html-a-pdf.js las pone al pie de su hoja; en la vista
+    // previa se ven al final de la sección. Las notas finales van al final del documento.
     if (d.notas.length && secciones.length) {
+      for (const s of secciones) {
+        const texto = s.partes.map((p) => p.html).join('');
+        const citadas = d.notas.map((n, i) => ({ n, numero: i + 1 })).filter((x) => !x.n.fin && texto.includes(`data-nota="${x.numero}"`));
+        if (!citadas.length) continue;
+        const ancho = s.cfg.ancho - s.cfg.izquierda - s.cfg.derecha;
+        let notas = '<div data-notas="1"><div style="width:144pt;border-top:0.5pt solid #000000;margin-top:14pt;margin-bottom:6pt"></div>';
+        for (const x of citadas) notas += `<div data-nota-texto="${x.numero}">${await htmlNota(d, x.n, x.numero, ancho)}</div>`;
+        s.partes.push({ columnas: null, html: notas + '</div>' });
+      }
       const ultima = secciones[secciones.length - 1];
-      ultima.partes.push({ columnas: null, html: await htmlNotas(d, ultima.cfg.ancho - ultima.cfg.izquierda - ultima.cfg.derecha) });
+      const finales = d.notas.map((n, i) => ({ n, numero: i + 1 })).filter((x) => x.n.fin);
+      if (finales.length) {
+        let notas = '<div style="width:144pt;border-top:0.5pt solid #000000;margin-top:14pt;margin-bottom:6pt"></div>';
+        for (const x of finales) notas += await htmlNota(d, x.n, x.numero, ultima.cfg.ancho - ultima.cfg.izquierda - ultima.cfg.derecha);
+        ultima.partes.push({ columnas: null, html: notas });
+      }
     }
     if (typeof PptxTexto !== 'undefined' && PptxTexto.cargarFuentes) await PptxTexto.cargarFuentes([...d.fuentes.values()]);
     const html = await resolverTabulaciones(secciones.map((x) => htmlSeccion(x.cfg, x.partes, x.repetidos, modelo.ajustes.parImpar)).join(''), d);
     return { html, mensajes };
   }
 
-  async function htmlNotas(d, ancho) {
-    let html = '<div style="width:144pt;border-top:0.5pt solid #000000;margin-top:14pt;margin-bottom:6pt"></div>';
-    for (const tipo of [false, true]) {
-      const rel = [...d.rels.values()].find((r) => r.tipo.endsWith(tipo ? '/endnotes' : '/footnotes'));
-      const f = d.zip.file(rel ? rel.destino : tipo ? 'word/endnotes.xml' : 'word/footnotes.xml');
-      if (!f || !d.notas.some((n) => n.fin === tipo)) continue;
-      const raiz = DocxBase.arbol(await f.async('string'));
-      for (const [i, n] of d.notas.entries()) {
-        if (n.fin !== tipo) continue;
-        const nota = lista(raiz, tipo ? 'endnote' : 'footnote').find((x) => x.a.id === n.id);
-        if (!nota) continue;
-        d.numeroNotaActual = i + 1;
-        html += (await bloques(d, nota, ancho)).html;
-      }
+  async function htmlNota(d, n, numero, ancho) {
+    const tipo = n.fin;
+    const rel = [...d.rels.values()].find((r) => r.tipo.endsWith(tipo ? '/endnotes' : '/footnotes'));
+    const ruta = rel ? rel.destino : tipo ? 'word/endnotes.xml' : 'word/footnotes.xml';
+    // La parte de notas se lee una sola vez por documento.
+    if (!d.partesNotas.has(ruta)) {
+      const f = d.zip.file(ruta);
+      d.partesNotas.set(ruta, f ? DocxBase.arbol(await f.async('string')) : null);
     }
+    const raiz = d.partesNotas.get(ruta);
+    const nota = raiz && lista(raiz, tipo ? 'endnote' : 'footnote').find((x) => x.a.id === n.id);
+    if (!nota) return '';
+    d.numeroNotaActual = numero;
+    const { html } = await bloques(d, nota, ancho);
     d.numeroNotaActual = 0;
     return html;
   }

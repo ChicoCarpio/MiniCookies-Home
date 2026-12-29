@@ -127,7 +127,12 @@
       if (esGrafico) { q.x0 = Math.floor(q.x0 + 1e-6); q.y0 = Math.floor(q.y0 + 1e-6); q.x1 = Math.ceil(q.x1 - 1e-6); q.y1 = Math.ceil(q.y1 - 1e-6); }
       const x0 = px + (q.x0 - sx0) * ex, y0 = py + (q.y0 - sy0) * ey, w = (q.x1 - q.x0) * ex, h = (q.y1 - q.y0) * ey;
       if (!(w > 0) || !(h > 0) || x0 + w < px - 1 || x0 > px + ancho + 1 || y0 + h < py - 1 || y0 > py + alto + 1) continue; // fuera del rango
-      const els = o.elementos.map((e) => ({ ...e, xfrm: { ...e.xfrm, x: 0, y: 0, w: w * EMU_PX, h: h * EMU_PX } }));
+      // Girado entre 45° y 135° (o al otro lado), el ancla es la caja que ocupa ya acostado: ancho y alto van cambiados.
+      const els = o.elementos.map((e) => {
+        const giro = (((e.xfrm && e.xfrm.rot) || 0) % 180 + 180) % 180;
+        const caja = giro >= 45 && giro < 135 ? { x: (w - h) / 2, y: (h - w) / 2, w: h, h: w } : { x: 0, y: 0, w, h };
+        return { ...e, xfrm: { ...e.xfrm, x: caja.x * EMU_PX, y: caja.y * EMU_PX, w: caja.w * EMU_PX, h: caja.h * EMU_PX } };
+      });
       ctx.save();
       ctx.translate(x0, y0);
       try { PptxDibujo.dibujarElementos(ctx, els, hoja._objetosImagenes, 1 / EMU_PX, op.lienzo || null); } catch (e) { /* un objeto que no se puede dibujar no tumba la hoja */ }

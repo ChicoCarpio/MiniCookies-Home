@@ -8,9 +8,10 @@
 //  - EMF se dibuja con emf.js (lector propio) y sale como PNG al doble de
 //    tamaño, para que el texto de una tabla se lea.
 //  - Otros que el navegador sí abre (BMP, WebP...) pasan a PNG.
-//  - Lo que no se puede abrir (WMF, TIFF) se devuelve tal cual.
+//  - WMF y TIFF se leen con imagenes-antiguas.js y salen como PNG.
+//  - Lo que no se puede abrir (un TIFF de fax) se devuelve tal cual.
 //
-// Requiere: emf.js (y ZipPropio para docxConImagenesComunes).
+// Requiere: emf.js e imagenes-antiguas.js (y ZipPropio para docxConImagenesComunes).
 // Uso: const { bytes, extension, tipo } = await ImagenesOffice.aFormatoComun(bytes, contentType);
 //      const docxLimpio = await ImagenesOffice.docxConImagenesComunes(arrayBuffer); // requiere ZipPropio
 
@@ -20,6 +21,7 @@
     if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
     if (b[0] === 0xff && b[1] === 0xd8) return 'jpg';
     if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'gif';
+    if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42 && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 42)) return 'tiff';
     if (b[0] === 0x01 && b[1] === 0x00 && b[2] === 0x00 && b[3] === 0x00 && b[40] === 0x20 && b[41] === 0x45 && b[42] === 0x4d && b[43] === 0x46) return 'emf'; // " EMF" en el encabezado
     if ((b[0] === 0xd7 && b[1] === 0xcd && b[2] === 0xc6 && b[3] === 0x9a) || (b[0] === 0x01 && b[1] === 0x00 && b[2] === 0x09 && b[3] === 0x00)) return 'wmf';
     const ct = (contentType || '').toLowerCase();
@@ -50,8 +52,9 @@
       if (tipo === 'emf') {
         const canvas = await Emf.dibujar(bytes, { escalaMaxima: 2, ladoMaximo: 3000 });
         png = await canvasAPng((ctx) => ctx.drawImage(canvas, 0, 0), canvas.width, canvas.height);
-      } else if (tipo === 'wmf') {
-        throw new Error('WMF sin lector');
+      } else if (tipo === 'wmf' || tipo === 'tiff') {
+        const canvas = await ImagenesAntiguas[tipo === 'wmf' ? 'wmf' : 'tiff'](bytes);
+        png = await canvasAPng((ctx) => ctx.drawImage(canvas, 0, 0), canvas.width, canvas.height);
       } else {
         const mapa = await createImageBitmap(new Blob([bytes]));
         png = await canvasAPng((ctx) => ctx.drawImage(mapa, 0, 0), mapa.width, mapa.height);

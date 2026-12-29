@@ -565,7 +565,7 @@ const PptxModelo = (() => {
     if (uri === URI_TABLA) return tabla(hijo(datos, 'tbl'), xfrm, ctx, motivos);
     if (uri === URI_GRAFICO) {
       const g = await grafico(datos, ctx);
-      if (g.modelo) return { tipo: 'grafico', xfrm, grafico: g.modelo };
+      if (g.modelo) return { tipo: 'grafico', xfrm, grafico: g.modelo, encima: await formasSobreGrafico(datos, ctx, motivos) };
       motivos.push(g.motivo);
       return { tipo: 'grafico', xfrm };
     }
@@ -584,6 +584,32 @@ const PptxModelo = (() => {
     const parteGrafico = rel && rel.destino ? await ctx.parte(rel.destino) : null;
     if (!parteGrafico) return { motivo: 'gráfico sin datos' };
     return modeloDeGrafico(parteGrafico, ctx);
+  }
+
+  // Formas dibujadas sobre un gráfico (c:userShapes → drawing de gráfico): cuadros de texto, flechas, imágenes. Cada una se
+  // ubica con fracciones del gráfico (relSizeAnchor) o con un tamaño fijo desde una fracción (absSizeAnchor).
+  async function formasSobreGrafico(datos, ctx, motivos) {
+    if (ctx.sobreGrafico) return undefined; // un gráfico dentro de esas formas no trae otras: si apunta a sí mismo no terminaría nunca
+    const ref = hijo(datos, 'chart');
+    const rel = ref && ctx.parteActual.rels.porId(ref.getAttributeNS(NS_R, 'id'));
+    const parteGrafico = rel && rel.destino ? await ctx.parte(rel.destino) : null;
+    const us = parteGrafico && hijo(parteGrafico.raiz, 'userShapes');
+    const relDibujo = us && parteGrafico.rels.porId(us.getAttributeNS(NS_R, 'id'));
+    const dibujo = relDibujo && relDibujo.destino ? await ctx.parte(relDibujo.destino) : null;
+    if (!dibujo) return undefined;
+    const propio = { ...ctx, parteActual: dibujo, cadena: [], esDiapositiva: true, sobreGrafico: true };
+    const punto = (e) => (e ? { x: parseFloat((hijo(e, 'x') || {}).textContent) || 0, y: parseFloat((hijo(e, 'y') || {}).textContent) || 0 } : null);
+    const salida = [];
+    for (const ancla of [...dibujo.raiz.children].slice(0, 200)) {
+      if (!/SizeAnchor$/.test(ancla.localName)) continue;
+      const de = punto(hijo(ancla, 'from')), a = punto(hijo(ancla, 'to')), ext = hijo(ancla, 'ext');
+      if (!de || (!a && !ext)) continue;
+      try {
+        const elementos = await leerArbol(ancla, propio, motivos);
+        if (elementos.length) salida.push({ de, a, tam: ext ? { w: ent(ext, 'cx', 0), h: ent(ext, 'cy', 0) } : null, elementos });
+      } catch (e) { motivos.push('forma sobre un gráfico ilegible'); }
+    }
+    return salida.length ? salida : undefined;
   }
 
   // El modelo de una parte c:chartSpace con los resolvedores del contexto
@@ -967,6 +993,7 @@ const PptxModelo = (() => {
     if (b[0] === 0xff && b[1] === 0xd8) return 'jpg';
     if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'gif';
     if (b[0] === 0x42 && b[1] === 0x4d) return 'bmp';
+    if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42 && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 42)) return 'tiff';
     if (b[0] === 0x01 && b[1] === 0x00 && b[2] === 0x00 && b[3] === 0x00 && b[40] === 0x20 && b[41] === 0x45 && b[42] === 0x4d && b[43] === 0x46) return 'emf';
     if ((b[0] === 0xd7 && b[1] === 0xcd && b[2] === 0xc6 && b[3] === 0x9a) || (b[0] === 0x01 && b[1] === 0x00 && b[2] === 0x09 && b[3] === 0x00)) return 'wmf';
     if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) return 'webp';
@@ -1001,7 +1028,14 @@ const PptxModelo = (() => {
     if (!a) return null;
     const bytes = await a.async('uint8array');
     const tipo = tipoDeImagen(bytes);
-    if (!tipo || tipo === 'wmf') return null;
+    if (!tipo) return null;
+    if (tipo === 'wmf' || tipo === 'tiff') { // imagenes-antiguas.js; lo que no sepa leer queda sin dibujar (se avisa)
+      if (typeof ImagenesAntiguas === 'undefined') return null;
+      try {
+        const c = await ImagenesAntiguas[tipo](bytes, { ladoMaximo: 4000 });
+        return { fuente: c, ancho: c.width, alto: c.height, dpiX: 96, dpiY: 96 };
+      } catch (e) { return null; }
+    }
     if (tipo === 'emf') {
       if (typeof Emf === 'undefined') return null;
       const c = await Emf.dibujar(bytes, { escalaMaxima: 3, ladoMaximo: 4000 });

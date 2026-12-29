@@ -8,13 +8,14 @@
 // los mostramos en el PDF a su tamaño físico real — así el PDF queda en buena
 // resolución en vez de 1 píxel de canvas = 1 punto de PDF, que se ve borroso.
 const ESCALA_RENDERIZADO = 6;
+const MAXIMO_PIXELES = 36e6; // por diapositiva
 
 // El motor propio, en el orden en que se carga: la lista única. Unir PDF lo
 // carga de acá (archivo-a-pdf.js) y PowerPoint → PDF e → imágenes lo traen en
 // <script> en este mismo orden, lo que el build comprueba (motor-pptx.mjs):
 // cuando cada página tenía su copia de la lista, Unir PDF se quedó sin el
 // motor propio. Necesita además vendor.js y ZipPropio.
-const SCRIPTS_MOTOR_PPTX = ['pptx-xml.js', 'vendor/ecma-376-geometrias/5ed-2016/geometrias.js', 'emf.js', 'pptx-geometria.js', 'pptx-estilos-tabla.js', 'pptx-modelo.js', 'pptx-texto.js', 'pptx-grafico-3d.js', 'pptx-grafico-superficie.js', 'pptx-grafico.js', 'pdf-lienzo.js', 'pptx-dibujo.js', 'pptx-visual.js'];
+const SCRIPTS_MOTOR_PPTX = ['pptx-xml.js', 'vendor/ecma-376-geometrias/5ed-2016/geometrias.js', 'emf.js', 'imagenes-antiguas.js', 'pptx-geometria.js', 'pptx-estilos-tabla.js', 'pptx-modelo.js', 'pptx-texto.js', 'pptx-grafico-3d.js', 'pptx-grafico-superficie.js', 'pptx-grafico.js', 'pdf-lienzo.js', 'pptx-dibujo.js', 'pptx-visual.js'];
 
 const EMU_POR_PULGADA = 914400; // unidad interna de PowerPoint (English Metric Units)
 const PUNTOS_POR_PULGADA = 72;  // unidad de PDF
@@ -104,8 +105,12 @@ async function dibujarConMotorPropio(archivo, canvas, alAvanzar, { conImagenes =
   const pres = await PptxModelo.abrir(archivo);
   const anchoPuntos = (pres.ancho / EMU_POR_PULGADA) * PUNTOS_POR_PULGADA;
   const altoPuntos = (pres.alto / EMU_POR_PULGADA) * PUNTOS_POR_PULGADA;
-  const anchoPx = Math.round((pres.ancho / EMU_POR_PULGADA) * PIXELES_BASE_POR_PULGADA * ESCALA_RENDERIZADO);
-  const altoPx = Math.round((pres.alto / EMU_POR_PULGADA) * PIXELES_BASE_POR_PULGADA * ESCALA_RENDERIZADO);
+  // Una diapositiva enorme (PowerPoint admite hasta 56 pulgadas) pediría cientos de megapíxeles y el navegador se queda sin memoria:
+  // se dibuja con menos resolución. Las de tamaño normal (13,33 × 7,5 in: 33 Mpx) no cambian.
+  const entero = [pres.ancho, pres.alto].map((emu) => (emu / EMU_POR_PULGADA) * PIXELES_BASE_POR_PULGADA * ESCALA_RENDERIZADO);
+  const reduccion = Math.min(1, Math.sqrt(MAXIMO_PIXELES / (entero[0] * entero[1])));
+  const anchoPx = Math.round(entero[0] * reduccion);
+  const altoPx = Math.round(entero[1] * reduccion);
   const imagenes = [];
   let vacias = 0;
   for (let i = 0; i < pres.cantidad; i++) {

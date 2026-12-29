@@ -101,6 +101,50 @@
     return (f, c) => { const l = porFila.get(f); return (!!l && l.some(dentro(f, c))) || altos.some(dentro(f, c)); };
   }
 
+  // Las filas de sheetData, de una en una y sin armar el árbol de toda la hoja (con un millón de filas pesaba más de medio GB).
+  function buscarDatos(xml) {
+    // comentarios y CDATA se tapan con espacios, sin mover posiciones, para no confundir lo que traigan dentro con etiquetas
+    let plano = xml;
+    if (xml.includes('<!')) { // con indexOf y no con una sola expresión: miles de "<!--" sin cerrar la hacían cuadrática
+      const re = /<!--|<!\[CDATA\[/g, partes = [];
+      let a, pos = 0;
+      while ((a = re.exec(xml))) {
+        const k = xml.indexOf(a[0] === '<!--' ? '-->' : ']]>', re.lastIndex);
+        if (k < 0) break;
+        partes.push(xml.slice(pos, a.index), ' '.repeat(k + 3 - a.index));
+        pos = re.lastIndex = k + 3;
+      }
+      plano = partes.join('') + xml.slice(pos);
+    }
+    const m = /<((?:[\w.-]+:)?)sheetData(?=[\s/>])[^<>]*?(\/?)>/.exec(plano);
+    if (!m) return null;
+    const sd = { plano, pfx: m[1], ini: m.index, finApertura: m.index + m[0].length, iniCierre: -1, fin: m.index + m[0].length };
+    if (!m[2]) {
+      sd.iniCierre = plano.lastIndexOf('</' + sd.pfx + 'sheetData');
+      if (sd.iniCierre < 0) return null;
+      sd.fin = plano.indexOf('>', sd.iniCierre) + 1;
+    }
+    return sd;
+  }
+  function* filasDe(sd) {
+    if (sd.iniCierre < 0) return;
+    const re = new RegExp('<' + sd.pfx + 'row(?=[\\s/>])(?:\\s+[^\\s=/>]+\\s*=\\s*(?:"[^"]*"|\'[^\']*\'))*\\s*(/?)>', 'g');
+    re.lastIndex = sd.finApertura;
+    let m, n = 0;
+    while ((m = re.exec(sd.plano)) && m.index < sd.iniCierre) {
+      const fila = { n: 0, ini: m.index, finApertura: re.lastIndex, iniCierre: -1, fin: re.lastIndex };
+      if (!m[1]) {
+        fila.iniCierre = sd.plano.indexOf('</' + sd.pfx + 'row', fila.finApertura);
+        if (fila.iniCierre < 0) throw new ErrorEscritor('una fila de la hoja no está cerrada');
+        fila.fin = sd.plano.indexOf('>', fila.iniCierre) + 1;
+        re.lastIndex = fila.fin;
+      }
+      const r = /^<[^\s>]+(?:\s+(?!r[\s=])[^\s=]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s+r\s*=\s*["'](\d+)["']/.exec(m[0]);   // atributo por atributo: otro puede llevar « r='9'» dentro
+      fila.n = n = r ? parseInt(r[1], 10) : n + 1;
+      yield fila;
+    }
+  }
+
   async function editarCeldas(libro, hoja, cambios) {
     const zip = libro.zip;
     const i = typeof hoja === 'number' ? hoja : libro.hojas.findIndex((h) => h.nombre === hoja);
@@ -120,8 +164,7 @@
     if (xml === null) throw new ErrorEscritor('falta la parte ' + entrada.ruta);
 
     // encabezados de tabla: no se pueden cambiar sin tocar la tabla
-    const modelo = await libro.cargarHoja(i);
-    for (const t of modelo.tablas || []) {
+    for (const t of await libro.tablasDe(i)) {
       if (t.encabezados) {
         const fil = mapa.get(t.ref.f0);
         if (fil) for (const c of fil.keys()) if (c >= t.ref.c0 && c <= t.ref.c1) throw new ErrorEscritor('la celda ' + numeroACol(c) + (t.ref.f0 + 1) + ' es un encabezado de la tabla ' + t.nombre);
@@ -160,14 +203,14 @@
 
     // 1.ª pasada: fórmulas compartidas cuya celda maestra se va a pisar → la maestra pasa a la siguiente celda del grupo (el resto sigue valiendo)
     const promociones = [];
+    let pfx = '';   // el prefijo de las etiquetas de la hoja (los libros del SDK de Open XML llevan <x:row>): lo que se escribe tiene que llevarlo
+    const conPrefijo = (t) => (pfx ? t.replace(/<(\/?)(?=[a-zA-Z])/g, (_, barra) => '<' + barra + pfx) : t);
     {
-      const raiz = X.analizar(xml, { profundidad: 3 });
-      const sd = X.hijo(raiz, 'sheetData');
+      const sd = buscarDatos(xml);
       if (!sd) throw new ErrorEscritor('la hoja no tiene sheetData');
-      let n = 0;
-      for (const fila of X.hijos(sd, 'row')) {
-        n = fila.attrs.r ? parseInt(fila.attrs.r, 10) : n + 1;
-        const cm = mapa.get(n - 1);
+      pfx = sd.pfx;
+      for (const fila of filasDe(sd)) {
+        const n = fila.n, cm = mapa.get(n - 1);
         if (!cm || fila.iniCierre < 0) continue;
         const texFila = xml.slice(fila.ini, fila.fin), rf = X.analizar(texFila, { profundidad: 3 });
         let col = -1;
@@ -186,7 +229,7 @@
       const ed = [];
       for (const p of promociones) {
         // la primera otra celda del grupo que no se vaya a pisar
-        const re = new RegExp('<c\\b[^>]*\\br="([A-Za-z]{1,3})(\\d+)"[^>]*>\\s*<f\\b(?=[^>]*\\bsi="' + p.si + '")(?=[^>]*\\bt="shared")[^>]*?/>', 'g');
+        const re = new RegExp('<' + pfx + 'c\\b[^>]*\\br="([A-Za-z]{1,3})(\\d+)"[^>]*>\\s*<' + pfx + 'f\\b(?=[^>]*\\bsi="' + p.si + '")(?=[^>]*\\bt="shared")[^>]*?/>', 'g');
         let m, destino = null;
         re.lastIndex = p.desde;   // las demás celdas del grupo van después de la maestra: no se recorre la hoja desde el principio por cada una
         while ((m = re.exec(xml))) {
@@ -195,25 +238,28 @@
           if (!pisada) { destino = { m, f, c }; break; }
         }
         if (!destino) continue;   // todo el grupo se pisa: nadie lo necesita
-        const todo = destino.m[0], pos = destino.m.index + todo.lastIndexOf('<f');
+        const todo = destino.m[0], pos = destino.m.index + todo.lastIndexOf('<' + pfx + 'f');
         const nueva = LibroXlsx.desplazarFormula(p.formula, destino.f - p.f, destino.c - p.c);
-        ed.push({ ini: pos, fin: destino.m.index + todo.length, texto: `<f t="shared" ref="${X.escAttr(p.ref)}" si="${p.si}">${X.esc(nueva)}</f>` });
+        ed.push({ ini: pos, fin: destino.m.index + todo.length, texto: conPrefijo(`<f t="shared" ref="${X.escAttr(p.ref)}" si="${p.si}">${X.esc(nueva)}</f>`) });
       }
       if (ed.length) xml = X.aplicar(xml, ed);
     }
 
     // 2.ª pasada: las filas afectadas
-    const raiz = X.analizar(xml, { profundidad: 3 });
-    const sd = X.hijo(raiz, 'sheetData');
-    const filas = [];
-    {
-      let n = 0;
-      for (const fila of X.hijos(sd, 'row')) { n = fila.attrs.r ? parseInt(fila.attrs.r, 10) : n + 1; filas.push({ n, nodo: fila }); }
-    }
+    const sd = buscarDatos(xml);
     const ed = [], nuevasFilas = new Map();   // posición de inserción → texto
-    const porNumero = new Map(filas.map((x) => [x.n, x.nodo]));
-    const ordenadas = filas.every((x, k) => !k || filas[k - 1].n < x.n);
-    let sigFila = 0;   // con las filas en orden, la siguiente mayor avanza con f (antes: una búsqueda lineal por fila nueva, cuadrático)
+    const porNumero = new Map();
+    for (const fila of filasDe(sd)) if (mapa.has(fila.n - 1)) porNumero.set(fila.n, fila);
+    // Las filas nuevas van antes de la primera fila mayor del documento (o al final).
+    const antesDe = new Map();
+    {
+      const faltan = [...mapa.keys()].filter((f) => !porNumero.has(f + 1)).sort((a, b) => a - b);
+      let k = 0;
+      if (faltan.length) for (const fila of filasDe(sd)) {
+        while (k < faltan.length && fila.n > faltan[k] + 1) antesDe.set(faltan[k++], fila.ini);
+        if (k === faltan.length) break;
+      }
+    }
     let f0 = Infinity, f1 = -1, c0 = Infinity, c1 = -1;
     const marcar = (f, c) => { if (f < f0) f0 = f; if (f > f1) f1 = f; if (c < c0) c0 = c; if (c > c1) c1 = c; };
     const refDe = (f, c) => numeroACol(c) + (f + 1);
@@ -223,10 +269,8 @@
       cols.forEach((c) => marcar(f, c));
       const nodo = porNumero.get(f + 1);
       if (!nodo) { // fila nueva: va antes de la primera fila mayor, o al final
-        let sig;
-        if (ordenadas) { while (sigFila < filas.length && filas[sigFila].n <= f + 1) sigFila++; sig = filas[sigFila]; } else sig = filas.find((x) => x.n > f + 1);
-        const pos = sig ? sig.nodo.ini : sd.iniCierre >= 0 ? sd.iniCierre : -1;
-        const textoFila = `<row r="${f + 1}">` + cols.map((c) => celdaXml(refDe(f, c), cm.get(c).estilo, cm.get(c).valor)).join('') + '</row>';
+        const pos = antesDe.has(f) ? antesDe.get(f) : sd.iniCierre >= 0 ? sd.iniCierre : -1;
+        const textoFila = conPrefijo(`<row r="${f + 1}">` + cols.map((c) => celdaXml(refDe(f, c), cm.get(c).estilo, cm.get(c).valor)).join('') + '</row>');
         const clave = pos < 0 ? 'vacio' : pos;
         nuevasFilas.set(clave, (nuevasFilas.get(clave) || '') + textoFila);
         continue;
@@ -240,7 +284,7 @@
       const nueva = (c, previa) => {
         const cam = cm.get(c);
         const s = previa && /^\d+$/.test(previa.attrs.s || '') ? previa.attrs.s : undefined;   // el de la celda, si es un índice
-        return celdaXml(refDe(f, c), cam.estilo !== undefined ? cam.estilo : s, cam.valor);
+        return conPrefijo(celdaXml(refDe(f, c), cam.estilo !== undefined ? cam.estilo : s, cam.valor));
       };
       const soltar = (hasta) => { while (pendientes.length && pendientes[0] < hasta) piezas.push(nueva(pendientes.shift(), null)); };
       let pos = 3, col = -1;
@@ -257,20 +301,20 @@
       soltar(Infinity);
       piezas.push(envuelto.slice(pos, envuelto.length - 4));
       const ab = X.ponerAtributo(abrir.replace(/\s*\/>$/, '>'), 'spans', null);
-      ed.push({ ini: nodo.ini, fin: nodo.fin, texto: ab + piezas.join('') + '</row>' });
+      ed.push({ ini: nodo.ini, fin: nodo.fin, texto: ab + piezas.join('') + conPrefijo('</row>') });
     }
     for (const [pos, t] of nuevasFilas) {
-      if (pos === 'vacio') ed.push({ ini: sd.ini, fin: sd.fin, texto: xml.slice(sd.ini, sd.finApertura).replace(/\s*\/>$/, '>') + t + '</sheetData>' });
+      if (pos === 'vacio') ed.push({ ini: sd.ini, fin: sd.fin, texto: xml.slice(sd.ini, sd.finApertura).replace(/\s*\/>$/, '>') + t + conPrefijo('</sheetData>') });
       else ed.push({ ini: pos, fin: pos, texto: t });
     }
     // dimension: tiene que cubrir las celdas nuevas
-    const dim = X.hijo(raiz, 'dimension');
-    if (dim && dim.attrs.ref) {
-      const r = LibroXlsx.decodificarRango(dim.attrs.ref);
+    const dim = /<(?:[\w.-]+:)?dimension(?=[\s/>])[^<>]*?\sref\s*=\s*["']([^"'<>]*)["'][^<>]*>/.exec(sd.plano.slice(0, sd.ini));
+    if (dim) {
+      const r = LibroXlsx.decodificarRango(dim[1]);
       if (r) {
         const nf0 = Math.min(r.f0, f0), nf1 = Math.max(r.f1, f1), nc0 = Math.min(r.c0, c0), nc1 = Math.max(r.c1, c1);
         if (nf0 !== r.f0 || nf1 !== r.f1 || nc0 !== r.c0 || nc1 !== r.c1) {
-          ed.push({ ini: dim.ini, fin: dim.finApertura, texto: X.ponerAtributo(xml.slice(dim.ini, dim.finApertura), 'ref', numeroACol(nc0) + (nf0 + 1) + ':' + numeroACol(nc1) + (nf1 + 1)) });
+          ed.push({ ini: dim.index, fin: dim.index + dim[0].length, texto: X.ponerAtributo(xml.slice(dim.index, dim.index + dim[0].length), 'ref', numeroACol(nc0) + (nf0 + 1) + ':' + numeroACol(nc1) + (nf1 + 1)) });
         }
       }
     }
@@ -556,7 +600,17 @@
       const altosFila = new Map();
       const altosPedidos = h.altosFila && typeof h.altosFila === 'object' ? h.altosFila : {};
       for (const k of Object.keys(altosPedidos).slice(0, MAX_FILA)) { const fila = Number(k), pt = Number(altosPedidos[k]); if (Number.isInteger(fila) && fila >= 0 && fila < MAX_FILA && pt > 0) altosFila.set(fila, Math.min(409.5, Math.round(pt * 100) / 100)); }
-      const altoFila = (f) => (altosFila.has(f) ? ` ht="${altosFila.get(f)}" customHeight="1"` : '');
+      // formato de una fila o de una columna entera: vale para las celdas que no existen
+      const estiloEntero = (e) => { const n = normalizarEstilo(e); return n ? estiloDe(undefined, n) : 0; };
+      const estiloDeFila = new Map(), estiloDeColumna = new Map(), datosDeColumna = new Map();   // datosDeColumna: ancho y oculta, para las que quedan fuera de los datos
+      const pedidas = h.estilosFila && typeof h.estilosFila === 'object' ? h.estilosFila : {};
+      for (const k of Object.keys(pedidas).slice(0, MAX_FILA)) { const fila = Number(k); if (Number.isInteger(fila) && fila >= 0 && fila < MAX_FILA) { const s = estiloEntero(pedidas[k]); if (s) estiloDeFila.set(fila, s); } }
+      for (const r of (Array.isArray(h.estilosColumna) ? h.estilosColumna : []).slice(0, MAX_COL)) {
+        if (!r || !Number.isInteger(r.c0) || !Number.isInteger(r.c1) || r.c0 < 0 || r.c1 >= MAX_COL) continue;
+        const s = estiloEntero(r.estilo);
+        if (s) for (let c = r.c0; c <= r.c1; c++) { estiloDeColumna.set(c, s); datosDeColumna.set(c, r); }
+      }
+      const altoFila = (f) => (estiloDeFila.has(f) ? ` s="${estiloDeFila.get(f)}" customFormat="1"` : '') + (altosFila.has(f) ? ` ht="${altosFila.get(f)}" customHeight="1"` : '');
       filas.forEach((fila, f) => {
         if (!Array.isArray(fila) || !fila.length) return;
         if (fila.length > MAX_COL) throw new ErrorEscritor('demasiadas columnas');
@@ -589,6 +643,8 @@
               } else celdas.push(celdaXml(ref, est, x === '' || x === undefined ? null : x));
               return;
             }
+            // una celda vacía sin formato dentro de una fila o columna con formato: sin ella tomaría el de la fila o la columna
+            if ((x === null || x === undefined || x === '') && (estiloDeFila.has(f) || estiloDeColumna.has(c))) { celdas.push(celdaXml(ref, 0, null)); return; }
             v = x;   // un formato sobre un texto, un lógico o nada no cambia nada
             if (v === null || v === undefined || v === '') return;
           }
@@ -604,18 +660,27 @@
         if (celdas.length) filasXml.push([f, `<row r="${f + 1}"${altoFila(f)}${filasOcultas.has(f) ? ' hidden="1"' : ''}>${celdas.join('')}</row>`]);
       });
       // una fila oculta sin celdas también se escribe (si no, reaparecería): se inserta en su lugar
-      if (filasOcultas.size || altosFila.size) {
+      if (filasOcultas.size || altosFila.size || estiloDeFila.size) {
         const hay = new Set(filasXml.map((x) => x[0]));
-        for (const f of new Set([...filasOcultas, ...altosFila.keys()])) if (!hay.has(f)) filasXml.push([f, `<row r="${f + 1}"${altoFila(f)}${filasOcultas.has(f) ? ' hidden="1"' : ''}/>`]);
+        for (const f of new Set([...filasOcultas, ...altosFila.keys(), ...estiloDeFila.keys()])) if (!hay.has(f)) filasXml.push([f, `<row r="${f + 1}"${altoFila(f)}${filasOcultas.has(f) ? ' hidden="1"' : ''}/>`]);
         filasXml.sort((a, b) => a[0] - b[0]);
       }
       const colsOcultas = new Set((Array.isArray(h.columnasOcultas) ? h.columnasOcultas : []).filter((c) => Number.isInteger(c) && c >= 0 && c < MAX_COL));
       const anchosHoja = (h.anchos || []).slice(0, MAX_COL);
       let anchos = '';
-      for (let c = 0, n = Math.max(anchosHoja.length, colsOcultas.size ? Math.max(...colsOcultas) + 1 : 0); c < n; c++) {
-        const w = anchosHoja[c], oculta = colsOcultas.has(c);
-        if (w > 0 || oculta) anchos += `<col min="${c + 1}" max="${c + 1}" width="${Math.min(255, w > 0 ? w : 8.43)}"${oculta ? ' hidden="1"' : ''} customWidth="1"/>`;
+      // columnas seguidas con lo mismo van en un solo <col> (una hoja pintada entera son 16.384)
+      let tramo = null;
+      const cerrar = () => { if (tramo) anchos += `<col min="${tramo.desde + 1}" max="${tramo.hasta + 1}" ${tramo.atributos}/>`; tramo = null; };
+      let ultima = Math.max(anchosHoja.length, colsOcultas.size ? Math.max(...colsOcultas) + 1 : 0);
+      for (const c of estiloDeColumna.keys()) if (c >= ultima) ultima = c + 1;
+      for (let c = 0; c < ultima; c++) {
+        const extra = c >= anchosHoja.length ? datosDeColumna.get(c) : null;
+        const w = extra ? extra.ancho : anchosHoja[c], oculta = colsOcultas.has(c) || !!(extra && extra.oculta), est = estiloDeColumna.get(c);
+        if (!(w > 0 || oculta || est)) { cerrar(); continue; }
+        const atributos = `width="${Math.min(255, w > 0 ? w : 8.43)}"${est ? ` style="${est}"` : ''}${oculta ? ' hidden="1"' : ''}${w > 0 || oculta ? ' customWidth="1"' : ''}`;
+        if (tramo && tramo.atributos === atributos) tramo.hasta = c; else { cerrar(); tramo = { desde: c, hasta: c, atributos }; }
       }
+      cerrar();
       // combinadas: solo rangos A1:B2 válidos y que no se pisen con una anterior (dos que se solapan: Excel no abre el libro). Se buscan por fila, como en
       // celdasProtegidas (contra todas las anteriores era cuadrático: 80.000 combinadas de un .xlsb, segundos), y con un tope de comparaciones para un
       // archivo hostil: pasado el tope, el resto no se combina.

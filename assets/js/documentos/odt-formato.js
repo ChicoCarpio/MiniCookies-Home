@@ -359,6 +359,8 @@
       const spec = especificacion('paragraph', actual);
       const ref = spec.padre && est.resolverParrafo(spec.padre) ? est.resolverParrafo(spec.padre).p : null;
       aplicarPares(spec, 'paragraph-properties', paresParrafo(cambios, ref));
+      // salto de sección: el párrafo empieza la página maestra `maestra` (atributo del estilo, no de sus propiedades)
+      if (cambios.maestra) spec.extra.set('master-page-name', { k: null, v: cambios.maestra });
       const nuevo = esVacio(spec) ? spec.padre : registrar(spec, 'MCP');
       return nuevo === actual ? xml : ponerNombreEstilo(xml, raiz, nuevo);
     }

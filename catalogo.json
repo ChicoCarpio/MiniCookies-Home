@@ -23,6 +23,7 @@
       "word-pdf": "📄",
       "excel-csv-a-pdf": "📄",
       "editar-metadatos-pdf": "🏷️",
+      "rellenar-formulario-pdf": "🖊️",
       "tachar-pdf": "⬛",
       "ocr-pdf": "🔍"
     },
@@ -62,6 +63,7 @@
       "extraer-texto-powerpoint": "📝",
       "powerpoint-a-pdf": "📄",
       "dividir-powerpoint": "✂️",
+      "unir-powerpoint": "📎",
       "administrar-diapositivas": "🔀",
       "reparar-powerpoint": "🩹",
       "extraer-imagenes-powerpoint": "🖼️",
@@ -141,6 +143,7 @@
       "comparador-texto": "🔍",
       "contador-palabras": "📝",
       "dictado-voz": "🎙️",
+      "convertir-audio": "🎵",
       "enviar-archivos-qr": "📲",
       "extractor-contacto": "📇",
       "formateador-json": "🧾",
@@ -164,7 +167,7 @@
       { "id": "organizar", "es": "Organizar páginas", "en": "Organize pages",
         "herramientas": ["unir-pdf","dividir-pdf","extraer-paginas","administrar-paginas","rotar-pdf","superponer-pdf"] },
       { "id": "marcar", "es": "Marcar y describir", "en": "Mark and describe",
-        "herramientas": ["marca-de-agua","numerar-paginas","editar-metadatos-pdf"] },
+        "herramientas": ["marca-de-agua","numerar-paginas","editar-metadatos-pdf","rellenar-formulario-pdf"] },
       { "id": "proteger", "es": "Proteger, reducir y reparar", "en": "Protect, shrink and repair",
         "herramientas": ["proteger-pdf","tachar-pdf","desbloquear-pdf","optimizar-pdf","reparar-pdf","pdf-a-pdfa"] },
       { "id": "convertir", "es": "Convertir desde y hacia PDF", "en": "Convert to and from PDF",
@@ -196,7 +199,7 @@
       { "id": "crear", "es": "Crear y convertir", "en": "Create and convert",
         "herramientas": ["presentaciones","powerpoint-a-pdf","powerpoint-a-imagenes"] },
       { "id": "organizar", "es": "Organizar", "en": "Organize",
-        "herramientas": ["dividir-powerpoint","administrar-diapositivas"] },
+        "herramientas": ["unir-powerpoint","dividir-powerpoint","administrar-diapositivas"] },
       { "id": "extraer", "es": "Extraer y reparar", "en": "Extract and repair",
         "herramientas": ["extraer-texto-powerpoint","extraer-notas-powerpoint","extraer-imagenes-powerpoint","reparar-powerpoint"] }
     ],
@@ -248,7 +251,9 @@
       { "id": "codigos", "es": "Códigos QR y de barras", "en": "QR and barcodes",
         "herramientas": ["generador-qr","lector-codigos","generador-codigo-barras"] },
       { "id": "texto", "es": "Texto y datos", "en": "Text and data",
-        "herramientas": ["contador-palabras","comparador-texto","convertidor-mayusculas","generador-lorem-ipsum","extractor-contacto","formateador-json","dictado-voz"] }
+        "herramientas": ["contador-palabras","comparador-texto","convertidor-mayusculas","generador-lorem-ipsum","extractor-contacto","formateador-json","dictado-voz"] },
+      { "id": "audio", "es": "Audio", "en": "Audio",
+        "herramientas": ["convertir-audio"] }
     ],
     "flujos": [
       { "id": "listos", "es": "Flujos listos", "en": "Ready-made flows",
@@ -374,6 +379,10 @@
       "en": ["Unlock PDF", "Remove the password from a protected PDF (if you know it)."],
       "palabras": ["abrir pdf con clave", "quitar clave", "pdf protegido", "unlock pdf"]
     },
+    "convertir-audio": {
+      "es": ["Convertidor de audio", "Pasá audio a WAV, FLAC, Opus o AAC sin subirlo."],
+      "en": ["Audio converter", "Turn audio into WAV, FLAC, Opus or AAC without uploading it."]
+    },
     "dictado-voz": {
       "es": ["Dictado por voz", "Grabá tu voz y convertila a texto, 100% en tu navegador — elegí entre modelo rápido o preciso."],
       "en": ["Voice dictation", "Record your voice and turn it into text, 100% in your browser — choose a fast or an accurate model."],
@@ -395,6 +404,10 @@
       "es": ["Dividir PDF", "Separá un PDF en archivos individuales por página."],
       "en": ["Split PDF", "Split a PDF into individual files, one per page."]
     },
+    "unir-powerpoint": {
+      "es": ["Unir PowerPoint", "Juntá varias presentaciones .pptx en una, cada diapositiva con su diseño."],
+      "en": ["Merge PowerPoint", "Combine several .pptx presentations into one, each slide keeping its design."]
+    },
     "dividir-powerpoint": {
       "es": ["Dividir PowerPoint", "Separá una presentación en una mini-presentación por diapositiva."],
       "en": ["Split PowerPoint", "Split a presentation into one mini-presentation per slide."]
@@ -410,6 +423,10 @@
     "editar-metadatos-epub": {
       "es": ["Editar metadatos de un EPUB", "Título, autor e idioma, sin tocar el contenido."],
       "en": ["Edit EPUB metadata", "Title, author and language, without touching the content."]
+    },
+    "rellenar-formulario-pdf": {
+      "es": ["Rellenar formulario PDF", "Completá campos de texto, casillas y listas de un formulario PDF."],
+      "en": ["Fill PDF form", "Complete the text fields, check boxes and lists of a PDF form."]
     },
     "editar-metadatos-pdf": {
       "es": ["Editar metadatos de un PDF", "Título, autor, asunto y palabras clave."],

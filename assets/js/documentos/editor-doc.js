@@ -613,7 +613,7 @@
     const ordenTabla = (nombre) => { const r = enTabla() ? ed[nombre](foco) : null; if (r && r.b) listo(r); return r; };
     const insertarCampo = (nombre) => conCursor((p) => ed.insertarCampo(p, nombre));
     const saltoDePagina = () => conCursor((p) => ed.saltoDePagina(p, p));
-    const saltoDeSeccion = (tipo) => conCursor((p) => ed.saltoDeSeccion(p, tipo));
+    const saltoDeSeccion = (tipo, maestra) => conCursor((p) => ed.saltoDeSeccion(p, tipo, maestra));
     async function insertarImagen(bytes, extension, ancho, alto, descripcion) {
       if (!ancla) return null;
       if (haySeleccion()) borrarSeleccion();

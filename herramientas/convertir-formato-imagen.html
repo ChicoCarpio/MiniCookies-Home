@@ -36,6 +36,7 @@ window.i18nPagina = {
     'estado-convirtiendo': 'Convirtiendo...',
     'error-convertir': 'No se pudo convertir la imagen: ',
     'error-sin-formato': 'El navegador no pudo generar ese formato.',
+    'aviso-animada': '⚠️ La imagen es animada: solo sale su primer cuadro.',
     'aviso-formato-distinto': 'Tu navegador no puede generar ese formato, así que la imagen se guardó como {f}.',
     'aviso-transparencia': '⚠️ JPG no soporta transparencia — el fondo transparente se va a rellenar de blanco.',
     'resultado-listo': '✅ Listo. ',
@@ -71,6 +72,7 @@ window.i18nPagina = {
     'estado-convirtiendo': 'Converting...',
     'error-convertir': 'The image could not be converted: ',
     'error-sin-formato': 'The browser could not generate that format.',
+    'aviso-animada': '⚠️ This image is animated: only its first frame is converted.',
     'aviso-formato-distinto': 'Your browser cannot produce that format, so the image was saved as {f}.',
     'aviso-transparencia': '⚠️ JPG has no transparency — a transparent background will be filled with white.',
     'resultado-listo': '✅ Done. ',
@@ -119,7 +121,7 @@ window.i18nPagina = {
   <div class="panel-herramienta">
     <div class="zona-arrastre" id="zonaArrastre">
       <span data-i18n="zona-arrastre-imagen">🖼️ Arrastrá tu imagen acá o hacé clic para elegirla</span>
-      <input type="file" id="entradaArchivo" accept="image/png,image/jpeg,image/webp" hidden>
+      <input type="file" id="entradaArchivo" accept="image/*" hidden>
     </div>
 
     <ul class="lista-archivos" id="listaArchivo"></ul>
@@ -255,13 +257,30 @@ async function mostrarArchivo(archivo) {
     botonConvertir.disabled = true;
     return;
   }
-  imagenActual = await cargarImagen(archivo);
+  const animada = detectarAnimacion(archivo);
+  const imagen = await cargarImagen(archivo);
+  if (archivo !== archivoActual) return; // mientras cargaba se eligió otra
+  imagenActual = imagen;
+  animadaActual = animada;
   vistaPrevia.width = imagenActual.naturalWidth;
   vistaPrevia.height = imagenActual.naturalHeight;
   contexto.drawImage(imagenActual, 0, 0);
   vistaPrevia.style.display = 'block';
   botonConvertir.disabled = false;
   resultado.classList.remove('visible');
+}
+
+// Animado: se le pregunta al decodificador del navegador cuántos cuadros trae (sin ImageDecoder, no se avisa).
+let animadaActual = Promise.resolve(false); // la respuesta para imagenActual
+async function detectarAnimacion(archivo) {
+  if (!/^image\/(gif|webp|png|apng|avif)$/.test(archivo.type) || typeof ImageDecoder === 'undefined') return false;
+  let decodificador;
+  try {
+    decodificador = new ImageDecoder({ data: await archivo.arrayBuffer(), type: archivo.type });
+    await decodificador.tracks.ready;
+    await decodificador.completed;
+    return (decodificador.tracks.selectedTrack || {}).frameCount > 1;
+  } catch (e) { return false; } finally { if (decodificador && decodificador.state !== 'closed') decodificador.close(); }
 }
 
 function elegirArchivo(listaFileList) {
@@ -276,6 +295,7 @@ botonConvertir.addEventListener('click', async () => {
   botonConvertir.textContent = t('estado-convirtiendo');
   try {
     const calidad = parseInt(elCalidad.value, 10) / 100;
+    const animada = animadaActual;
     const blob = await ImagenBasica.convertir(imagenActual, formatoElegido, calidad);
     if (!blob) throw new Error(t('error-sin-formato'));
 
@@ -284,8 +304,10 @@ botonConvertir.addEventListener('click', async () => {
     const extension = EXTENSIONES[blob.type] || 'png';
     const avisoFormato = document.getElementById('avisoFormato');
     const distinto = blob.type !== formatoElegido;
-    avisoFormato.textContent = distinto ? t('aviso-formato-distinto').replace('{f}', extension.toUpperCase()) : '';
-    avisoFormato.style.display = distinto ? 'block' : 'none';
+    // Un GIF o WebP animado sale con su primer cuadro: se dice.
+    const avisos = [distinto ? t('aviso-formato-distinto').replace('{f}', extension.toUpperCase()) : '', await animada ? t('aviso-animada') : ''].filter(Boolean);
+    avisoFormato.textContent = avisos.join(' ');
+    avisoFormato.style.display = avisos.length ? 'block' : 'none';
     enlaceDescarga.href = URL.createObjectURL(blob);
     enlaceDescarga.download = `${t('archivo-imagen-convertida')}.${extension}`;
     resultado.classList.add('visible');

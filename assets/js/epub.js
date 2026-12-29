@@ -184,10 +184,35 @@ function dividirHtmlEnCapitulosEpub(html, tituloPorDefecto) {
 function resolverRutaRelativaEpub(base, relativa) {
   if (/^(https?:|data:)/i.test(relativa)) return relativa;
   const url = new URL(relativa.replace(/^\.\//, ''), 'zip://raiz/' + base);
-  return decodeURIComponent(url.pathname.replace(/^\//, ''));
+  const ruta = url.pathname.replace(/^\//, '');
+  try { return decodeURIComponent(ruta); } catch (e) { return ruta; } // un «%» suelto («100%.png») no es un código
 }
 
-async function leerEpub(archivo) {
+// El CSS del libro no se carga entero (cambiaría la letra y la maqueta, y puede pedir archivos de afuera). Solo se traen
+// las reglas que cambian dónde se corta: un elemento en línea puesto como bloque («LIBRO PRIMERO / DUNE») y los saltos de página.
+const EN_LINEA_EPUB = /^(span|a|em|strong|b|i|small|big|font)$/i;
+function aplicarCortesCssEpub(cuerpo, css) {
+  let hoja;
+  try { hoja = new CSSStyleSheet(); hoja.replaceSync(css); } catch (e) { return; }
+  // Elemento → si va; manda la última regla que lo nombra («h2.no-break { page-break-before: avoid }»), sin medir especificidad.
+  const bloques = new Map(), saltos = new Map();
+  for (const regla of hoja.cssRules) {
+    if (!regla.selectorText) continue;
+    const { display, breakBefore } = regla.style; // page-break-before es un alias: llega como breakBefore
+    if (!display && !breakBefore) continue;
+    let elementos;
+    try { elementos = cuerpo.querySelectorAll(regla.selectorText); } catch (e) { continue; }
+    for (const el of elementos) {
+      if (!el.style) continue; // XML sin el espacio de nombres de XHTML
+      if (display && EN_LINEA_EPUB.test(el.localName)) bloques.set(el, display === 'block');
+      if (breakBefore) saltos.set(el, /^(page|always)$/.test(breakBefore));
+    }
+  }
+  for (const [el, va] of bloques) if (va) el.style.display = 'block';
+  for (const [el, va] of saltos) if (va) el.style.breakBefore = 'page';
+}
+
+async function leerEpub(archivo, { cortesCss = false } = {}) {
   const zip = await ZipPropio.loadAsync(archivo);
 
   await fuentesOfuscadasEpub(zip); // corta si hay DRM de verdad
@@ -272,6 +297,14 @@ async function leerEpub(archivo) {
     // documento inerte de DOMParser) antes de que cualquier herramienta lo
     // meta con innerHTML — ver assets/js/seguridad-html.js.
     sanitizarArbolHtml(cuerpo);
+    if (cortesCss) {
+      let css = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+      for (const enlace of doc.querySelectorAll('link[rel~="stylesheet"][href]')) {
+        const hojaCss = zip.file(resolverRutaRelativaEpub(carpetaCapitulo, enlace.getAttribute('href')));
+        if (hojaCss) css += '\n' + await hojaCss.async('string');
+      }
+      if (css) aplicarCortesCssEpub(cuerpo, css);
+    }
     capitulos.push({ titulo: tituloCapitulo, html: cuerpo.innerHTML });
   }
 
@@ -285,7 +318,7 @@ async function leerEpub(archivo) {
 // Compartido por EPUB → PDF y Unir PDF; requiere además seguridad-html.js,
 // pdf-lib y html-a-pdf.js. Devuelve los bytes del PDF.
 async function epubAPdf(archivo, alAvanzar) {
-  const { titulo, autor, capitulos } = await leerEpub(archivo);
+  const { titulo, autor, capitulos } = await leerEpub(archivo, { cortesCss: true });
   const lienzo = HtmlAPdf.crearLienzo('libro');
   const portada = `<div class="portada"><h1>${escaparHtml(titulo)}</h1>${autor ? `<p>${escaparHtml(autor)}</p>` : ''}</div>`;
   lienzo.innerHTML = portada + capitulos.map((cap) => `<section class="capitulo">${cap.html}</section>`).join('');
@@ -941,6 +974,19 @@ async function unirPaquetesEpub(paquetes, { titulo, autor }) {
     nodo.textContent = nombre;
     base.opf.getElementsByTagNameNS(NS_OPF_EPUB, 'metadata')[0].appendChild(nodo);
   }
+  // Si los libros están en distintos idiomas, se declaran todos (el del primero sigue siendo el principal).
+  const metadatos = base.opf.getElementsByTagNameNS(NS_OPF_EPUB, 'metadata')[0];
+  const idiomas = new Set([...base.opf.getElementsByTagNameNS(NS_DC_EPUB, 'language')].map((e) => e.textContent.trim().toLowerCase()));
+  for (const { paquete } of libros.slice(1)) {
+    for (const e of paquete.opf.getElementsByTagNameNS(NS_DC_EPUB, 'language')) {
+      const idioma = e.textContent.trim();
+      if (!idioma || idiomas.has(idioma.toLowerCase())) continue;
+      idiomas.add(idioma.toLowerCase());
+      const nodo = base.opf.createElementNS(NS_DC_EPUB, 'dc:language');
+      nodo.textContent = idioma;
+      metadatos.appendChild(nodo);
+    }
+  }
   // La descripción del primer libro no describe la unión.
   [...base.opf.getElementsByTagNameNS(NS_DC_EPUB, 'description')].forEach((e) => quitarMetadatoEpub(base, e));
   await nuevoIdentificadorEpub(base);
@@ -987,12 +1033,31 @@ async function repararPaqueteEpub(archivo) {
   for (const ref of hijosDirectosEpub(spine, 'itemref')) {
     if (!vistos.has(ref.getAttribute('idref'))) { spine.removeChild(ref); arreglos.push('spine'); }
   }
-  if (!(await capitulosDePaqueteEpub(paquete)).length) throw new Error(textoEpub('epub-sin-contenido', 'No se encontró contenido legible dentro del EPUB.'));
+  const capitulos = await capitulosDePaqueteEpub(paquete);
+  if (!capitulos.length) throw new Error(textoEpub('epub-sin-contenido', 'No se encontró contenido legible dentro del EPUB.'));
+  // Una imagen que el capítulo pide y el libro no trae: se quita y queda su texto alternativo (si lo tiene).
+  for (const capitulo of capitulos) {
+    try {
+      const doc = await documentoDePaqueteEpub(paquete, capitulo.ruta);
+      let cambio = false;
+      for (const img of [...doc.getElementsByTagNameNS('*', 'img'), ...doc.getElementsByTagNameNS('*', 'image')]) {
+        const src = img.getAttribute('src') || img.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || img.getAttribute('href') || '';
+        if (!src || /^(https?:|data:)/i.test(src)) continue;
+        const ruta = rutaDesdeHrefEpub(carpetaDeRutaEpub(capitulo.ruta), src);
+        if (ruta && zip.file(ruta)) continue;
+        img.replaceWith(doc.createTextNode(img.getAttribute('alt') || ''));
+        arreglos.push('imagen');
+        cambio = true;
+      }
+      if (!cambio) paquete.docs.delete(capitulo.ruta); // sin cambios se guarda tal cual, no vuelto a escribir
+    } catch (errorCapitulo) { /* un capítulo que no se puede leer como XML queda como estaba */ paquete.docs.delete(capitulo.ruta); }
+  }
   try {
     await ajustarIndicesEpub(paquete);
   } catch (errorIndice) {
     // Un índice ilegible no impide leer el libro: queda como estaba.
-    paquete.docs.clear();
+    const { nav, ncx } = rutasIndicesEpub(paquete);
+    paquete.docs.delete(nav); paquete.docs.delete(ncx); // los capítulos arreglados se quedan
     arreglos.push('indice');
   }
   return { paquete, arreglos: [...new Set(arreglos)] };

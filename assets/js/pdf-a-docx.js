@@ -19,10 +19,11 @@
   // distribución del PDF: cada párrafo lleva su espaciado explícito, con interlineado simple si el PDF no mide otro.
   const INTERLINEADO_SIMPLE = { linea: 240, regla: 'auto' };
 
+  // opciones.ocr(pagina, vista) → trozos (Esfuerzo alto): lee las hojas que no traen texto.
   // opciones.dispositor (Esfuerzo alto, pdf-dispositor.js): los títulos de Dispositor pasan a estilo de título de Word (para el panel de navegación);
   // el aspecto no cambia (tamaños y negritas siguen siendo los del PDF)
   async function convertir(bytes, opciones = {}) {
-    const { paginas, columna, nivelTitulo: nivelDe, margenArriba, margenAbajo, ancho0, alto0, tamanoNormal } = await PdfEstructura.analizar(bytes, { tablas: true, dispositor: opciones.dispositor });
+    const { paginas, columna, nivelTitulo: nivelDe, margenArriba, margenAbajo, ancho0, alto0, tamanoNormal } = await PdfEstructura.analizar(bytes, { tablas: true, colores: true, dispositor: opciones.dispositor, ocr: opciones.ocr });
     const nivelTitulo = (tamano) => [1, 2, 3][nivelDe(tamano)] || null;
     // La letra de las celdas de una tabla: la familia con más texto en el documento (una vez, y solo si hay tablas).
     let familia, familiaLista = false;
@@ -106,7 +107,7 @@
           cursiva: c.cursiva,
           tamano: Math.max(2, Math.round(c.tamano * 2)), // 1 pt, el mínimo de Word: un 0 dejaba el texto en 12 pt
           fuente: c.familia || undefined,
-          color: '000000',
+          color: c.color || '000000',
         }));
         for (const img of p.flotantes || []) corridas.unshift(imagenFlotante(img));
         const alineacion = { centro: 'centro', derecha: 'derecha', justificado: 'justificado' }[p.alineacion] || 'izquierda';

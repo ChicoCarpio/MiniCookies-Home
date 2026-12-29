@@ -38,6 +38,10 @@
   g.MensajesError = {
     rellenar: rellenar,
     es: {
+      'error-pptx-unir-no-legible': '«{archivo}» no es una presentación .pptx que se pueda leer (puede estar dañada, tener contraseña o ser un .ppt antiguo).',
+      'error-pptx-unir-estricto': '«{archivo}» está guardada como «Presentación Open XML estricta». Guardala en PowerPoint como «Presentación de PowerPoint (.pptx)» y volvé a probar.',
+      'error-pptx-unir-demasiadas-partes': 'Las presentaciones son demasiado grandes para unirlas.',
+      'error-pptx-unir-pocas': 'Se necesitan al menos dos presentaciones.',
       // Tablas de color .cube (lut-cube.js; Editor de color)
       'error-lut-dominio': 'DOMAIN inválido en la línea {linea}',
       'error-lut-dominio-orden': 'DOMAIN_MAX debe ser mayor que DOMAIN_MIN',
@@ -165,6 +169,10 @@
       'error-qr-demasiado-largo': 'Los datos son demasiado largos para un código QR.',
     },
     en: {
+      'error-pptx-unir-no-legible': '“{archivo}” isn’t a .pptx presentation that can be read (it may be damaged, password-protected or an old .ppt).',
+      'error-pptx-unir-estricto': '“{archivo}” is saved as a “Strict Open XML Presentation”. Save it in PowerPoint as “PowerPoint Presentation (.pptx)” and try again.',
+      'error-pptx-unir-demasiadas-partes': 'The presentations are too big to merge.',
+      'error-pptx-unir-pocas': 'At least two presentations are needed.',
       'error-lut-dominio': 'Invalid DOMAIN on line {linea}',
       'error-lut-dominio-orden': 'DOMAIN_MAX must be greater than DOMAIN_MIN',
       'error-lut-dos-tablas': 'The file declares two tables',

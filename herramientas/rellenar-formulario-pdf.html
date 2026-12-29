@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="titulo-pagina">Rellenar formularios PDF gratis y sin subir el archivo — Mini Cookies</title>
+<meta name="description" data-i18n-attr="content:meta-descripcion" content="Rellená los campos de un formulario PDF (texto, casillas, opciones y listas) y descargalo, gratis y sin subir tu archivo a ningún servidor.">
+<link rel="icon" type="image/png" href="../marca-logo/minicookies_galleta.png">
+<link rel="stylesheet" href="../assets/css/estilos.css">
+<link rel="stylesheet" href="../assets/css/fondo-decorativo.css">
+<style>
+.formulario-pdf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:14px}
+.formulario-pdf[hidden]{display:none}
+.formulario-pdf .campo{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;overflow-wrap:anywhere}
+.formulario-pdf input[type=text],.formulario-pdf textarea,.formulario-pdf select{padding:8px;border:1px solid var(--gris-borde);border-radius:6px;width:100%;box-sizing:border-box}
+.formulario-pdf .hoja{position:relative;margin-bottom:12px;border:1px solid var(--gris-borde)}
+.formulario-pdf canvas{display:block;width:100%;height:auto}
+.formulario-pdf .marca-campo{position:absolute;outline:3px solid #f59e0b;background:rgba(245,158,11,.18);pointer-events:none}
+#paginas{max-height:80vh;overflow:auto}
+@media (max-width:700px){.formulario-pdf{grid-template-columns:1fr}#paginas{max-height:50vh;order:-1}}
+</style>
+<script>(function(){try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>
+window.i18nPagina = {
+  es: {
+  "archivo-relleno": "formulario-relleno.pdf",
+  "sufijo-relleno": "-relleno",
+  "titulo-pagina": "Rellenar formularios PDF gratis y sin subir el archivo — Mini Cookies",
+  "meta-descripcion": "Rellená los campos de un formulario PDF (texto, casillas, opciones y listas) y descargalo, gratis y sin subir tu archivo a ningún servidor.",
+  "h1": "Rellenar formulario PDF",
+  "intro": "Abrí un PDF con campos para completar, escribí las respuestas y descargalo relleno. Los campos se listan en orden; al escribir en uno se marca su lugar en la página.",
+  "zona-arrastre": "📝 Arrastrá tu formulario PDF acá o hacé clic para elegirlo",
+  "etiqueta-aplanar": "Dejar las respuestas fijas (ya no se podrán editar)",
+  "boton-rellenar": "Guardar formulario relleno",
+  "resultado-listo": "✅ Listo. ",
+  "resultado-enlace": "Descargar PDF relleno",
+  "pagina-n": "Página {n}",
+  "sin-elegir": "(sin elegir)",
+  "sin-campos": "Este PDF no tiene campos para rellenar. Si es un formulario escaneado, no hay campos que completar.",
+  "con-xfa": "Este PDF usa un formulario dinámico (XFA), que esta herramienta no puede rellenar. Probá con Adobe Reader.",
+  "con-firma": "⚠️ Este PDF está firmado digitalmente: al guardarlo relleno, la firma deja de ser válida. Si dejás las respuestas fijas, la firma también se quita de la página.",
+  "con-contrasena": "El PDF está protegido con contraseña. Quitásela primero con la herramienta «Desbloquear PDF».",
+  "error-abrir": "No se pudo abrir el PDF",
+  "error-guardar": "No se pudo guardar el formulario",
+  "error-letras": "El campo «{campo}» tiene letras que no se pueden escribir en el PDF (por ejemplo, chino, japonés o emojis).",
+  "limitaciones-titulo": "Limitaciones",
+  "limite1": "No rellena formularios XFA (los «dinámicos» de Adobe) ni firma documentos.",
+  "limite2": "Admite alfabeto latino, griego y cirílico; no chino, japonés, árabe ni emojis.",
+  "guia-titulo": "Cómo rellenar un formulario PDF",
+  "guia-intro": "Sirve para completar solicitudes, declaraciones o fichas que vienen como PDF con campos, sin imprimirlas ni instalar un programa.",
+  "guia-paso-1": "Arrastrá el PDF a la zona de arriba.",
+  "guia-paso-2": "Completá los campos; el recuadro en la vista de la página muestra cuál estás llenando.",
+  "guia-paso-3": "Marcá «Dejar las respuestas fijas» si no querés que se puedan cambiar.",
+  "guia-paso-4": "Tocá «Guardar formulario relleno» y descargalo.",
+  "guia-p1": "¿Se sube mi documento?",
+  "guia-r1": "No, todo se hace en tu navegador.",
+  "guia-p2": "¿Puedo seguir editando el PDF descargado?",
+  "guia-r2": "Sí, salvo que marques «Dejar las respuestas fijas».",
+  "guia-p3": "Los nombres de los campos son raros, ¿por qué?",
+  "guia-r3": "Son los nombres que les puso quien armó el formulario. Fijate en el recuadro sobre la página para saber cuál es cada uno."
+},
+  en: {
+  "archivo-relleno": "filled-form.pdf",
+  "sufijo-relleno": "-filled",
+  "titulo-pagina": "Fill PDF forms free without uploading the file — Mini Cookies",
+  "meta-descripcion": "Fill in the fields of a PDF form (text, check boxes, options and lists) and download it, free and without uploading your file anywhere.",
+  "h1": "Fill PDF form",
+  "intro": "Open a PDF with fields to complete, type your answers and download it filled. Fields are listed in order; while you type in one, its place on the page is outlined.",
+  "zona-arrastre": "📝 Drag your PDF form here or click to choose it",
+  "etiqueta-aplanar": "Make the answers permanent (they can’t be edited afterwards)",
+  "boton-rellenar": "Save filled form",
+  "resultado-listo": "✅ Done. ",
+  "resultado-enlace": "Download filled PDF",
+  "pagina-n": "Page {n}",
+  "sin-elegir": "(none)",
+  "sin-campos": "This PDF has no fields to fill. A scanned form has no fields.",
+  "con-xfa": "This PDF uses a dynamic form (XFA), which this tool can’t fill. Try Adobe Reader.",
+  "con-firma": "⚠️ This PDF is digitally signed: once saved with your answers, the signature is no longer valid. If you make the answers permanent, the signature is also removed from the page.",
+  "con-contrasena": "The PDF is password-protected. Remove the password first with the “Unlock PDF” tool.",
+  "error-abrir": "Couldn’t open the PDF",
+  "error-guardar": "Couldn’t save the form",
+  "error-letras": "The field “{campo}” has characters that can’t be written into the PDF (for example Chinese, Japanese or emoji).",
+  "limitaciones-titulo": "Limitations",
+  "limite1": "It doesn’t fill XFA forms (Adobe “dynamic” forms) or sign documents.",
+  "limite2": "Latin, Greek and Cyrillic alphabets work; Chinese, Japanese, Arabic and emoji don’t.",
+  "guia-titulo": "How to fill a PDF form",
+  "guia-intro": "For applications, statements or record sheets that come as a PDF with fields, without printing them or installing a program.",
+  "guia-paso-1": "Drag the PDF onto the area above.",
+  "guia-paso-2": "Fill in the fields; the box on the page view shows which one you’re filling.",
+  "guia-paso-3": "Tick “Make the answers permanent” if they shouldn’t be changed.",
+  "guia-paso-4": "Click “Save filled form” and download it.",
+  "guia-p1": "Is my document uploaded?",
+  "guia-r1": "No, everything happens in your browser.",
+  "guia-p2": "Can I keep editing the downloaded PDF?",
+  "guia-r2": "Yes, unless you tick “Make the answers permanent”.",
+  "guia-p3": "The field names look odd, why?",
+  "guia-r3": "They are the names given by whoever built the form. Check the box over the page to see which is which."
+}
+};
+</script>
+</head>
+<body>
+
+<div id="fondoDecorativo"></div>
+
+<header class="sitio">
+  <div class="marca"><a href="../index.html"><img src="../marca-logo/mini-cookies-logo-horizontal.png" alt="Mini Cookies" class="logo-marca"><div class="texto-marca" aria-hidden="true">Mini<span>Cookies</span></div></a></div>
+  <nav class="sitio"><a href="../pdf.html" data-i18n="nav-cat-pdf">Herramientas de PDF</a>  <button class="boton-tema" id="botonIdioma" title="Switch to English">EN</button>
+  <button class="boton-tema" id="botonTema" aria-label="Cambiar a modo oscuro" data-i18n-attr="aria-label:tema-aria;title:tema-title" title="Cambiar tema">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <h1 data-i18n="h1">Rellenar formulario PDF</h1>
+  <p data-i18n="intro">Abrí un PDF con campos para completar, escribí las respuestas y descargalo relleno. Los campos se listan en orden; al escribir en uno se marca su lugar en la página.</p>
+
+  <div class="panel-herramienta">
+    <div class="zona-arrastre" id="zonaArrastre">
+      <span data-i18n="zona-arrastre">📝 Arrastrá tu formulario PDF acá o hacé clic para elegirlo</span>
+      <input type="file" id="entradaArchivo" accept=".pdf,application/pdf" hidden>
+    </div>
+    <p id="aviso" style="color:#b45309; display:none;"></p>
+    <div class="formulario-pdf" id="trabajo" hidden>
+      <div id="campos"></div>
+      <div id="paginas"></div>
+    </div>
+    <div class="controles" id="acciones" hidden>
+      <label><input type="checkbox" id="aplanar"> <span data-i18n="etiqueta-aplanar">Dejar las respuestas fijas (ya no se podrán editar)</span></label>
+      <button class="boton" id="botonRellenar" data-i18n="boton-rellenar">Guardar formulario relleno</button>
+    </div>
+    <div class="resultado" id="resultado">
+      <span data-i18n="resultado-listo">✅ Listo. </span><a id="enlaceDescarga" data-i18n-attr="download:archivo-relleno" download="formulario-relleno.pdf" data-i18n="resultado-enlace">Descargar PDF relleno</a>
+    </div>
+  </div>
+
+  <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
+
+  <div class="panel-herramienta">
+    <h3 style="margin-top:0;" data-i18n="limitaciones-titulo">Limitaciones</h3>
+    <ul style="color:var(--texto-suave);">
+      <li data-i18n="limite1">No rellena formularios XFA (los «dinámicos» de Adobe) ni firma documentos.</li>
+      <li data-i18n="limite2">Admite alfabeto latino, griego y cirílico; no chino, japonés, árabe ni emojis.</li>
+    </ul>
+  </div>
+
+  <section class="guia-uso">
+    <h2 data-i18n="guia-titulo">Cómo rellenar un formulario PDF</h2>
+    <p data-i18n="guia-intro">Sirve para completar solicitudes, declaraciones o fichas que vienen como PDF con campos, sin imprimirlas ni instalar un programa.</p>
+    <h3 data-i18n="guia-pasos">Paso a paso</h3>
+    <ol>
+      <li data-i18n="guia-paso-1">Arrastrá el PDF a la zona de arriba.</li>
+      <li data-i18n="guia-paso-2">Completá los campos; el recuadro en la vista de la página muestra cuál estás llenando.</li>
+      <li data-i18n="guia-paso-3">Marcá «Dejar las respuestas fijas» si no querés que se puedan cambiar.</li>
+      <li data-i18n="guia-paso-4">Tocá «Guardar formulario relleno» y descargalo.</li>
+    </ol>
+    <h3 data-i18n="guia-faq">Preguntas frecuentes</h3>
+    <details>
+      <summary data-i18n="guia-p1">¿Se sube mi documento?</summary>
+      <p data-i18n="guia-r1">No, todo se hace en tu navegador.</p>
+    </details>
+    <details>
+      <summary data-i18n="guia-p2">¿Puedo seguir editando el PDF descargado?</summary>
+      <p data-i18n="guia-r2">Sí, salvo que marques «Dejar las respuestas fijas».</p>
+    </details>
+    <details>
+      <summary data-i18n="guia-p3">Los nombres de los campos son raros, ¿por qué?</summary>
+      <p data-i18n="guia-r3">Son los nombres que les puso quien armó el formulario. Fijate en el recuadro sobre la página para saber cuál es cada uno.</p>
+    </details>
+  </section>
+</main>
+
+<footer class="sitio">
+  <p data-i18n="footer-tagline">Mini Cookies — gratis, sin registro, sin subir tus archivos a ningún lado.</p>
+  <p><a href="../todas.html" data-i18n="footer-todas">Todas las herramientas</a> · <a href="../privacidad.html" data-i18n="footer-privacidad">Política de privacidad</a> · <a href="../terminos.html" data-i18n="footer-terminos">Términos de uso</a> · <a href="../creditos.html" data-i18n="footer-creditos">Créditos</a> · <a href="../acerca.html" data-i18n="footer-acerca">Acerca de</a> · <a href="../guias/index.html" data-i18n="footer-guias">Guías</a> · <a href="../contacto.html" data-i18n="footer-contacto">Contacto</a></p>
+</footer>
+
+<script src="../assets/js/vendor.js"></script>
+<script src="../vendor/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="../assets/js/pdfjs.js"></script>
+<script src="../assets/js/mensajes-error.js"></script>
+<script src="../assets/js/zona-arrastre.js"></script>
+<script>
+const URL_FUENTE = rutaVendor('noto-sans/2.015/NotoSans-VF.ttf');
+const URL_FONTKIT = rutaVendor('@pdf-lib/fontkit/1.1.1/dist/fontkit.umd.min.js?v=2');
+const MAX_PAGINAS_VISTA = 30;
+const zona = document.getElementById('zonaArrastre');
+const aviso = document.getElementById('aviso');
+const trabajo = document.getElementById('trabajo');
+const acciones = document.getElementById('acciones');
+const contCampos = document.getElementById('campos');
+const contPaginas = document.getElementById('paginas');
+const botonRellenar = document.getElementById('botonRellenar');
+const resultado = document.getElementById('resultado');
+const enlaceDescarga = document.getElementById('enlaceDescarga');
+
+let bytesActuales = null, nombreActual = '', campos = [], vistas = [], turno = 0;
+
+const avisar = (texto) => { aviso.textContent = texto; aviso.style.display = texto ? 'block' : 'none'; };
+
+function tipoDe(campo) {
+  if (campo instanceof PDFLib.PDFTextField) return 'texto';
+  // Casillas con un mismo nombre y valores distintos (Sí / No): son excluyentes, se elige una.
+  if (campo instanceof PDFLib.PDFCheckBox) return new Set(marcasDe(campo)).size > 1 ? 'grupo' : 'casilla';
+  if (campo instanceof PDFLib.PDFRadioGroup) return 'opcion';
+  if (campo instanceof PDFLib.PDFDropdown) return 'desplegable';
+  if (campo instanceof PDFLib.PDFOptionList) return 'lista';
+  return null;   // botones y firmas no se rellenan
+}
+
+const marcasDe = (campo) => campo.acroField.getWidgets().map((w) => w.getOnValue()).filter(Boolean);
+
+// Los campos del formulario. El texto con formato no lo sabe leer pdf-lib y haría fallar todo: se trata como texto simple.
+function camposDe(form) {
+  const lista = form.getFields();
+  for (const campo of lista) if (campo instanceof PDFLib.PDFTextField && campo.isRichFormatted()) campo.disableRichFormatting();
+  return lista;
+}
+
+// Opciones de un desplegable o lista: el PDF guarda un valor y muestra otro texto (o el mismo).
+const opcionesDe = (campo) => campo.acroField.getOptions().map((o) => ({ valor: o.value, texto: (o.display || o.value).decodeText() }));
+function elegidosDe(campo) {
+  const opciones = opcionesDe(campo);
+  return campo.acroField.getValues().map((v) => v.decodeText()).map((v) => (opciones.find((o) => o.valor.decodeText() === v) || { texto: v }).texto);
+}
+
+// En qué página (desde 0) está cada anotación.
+function paginasDeAnotaciones(doc) {
+  const deAnotacion = new Map();
+  doc.getPages().forEach((p, i) => {
+    const anots = p.node.Annots();
+    if (anots) for (let k = 0; k < anots.size(); k++) deAnotacion.set(anots.lookup(k), i);
+  });
+  return deAnotacion;
+}
+const seVe = (w) => !(w.getFlags() & (2 | 32));   // ni «Hidden» ni «NoView»
+// Dónde está cada recuadro: página y rectángulo en puntos del PDF.
+const lugares = (deAnotacion, campo) => campo.acroField.getWidgets().map((w) => ({ pagina: deAnotacion.get(w.dict), r: w.getRectangle() })).filter((l) => l.pagina !== undefined);
+
+function control(campo, tipo) {
+  if (tipo === 'texto') {
+    const el = document.createElement(campo.isMultiline() ? 'textarea' : 'input');
+    if (el.tagName === 'INPUT') el.type = 'text';
+    el.value = campo.getText() || '';
+    const max = campo.getMaxLength();
+    if (max) el.maxLength = max;
+    return el;
+  }
+  if (tipo === 'casilla') {
+    const el = document.createElement('input');
+    el.type = 'checkbox';
+    el.checked = campo.isChecked();
+    return el;
+  }
+  const el = document.createElement('select');
+  if (tipo === 'grupo') {
+    const marcas = [...new Set(marcasDe(campo))], puesta = marcas.indexOf(campo.acroField.getValue());
+    el.add(new Option(t('sin-elegir'), ''));
+    marcas.forEach((m, i) => el.add(new Option(m.decodeText(), i)));
+    el.value = puesta < 0 ? '' : puesta;
+    return el;
+  }
+  const elegidos = tipo === 'opcion' ? [campo.getSelected()] : elegidosDe(campo);
+  const opciones = tipo === 'opcion' ? campo.getOptions() : opcionesDe(campo).map((o) => o.texto);
+  // Un desplegable puede traer escrito algo que no está entre sus opciones.
+  if (tipo === 'desplegable' && elegidos[0] && !opciones.includes(elegidos[0])) opciones.unshift(elegidos[0]);
+  if (tipo === 'lista') el.multiple = campo.isMultiselect();
+  if (!el.multiple) el.add(new Option(t('sin-elegir'), ''));
+  for (const o of opciones) el.add(new Option(o, o, false, elegidos.includes(o)));
+  if (!el.multiple && !elegidos.filter(Boolean).length) el.value = '';
+  return el;
+}
+
+function marcar(c) {
+  for (const m of contPaginas.querySelectorAll('.marca-campo')) m.remove();
+  for (const l of c.lugares) {
+    const v = vistas[l.pagina];
+    if (!v) continue;
+    const [x0, y0] = v.viewport.convertToViewportPoint(l.r.x, l.r.y);
+    const [x1, y1] = v.viewport.convertToViewportPoint(l.r.x + l.r.width, l.r.y + l.r.height);
+    const m = document.createElement('div');
+    m.className = 'marca-campo';
+    m.style.left = (Math.min(x0, x1) / v.viewport.width * 100) + '%';
+    m.style.top = (Math.min(y0, y1) / v.viewport.height * 100) + '%';
+    m.style.width = (Math.abs(x1 - x0) / v.viewport.width * 100) + '%';
+    m.style.height = (Math.abs(y1 - y0) / v.viewport.height * 100) + '%';
+    v.hoja.appendChild(m);
+    if (l === c.lugares[0]) contPaginas.scrollTop = v.hoja.offsetTop - contPaginas.offsetTop + m.offsetTop - contPaginas.clientHeight / 3;
+  }
+}
+
+async function dibujarPaginas(bytes, mio) {
+  contPaginas.textContent = '';
+  vistas = [];
+  const doc = await abrirPdf(bytes.slice(0));
+  for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGINAS_VISTA); n++) {
+    const pagina = await doc.getPage(n);
+    if (mio !== turno) return;
+    // Una página enorme no pide un lienzo de cientos de megapíxeles.
+    const base = pagina.getViewport({ scale: 1 });
+    const viewport = pagina.getViewport({ scale: Math.min(1.3, 2000 / Math.max(base.width, base.height)) });
+    const hoja = document.createElement('div');
+    hoja.className = 'hoja';
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.ceil(viewport.width);
+    lienzo.height = Math.ceil(viewport.height);
+    hoja.appendChild(lienzo);
+    contPaginas.appendChild(hoja);
+    vistas[n - 1] = { hoja, viewport };
+    await pagina.render({ canvasContext: lienzo.getContext('2d'), viewport }).promise;
+  }
+}
+
+async function abrir(archivo) {
+  const mio = ++turno;
+  avisar('');
+  trabajo.hidden = true;
+  acciones.hidden = true;
+  resultado.classList.remove('visible');
+  contCampos.textContent = '';
+  try {
+    const bytes = await archivo.arrayBuffer();
+    const doc = await PDFLib.PDFDocument.load(bytes);
+    if (mio !== turno) return;
+    bytesActuales = bytes;
+    nombreActual = archivo.name.replace(/\.pdf$/i, '');
+    const acro = doc.catalog.lookup(PDFLib.PDFName.of('AcroForm'));
+    const xfa = acro && acro.has(PDFLib.PDFName.of('XFA'));
+    const todos = camposDe(doc.getForm()), deAnotacion = paginasDeAnotaciones(doc);
+    // `indice`: dos campos pueden tener el mismo nombre completo, así que al guardar no se buscan por él.
+    campos = todos.map((campo, indice) => ({ nombre: campo.getName(), indice, tipo: tipoDe(campo), campo, lugares: lugares(deAnotacion, campo) }))
+      .filter((c) => c.tipo && !c.campo.isReadOnly() && c.campo.acroField.getWidgets().some(seVe));
+    if (!campos.length) { avisar(t(xfa ? 'con-xfa' : 'sin-campos')); return; }
+    let paginaAnterior = -1;
+    campos.forEach((c, i) => {
+      const pagina = c.lugares.length ? c.lugares[0].pagina : 0;
+      if (pagina !== paginaAnterior) {
+        const h = document.createElement('h3');
+        h.textContent = t('pagina-n').replace('{n}', pagina + 1);
+        contCampos.appendChild(h);
+        paginaAnterior = pagina;
+      }
+      const etiqueta = document.createElement('label');
+      etiqueta.className = 'campo';
+      const texto = document.createElement('span');
+      texto.textContent = c.nombre;
+      c.el = control(c.campo, c.tipo);
+      c.el.id = 'campo-' + i;
+      c.antes = valorDe(c);
+      c.el.addEventListener('focus', () => marcar(c));
+      etiqueta.append(texto, c.el);
+      contCampos.appendChild(etiqueta);
+    });
+    if (todos.some((campo) => campo instanceof PDFLib.PDFSignature && campo.acroField.dict.has(PDFLib.PDFName.of('V')))) avisar(t('con-firma'));
+    trabajo.hidden = false;
+    acciones.hidden = false;
+    await dibujarPaginas(bytesActuales, mio);
+  } catch (error) {
+    if (mio !== turno) return;
+    avisar(/encrypt/i.test(error.message) ? t('con-contrasena') : t('error-abrir') + ': ' + detalleError(error));
+  }
+}
+
+function valorDe(c) {
+  if (c.tipo === 'casilla') return c.el.checked;
+  if (c.tipo === 'lista') return JSON.stringify([...c.el.selectedOptions].map((o) => o.value).filter(Boolean));
+  return c.el.value;
+}
+
+function poner(campo, c) {
+  if (c.tipo === 'texto') campo.setText(c.el.value || undefined);
+  else if (c.tipo === 'casilla') { if (c.el.checked) campo.check(); else campo.uncheck(); }
+  else if (c.tipo === 'grupo') {
+    const no = PDFLib.PDFName.of('Off'), marca = c.el.value === '' ? no : [...new Set(marcasDe(campo))][+c.el.value];
+    campo.acroField.dict.set(PDFLib.PDFName.of('V'), marca);
+    for (const w of campo.acroField.getWidgets()) w.setAppearanceState(w.getOnValue() === marca ? marca : no);
+  }
+  else {
+    const elegidos = [...c.el.selectedOptions].map((o) => o.value).filter(Boolean);
+    if (!elegidos.length) campo.clear();
+    else campo.select(c.tipo === 'lista' ? elegidos : elegidos[0]);
+  }
+}
+
+// pdf-lib guarda como valor el texto que se ve; el formulario espera el valor de la opción. Va después de dibujar el campo.
+function ponerValorDeOpcion(campo) {
+  const textos = campo.getSelected(), opciones = opcionesDe(campo);
+  const valores = textos.map((x) => (opciones.find((o) => o.texto === x) || {}).valor).filter(Boolean);
+  if (valores.length && valores.length === textos.length) campo.acroField.dict.set(PDFLib.PDFName.of('V'), valores.length === 1 ? valores[0] : campo.doc.context.obj(valores));
+}
+
+// Antes de fijar: cada recuadro queda con un solo aspecto, el que se ve. Los ocultos, los que no están en ninguna página y las
+// firmas vacías quedan en blanco (pdf-lib falla con unos y haría visibles los otros).
+function prepararParaFijar(doc, form) {
+  const { PDFName, PDFDict, PDFStream, PDFRef } = PDFLib;
+  const AP = PDFName.of('AP'), NORMAL = PDFName.of('N'), deAnotacion = paginasDeAnotaciones(doc), hojas = doc.getPages();
+  const vacio = doc.context.register(doc.context.formXObject([], { BBox: [0, 0, 0, 0] }));
+  for (const campo of form.getFields()) for (const w of campo.acroField.getWidgets()) {
+    const pagina = deAnotacion.get(w.dict);
+    let dentro = w.dict.lookup(AP), clave = NORMAL;
+    if (dentro instanceof PDFDict && dentro.lookup(NORMAL) instanceof PDFDict) { dentro = dentro.lookup(NORMAL); clave = w.getAppearanceState(); }
+    const aspecto = dentro instanceof PDFDict && clave ? dentro.get(clave) : null;
+    // El dibujo de una firma se quita: fijado en la página parecería un documento firmado que ya no lo está.
+    const sirve = !(campo instanceof PDFLib.PDFSignature) && pagina !== undefined && seVe(w) && aspecto instanceof PDFRef && doc.context.lookup(aspecto) instanceof PDFStream;
+    w.dict.set(AP, doc.context.obj({ N: sirve ? aspecto : vacio }));
+    w.dict.set(PDFName.of('P'), hojas[pagina || 0].ref);
+  }
+}
+
+// La fuente estándar del PDF solo escribe latino occidental: para lo demás se incrusta Noto Sans (griego, cirílico…).
+// Devuelve la fuente y si un texto se puede escribir con ella.
+async function fuentePara(doc, textos) {
+  const estandar = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  const cabe = (fuente, texto) => { try { fuente.encodeText(texto.replace(/[\r\n\t]/g, ' ')); return true; } catch (e) { return false; } };
+  if (textos.every((x) => cabe(estandar, x))) return { fuente: estandar, puede: () => true };
+  if (!window.fontkit) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = URL_FONTKIT; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+  doc.registerFontkit(window.fontkit);
+  const noto = await doc.embedFont(new Uint8Array(await (await fetch(URL_FUENTE)).arrayBuffer()), { subset: false });
+  const letras = new Set(noto.getCharacterSet());
+  return { fuente: noto, puede: (texto) => [...texto].every((ch) => /[\r\n\t]/.test(ch) || letras.has(ch.codePointAt(0))) };
+}
+
+// pdf-lib guarda todos los objetos, también los que ya nada usa: el aspecto viejo de un campo seguiría dentro del archivo, con el
+// texto anterior. Se borra lo que no se alcanza desde la raíz del documento.
+function quitarSinUso(doc) {
+  const { PDFRef, PDFDict, PDFArray, PDFStream, PDFInvalidObject } = PDFLib;
+  const { Root, Info, Encrypt, ID } = doc.context.trailerInfo;
+  const vivos = new Set(), pendientes = [Root, Info, Encrypt, ID];
+  while (pendientes.length) {
+    let o = pendientes.pop();
+    if (o instanceof PDFRef) {
+      if (vivos.has(o)) continue;
+      vivos.add(o);
+      o = doc.context.lookup(o);
+    }
+    // Un objeto que pdf-lib no entendió se guarda tal cual: lo que nombra también se usa.
+    if (o instanceof PDFInvalidObject) for (const m of new TextDecoder('latin1').decode(o.data).matchAll(/(\d{1,10})\s+(\d{1,5})\s+R\b/g)) pendientes.push(PDFRef.of(+m[1], +m[2]));
+    if (o instanceof PDFStream) o = o.dict;
+    if (o instanceof PDFDict) for (const [, v] of o.entries()) pendientes.push(v);
+    else if (o instanceof PDFArray) for (let i = 0; i < o.size(); i++) pendientes.push(o.get(i));
+  }
+  for (const [ref] of doc.context.enumerateIndirectObjects()) if (!vivos.has(ref)) doc.context.delete(ref);
+}
+
+botonRellenar.addEventListener('click', async () => {
+  botonRellenar.disabled = true;
+  resultado.classList.remove('visible');
+  try {
+    const doc = await PDFLib.PDFDocument.load(bytesActuales);
+    const form = doc.getForm(), todos = camposDe(form), fijo = document.getElementById('aplanar').checked;
+    const cambiados = new Map(campos.filter((c) => valorDe(c) !== c.antes).map((c) => [todos[c.indice], c]));
+    for (const [campo, c] of cambiados) poner(campo, c);
+    // Se redibujan los cambiados y los que no traían aspecto; los demás quedan como estaban, en el alfabeto que sea.
+    const textoDe = (campo) => (campo instanceof PDFLib.PDFTextField ? campo.getText() || '' : campo.getSelected && !(campo instanceof PDFLib.PDFRadioGroup) ? campo.getSelected().join(' ') : '');
+    const porDibujar = todos.filter((campo) => campo.needsAppearancesUpdate());
+    const { fuente, puede } = await fuentePara(doc, porDibujar.map(textoDe));
+    for (const campo of porDibujar) {
+      if (puede(textoDe(campo))) campo.defaultUpdateAppearances(fuente);
+      else if (fijo || cambiados.has(campo)) throw new Error(t('error-letras').replace('{campo}', () => campo.getName()));
+    }
+    for (const [campo, c] of cambiados) if (c.tipo === 'desplegable' || c.tipo === 'lista') ponerValorDeOpcion(campo);
+    if (fijo) { prepararParaFijar(doc, form); form.flatten({ updateFieldAppearances: false }); }
+    await doc.flush();
+    quitarSinUso(doc);
+    const bytes = await doc.save({ updateFieldAppearances: false });
+    enlaceDescarga.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    enlaceDescarga.download = nombreActual + t('sufijo-relleno') + '.pdf';
+    resultado.classList.add('visible');
+  } catch (error) {
+    alert(t('error-guardar') + ': ' + detalleError(error));
+  } finally {
+    botonRellenar.disabled = false;
+  }
+});
+
+conectarZonaArrastre(zona, document.getElementById('entradaArchivo'), (lista) => { if (lista[0]) abrir(lista[0]); });
+</script>
+<script src="../assets/js/tema.js"></script>
+<script src="../assets/js/fondo-decorativo.js"></script>
+<script src="../assets/js/idioma.js"></script>
+</body>
+</html>

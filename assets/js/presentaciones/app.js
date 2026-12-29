@@ -12,7 +12,7 @@
     'nombre-defecto-doc': 'Presentación',
     'titulo-pagina': 'Editar PowerPoint (.pptx) en el navegador — Mini Cookies', 'meta-descripcion': 'Abre y edita presentaciones de PowerPoint (.pptx) en el navegador: mueve objetos, ordena diapositivas y presenta, sin instalar nada y sin subir tu archivo. Gratis y sin registro.',
     'h1': 'Editar PowerPoint (Presentaciones)', 'intro': 'Abre una presentación de PowerPoint, mueve sus objetos, ordena las diapositivas y preséntala. Al guardar, lo que no tocaste queda exactamente como estaba.',
-    'zona-arrastre': '🎞️ Arrastra tu archivo aquí o haz clic para elegirlo (.pptx)', 'boton-nuevo': 'Presentación en blanco', 'cargando': 'Abriendo la presentación…',
+    'zona-arrastre': '🎞️ Arrastra tu archivo aquí o haz clic para elegirlo (.pptx u .odp)', 'boton-nuevo': 'Presentación en blanco', 'cargando': 'Abriendo la presentación…',
     'borradores': 'Trabajo sin terminar en este navegador', 'recuperar': 'Recuperar', 'descartar': 'Descartar', 'nombre-app': 'Presentaciones', 'volver-inicio': 'Volver al inicio',
     'nombre-archivo': 'Nombre del archivo', 'mas-opciones': 'Más opciones', 'cinta': 'Cinta', 'inspector': 'Propiedades', 'of-herramientas': 'Herramientas',
     'tab-inicio': 'Inicio', 'tab-vista': 'Vista', 'g-diapositivas': 'Diapositivas', 'g-archivo': 'Archivo', 'g-ventana': 'Ventana', 'g-historial': 'Deshacer', 'g-orden': 'Orden', 'g-presentar': 'Presentar',
@@ -25,7 +25,7 @@
     'honesta-edita': 'Aquí se editan los objetos (posición, tamaño, giro, relleno, línea), el texto de las formas y las diapositivas.', 'honesta-conserva': 'Se conserva al guardar, sin editar aquí: {0}.', 'honesta-motivos': 'En la diapositiva {0} hay cosas que se dibujan de forma aproximada: {1}.',
     'x-notas': 'notas del orador', 'x-comentarios': 'comentarios', 'x-animaciones': 'animaciones', 'x-transiciones': 'transiciones', 'x-graficos': 'gráficos', 'x-smartart': 'diagramas SmartArt', 'x-incrustados': 'objetos incrustados', 'x-multimedia': 'audio y video', 'x-macros': 'macros', 'x-tablas': 'el texto de tablas y grupos',
     'cmd-editar-texto': 'Editar el texto', 'cmd-negrita': 'Negrita', 'cmd-cursiva': 'Cursiva', 'cmd-subrayado': 'Subrayado', 'cmd-tamano-mas': 'Aumentar el tamaño del texto', 'cmd-tamano-menos': 'Disminuir el tamaño del texto', 'cmd-color-texto': 'Color del texto',
-    'cmd-insertar-texto': 'Cuadro de texto', 'cmd-insertar-forma': 'Formas', 'cmd-insertar-imagen': 'Imagen', 'cmd-pdf': 'Descargar en PDF', 'g-texto': 'Texto', 'g-insertar': 'Insertar', 'aviso-pdf': 'Preparando el PDF…', 'aviso-pdf-listo': 'PDF listo: {0} diapositivas', 'aviso-imagen': 'Elige una imagen PNG, JPEG o GIF', 'texto-nuevo': 'Texto', 'g-parrafo': 'Párrafo', 'cmd-vinetas': 'Viñetas', 'cmd-numeracion': 'Numeración', 'cmd-nivel-mas': 'Aumentar el nivel de la lista', 'cmd-nivel-menos': 'Disminuir el nivel de la lista', 'hint-titulo': 'Haz clic para agregar título', 'hint-subtitulo': 'Haz clic para agregar subtítulo', 'hint-texto': 'Haz clic para agregar texto',
+    'cmd-insertar-texto': 'Cuadro de texto', 'cmd-insertar-forma': 'Formas', 'cmd-insertar-imagen': 'Imagen', 'cmd-pdf': 'Descargar en PDF', 'cmd-odp': 'Descargar como .odp (conversión)', 'cmd-datos-grafico': 'Editar datos del gráfico…', 'grafico-titulo': 'Datos del gráfico', 'grafico-tabla': 'Categoría ; serie 1 ; serie 2…', 'grafico-ayuda': 'Una fila por categoría y las columnas separadas con punto y coma (también vale pegar desde una hoja de cálculo). Puedes agregar o quitar filas.', 'grafico-aplicar': 'Aplicar', 'grafico-cancelar': 'Cancelar', 'grafico-error-columnas': 'La fila {0} tiene que tener {1} columnas.', 'grafico-error-numero': 'En la fila {0} hay un valor que no es un número.', 'grafico-error-vacio': 'Deja la fila de nombres y al menos una categoría.', 'grafico-error-grande': 'Son demasiadas filas (máximo 2000).', 'aviso-grafico-no-editable': 'Los datos de este gráfico todavía no se pueden editar aquí (burbujas, categorías de varios niveles o series con categorías distintas).', 'aviso-desde-odp': 'Abrimos tu .odp convertido a .pptx: animaciones, gráficos incrustados y multimedia no se llevan. «Descargar como .odp» lo guarda otra vez en OpenDocument.', 'aviso-desde-ppt': 'Abrimos tu .ppt convertido a .pptx: algún detalle puede no estar. Al guardar se descarga un .pptx.', 'aviso-odp': 'Preparando el .odp…', 'aviso-odp-listo': 'Descargado como .odp. La conversión no lleva animaciones, transiciones ni multimedia: revisa el resultado.', 'aviso-odp-imagen': 'Descargado como .odp, pero alguna imagen o gráfico no se pudo llevar. Los demás gráficos van como imagen: revisa el resultado.', 'aviso-odp-graficos': 'Descargado como .odp. Los gráficos van como imagen y no se llevan animaciones ni transiciones: revisa el resultado.', 'g-texto': 'Texto', 'g-insertar': 'Insertar', 'aviso-pdf': 'Preparando el PDF…', 'aviso-pdf-listo': 'PDF listo: {0} diapositivas', 'aviso-imagen': 'Elige una imagen PNG, JPEG o GIF', 'texto-nuevo': 'Texto', 'g-parrafo': 'Párrafo', 'cmd-vinetas': 'Viñetas', 'cmd-numeracion': 'Numeración', 'cmd-nivel-mas': 'Aumentar el nivel de la lista', 'cmd-nivel-menos': 'Disminuir el nivel de la lista', 'hint-titulo': 'Haz clic para agregar título', 'hint-subtitulo': 'Haz clic para agregar subtítulo', 'hint-texto': 'Haz clic para agregar texto',
     'i-diapositiva': 'Diapositiva', 'i-numero': 'Número', 'i-tamano': 'Tamaño', 'i-formas': 'Formas', 'i-archivo': 'El archivo', 'i-diapositivas': 'Diapositivas', 'i-oculta': 'Oculta',
     'i-objeto': 'Objeto', 'i-nombre': 'Nombre', 'i-tipo': 'Tipo', 'i-x': 'Izquierda (cm)', 'i-y': 'Arriba (cm)', 'i-ancho': 'Ancho (cm)', 'i-alto': 'Alto (cm)', 'i-giro': 'Giro (°)', 'i-relleno': 'Relleno', 'i-linea': 'Línea', 'i-quitar': 'Quitar',
     'obj-forma': 'Forma', 'obj-imagen': 'Imagen', 'obj-grupo': 'Grupo', 'obj-tabla': 'Tabla', 'obj-grafico': 'Gráfico', 'obj-otro': 'Objeto',
@@ -38,7 +38,7 @@
     'nombre-defecto-doc': 'Presentation',
     'titulo-pagina': 'Edit PowerPoint (.pptx) files in your browser — Mini Cookies', 'meta-descripcion': 'Open and edit PowerPoint presentations (.pptx) in your browser: move objects, reorder slides and present, without installing anything or uploading your file. Free, no sign-up.',
     'h1': 'Presentations', 'intro': 'Open a PowerPoint presentation, move its objects, reorder the slides and present it. When you save, everything you didn’t touch stays exactly as it was.',
-    'zona-arrastre': '🎞️ Drop your file here or click to choose it (.pptx)', 'boton-nuevo': 'Blank presentation', 'cargando': 'Opening the presentation…',
+    'zona-arrastre': '🎞️ Drop your file here or click to choose it (.pptx or .odp)', 'boton-nuevo': 'Blank presentation', 'cargando': 'Opening the presentation…',
     'borradores': 'Unfinished work in this browser', 'recuperar': 'Recover', 'descartar': 'Discard', 'nombre-app': 'Presentations', 'volver-inicio': 'Back to start',
     'nombre-archivo': 'File name', 'mas-opciones': 'More options', 'cinta': 'Ribbon', 'inspector': 'Properties', 'of-herramientas': 'Tools',
     'tab-inicio': 'Home', 'tab-vista': 'View', 'g-diapositivas': 'Slides', 'g-archivo': 'File', 'g-ventana': 'Window', 'g-historial': 'Undo', 'g-orden': 'Order', 'g-presentar': 'Present',
@@ -51,7 +51,7 @@
     'honesta-edita': 'Here you edit objects (position, size, rotation, fill, line), the text of shapes and the slides.', 'honesta-conserva': 'Kept as is when saving, not editable here: {0}.', 'honesta-motivos': 'Slide {0} has things that are drawn approximately: {1}.',
     'x-notas': 'speaker notes', 'x-comentarios': 'comments', 'x-animaciones': 'animations', 'x-transiciones': 'transitions', 'x-graficos': 'charts', 'x-smartart': 'SmartArt diagrams', 'x-incrustados': 'embedded objects', 'x-multimedia': 'audio and video', 'x-macros': 'macros', 'x-tablas': 'the text of tables and groups',
     'cmd-editar-texto': 'Edit the text', 'cmd-negrita': 'Bold', 'cmd-cursiva': 'Italic', 'cmd-subrayado': 'Underline', 'cmd-tamano-mas': 'Increase text size', 'cmd-tamano-menos': 'Decrease text size', 'cmd-color-texto': 'Text color',
-    'cmd-insertar-texto': 'Text box', 'cmd-insertar-forma': 'Shapes', 'cmd-insertar-imagen': 'Picture', 'cmd-pdf': 'Download as PDF', 'g-texto': 'Text', 'g-insertar': 'Insert', 'aviso-pdf': 'Preparing the PDF…', 'aviso-pdf-listo': 'PDF ready: {0} slides', 'aviso-imagen': 'Choose a PNG, JPEG or GIF picture', 'texto-nuevo': 'Text', 'g-parrafo': 'Paragraph', 'cmd-vinetas': 'Bullets', 'cmd-numeracion': 'Numbering', 'cmd-nivel-mas': 'Increase list level', 'cmd-nivel-menos': 'Decrease list level', 'hint-titulo': 'Click to add title', 'hint-subtitulo': 'Click to add subtitle', 'hint-texto': 'Click to add text',
+    'cmd-insertar-texto': 'Text box', 'cmd-insertar-forma': 'Shapes', 'cmd-insertar-imagen': 'Picture', 'cmd-pdf': 'Download as PDF', 'cmd-odp': 'Download as .odp (conversion)', 'cmd-datos-grafico': 'Edit chart data…', 'grafico-titulo': 'Chart data', 'grafico-tabla': 'Category ; series 1 ; series 2…', 'grafico-ayuda': 'One row per category, columns separated with semicolons (pasting from a spreadsheet works too). You can add or remove rows.', 'grafico-aplicar': 'Apply', 'grafico-cancelar': 'Cancel', 'grafico-error-columnas': 'Row {0} must have {1} columns.', 'grafico-error-numero': 'Row {0} has a value that is not a number.', 'grafico-error-vacio': 'Keep the names row and at least one category.', 'grafico-error-grande': 'Too many rows (2000 at most).', 'aviso-grafico-no-editable': 'This chart’s data can’t be edited here yet (bubbles, multi-level categories or series with different categories).', 'aviso-desde-odp': 'Your .odp was opened converted to .pptx: animations, embedded charts and media are not carried. “Download as .odp” saves it as OpenDocument again.', 'aviso-desde-ppt': 'Your .ppt was opened converted to .pptx: some details may be missing. Saving downloads a .pptx.', 'aviso-odp': 'Preparing the .odp…', 'aviso-odp-listo': 'Downloaded as .odp. The conversion doesn’t carry animations, transitions or media: check the result.', 'aviso-odp-imagen': 'Downloaded as .odp, but some picture or chart could not be carried. The other charts go as pictures: check the result.', 'aviso-odp-graficos': 'Downloaded as .odp. Charts go as pictures, and animations and transitions are not carried: check the result.', 'g-texto': 'Text', 'g-insertar': 'Insert', 'aviso-pdf': 'Preparing the PDF…', 'aviso-pdf-listo': 'PDF ready: {0} slides', 'aviso-imagen': 'Choose a PNG, JPEG or GIF picture', 'texto-nuevo': 'Text', 'g-parrafo': 'Paragraph', 'cmd-vinetas': 'Bullets', 'cmd-numeracion': 'Numbering', 'cmd-nivel-mas': 'Increase list level', 'cmd-nivel-menos': 'Decrease list level', 'hint-titulo': 'Click to add title', 'hint-subtitulo': 'Click to add subtitle', 'hint-texto': 'Click to add text',
     'i-diapositiva': 'Slide', 'i-numero': 'Number', 'i-tamano': 'Size', 'i-formas': 'Shapes', 'i-archivo': 'The file', 'i-diapositivas': 'Slides', 'i-oculta': 'Hidden',
     'i-objeto': 'Object', 'i-nombre': 'Name', 'i-tipo': 'Type', 'i-x': 'Left (cm)', 'i-y': 'Top (cm)', 'i-ancho': 'Width (cm)', 'i-alto': 'Height (cm)', 'i-giro': 'Rotation (°)', 'i-relleno': 'Fill', 'i-linea': 'Line', 'i-quitar': 'None',
     'obj-forma': 'Shape', 'obj-imagen': 'Picture', 'obj-grupo': 'Group', 'obj-tabla': 'Table', 'obj-grafico': 'Chart', 'obj-otro': 'Object',
@@ -99,7 +99,9 @@
   }
   async function abrirBytes(bytes, nombre, opciones) {
     const o = opciones || {};
-    const nuevo = await PresentacionEditable.abrir(bytes);
+    // un .odp (o un .ppt) se convierte a .pptx para editarlo; para guardarlo como .odp está «Descargar como .odp»
+    const convertido = await FormatosPowerpoint.aPptx(bytes);
+    const nuevo = await PresentacionEditable.abrir(convertido.bytes);
     const m = await PptxModelo.abrir(null, { zip: nuevo.zip });
     pe = nuevo; modelo = m; cantidad = m.cantidad; actual = 0; sel = null; mostrada = -1; diapActual = null; rutasAntes = m.rutas.join('|'); tocadas = new Set(); pedirIr = null;
     nombreDoc = nombre || tx('nombre-defecto-doc');
@@ -113,6 +115,7 @@
     cosas = await cosasDelArchivo().catch(() => new Set());
     await mostrarDiapositiva(0);
     actualizarGuardado(); comandos.refrescar();
+    if (convertido.origen !== 'pptx') avisar(tx(convertido.origen === 'odp' ? 'aviso-desde-odp' : 'aviso-desde-ppt'));
     if (o.recuperado) autoguardado.programar(datosAutoguardado, 10);
   }
   async function presentacionNueva() {
@@ -387,9 +390,9 @@
   sobre.addEventListener('dblclick', async (ev) => {
     if (!editable()) return;
     const p = aEmu(ev), h = objetoEn(p.x, p.y);
-    if (!h || !h.origen.texto) return;
+    if (!h || (!h.origen.texto && h.tipo !== 'grafico')) return;
     if (!sel || sel.clave !== claveDe(h)) await seleccionar(h);
-    editarTexto();
+    if (h.tipo === 'grafico') datosDelGrafico(); else editarTexto();
   });
   // teclado sobre el escenario: flechas mueven (Mayús: más), Supr elimina, Tab recorre los objetos, Esc quita la selección
   sobre.addEventListener('keydown', async (ev) => {
@@ -792,6 +795,34 @@
     autoguardado.borrar(docId);
   }
 
+  // Los datos del gráfico elegido, en una tabla «categoría;serie 1;serie 2» (como la hoja de datos de PowerPoint)
+  const graficoElegido = () => { if (!editable() || !sel) return null; const e = elementoSel(); return e && e.tipo === 'grafico' ? e : null; };
+  async function datosDelGrafico() {
+    const e = graficoElegido();
+    if (!e) return;
+    const i = actual, grafico = await pe.leerGrafico(i, e.origen.camino).catch((err) => { console.warn(err); return null; });
+    if (!grafico) { avisar(tx('aviso-grafico-no-editable')); return; }
+    const coma = idioma() !== 'en';
+    const r = await Dialogo.formulario({
+      titulo: tx('grafico-titulo'), aceptar: tx('grafico-aplicar'), cancelar: tx('grafico-cancelar'),
+      campos: [{ nombre: 'datos', etiqueta: tx('grafico-tabla'), tipo: 'area', filas: Math.min(16, grafico.categorias.length + 3), valor: GraficoEditar.aTexto(grafico, coma), ayuda: tx('grafico-ayuda') }],
+      validar: (v) => { const d = GraficoEditar.deTexto(v.datos, grafico, coma); return d.error ? tx('grafico-error-' + d.error, d.fila, grafico.series.length + 1) : null; },
+    });
+    if (!r) return;
+    const datos = GraficoEditar.deTexto(r.datos, grafico, coma);
+    await hacer('Datos del gráfico', () => pe.opDatosGrafico(grafico, datos));
+  }
+
+  // Copia en OpenDocument: es una conversión, así que no cuenta como «guardado» (el .pptx sigue siendo el original)
+  async function descargarOdp() {
+    avisar(tx('aviso-odp'));
+    try {
+      const r = await OdpEscritor.desdePptx(await pe.generar());
+      descargarBlob(new Blob([r.bytes], { type: 'application/vnd.oasis.opendocument.presentation' }), nombreDoc + '.odp');
+      avisar(tx(r.mensajes.includes('odp-imagen') ? 'aviso-odp-imagen' : r.mensajes.includes('odp-graficos') ? 'aviso-odp-graficos' : 'aviso-odp-listo'));
+    } catch (e) { console.warn(e); avisar(tx('aviso-no-se-pudo') + ': ' + (e && e.message ? detalleError(e) : e)); }
+  }
+
   // ---- diapositivas: agregar, duplicar, borrar, mover ------------------------------------------------------------------------------------------------------------
   // la diapositiva a la que ir se pide justo antes de aplicar (dentro de la fila de cambios), así otro cambio no la consume
   const conDestino = (destino, crear) => async () => { const op = await crear(); if (op) pedirIr = destino; return op; };
@@ -919,6 +950,8 @@
   reg({ id: 'insertarForma', texto: 'cmd-insertar-forma', ejecutar: insertarForma, habilitado: editable });
   reg({ id: 'insertarImagen', texto: 'cmd-insertar-imagen', ejecutar: () => entradaImagen.click(), habilitado: editable });
   reg({ id: 'pdf', texto: 'cmd-pdf', ejecutar: exportarPdf, habilitado: hayPres });
+  reg({ id: 'datosGrafico', texto: 'cmd-datos-grafico', ejecutar: datosDelGrafico, habilitado: () => !!graficoElegido() });
+  reg({ id: 'descargarOdp', texto: 'cmd-odp', ejecutar: descargarOdp, habilitado: hayPres });
   reg({ id: 'deseleccionar', texto: 'cmd-deseleccionar', ejecutar: () => seleccionar(null), habilitado: () => !!sel, oculto: true });
   reg({ id: 'presentar', texto: 'cmd-presentar', atajo: 'f5', ejecutar: () => presentar(0), habilitado: hayPres });
   reg({ id: 'presentarAqui', texto: 'cmd-presentar-aqui', atajo: 'shift+f5', ejecutar: () => presentar(actual), habilitado: hayPres });
@@ -939,9 +972,9 @@
       { texto: 'g-texto', items: [{ comando: 'negrita', icono: 'B' }, { comando: 'cursiva', icono: 'I' }, { comando: 'subrayado', icono: 'U' }, { comando: 'tamanoMenos', icono: 'A−' }, { comando: 'tamanoMas', icono: 'A+' }, { comando: 'colorTexto', tipo: 'color', icono: 'A', porDefecto: '#000000' }, { comando: 'editarTexto', icono: '✎' }] },
       { texto: 'g-parrafo', items: [{ comando: 'vinetas', icono: '•≡' }, { comando: 'numeracion', icono: '1.' }, { comando: 'nivelMenos', icono: '⇤' }, { comando: 'nivelMas', icono: '⇥' }] },
       { texto: 'g-insertar', items: [{ comando: 'insertarTexto', icono: '𝐓', conTexto: true }, { comando: 'insertarForma', icono: '◇', conTexto: true }, { comando: 'insertarImagen', icono: '🖼', conTexto: true }] },
-      { texto: 'g-orden', items: [{ comando: 'frente', icono: '⤒' }, { comando: 'fondo', icono: '⤓' }, { comando: 'eliminarForma', icono: '✕' }] },
+      { texto: 'g-orden', items: [{ comando: 'frente', icono: '⤒' }, { comando: 'fondo', icono: '⤓' }, { comando: 'eliminarForma', icono: '✕' }, { comando: 'datosGrafico', icono: '📊' }] },
       { texto: 'g-presentar', items: [{ comando: 'presentar', icono: '▶', conTexto: true }, { comando: 'presentarAqui', icono: '⏵' }] },
-      { texto: 'g-archivo', solo: 'pc', items: [{ comando: 'nuevo', icono: '📄' }, { comando: 'abrir', icono: '📂' }, { comando: 'descargar', icono: '⤓' }, { comando: 'pdf', icono: '⎙' }] },
+      { texto: 'g-archivo', solo: 'pc', items: [{ comando: 'nuevo', icono: '📄' }, { comando: 'abrir', icono: '📂' }, { comando: 'descargar', icono: '⤓' }, { comando: 'pdf', icono: '⎙' }, { comando: 'descargarOdp', icono: '⇄' }] },
     ] },
     { id: 'vista', texto: 'tab-vista', grupos: [
       { texto: 'g-diapositivas', items: [{ comando: 'anterior', icono: '◀', conTexto: true }, { comando: 'siguiente', icono: '▶', conTexto: true }] },
@@ -949,7 +982,7 @@
     ] },
   ], comandos);
   comandos.conectarBotones(document.querySelector('.of-acciones'));
-  Oficina.menu($('botonMas'), [{ comando: 'nuevo' }, { comando: 'abrir' }, '-', { comando: 'descargar' }, { comando: 'pdf' }, '-', { comando: 'presentar' }, { comando: 'presentarAqui' }, '-', { comando: 'duplicarDiap' }, { comando: 'borrarDiap' }, { comando: 'primera' }, { comando: 'ultima' }, { comando: 'panel' }, { comando: 'paleta' }, { comando: 'completa' }, { comando: 'inspector' }], comandos);
+  Oficina.menu($('botonMas'), [{ comando: 'nuevo' }, { comando: 'abrir' }, '-', { comando: 'descargar' }, { comando: 'pdf' }, { comando: 'descargarOdp' }, '-', { comando: 'presentar' }, { comando: 'presentarAqui' }, '-', { comando: 'duplicarDiap' }, { comando: 'borrarDiap' }, { comando: 'primera' }, { comando: 'ultima' }, { comando: 'panel' }, { comando: 'paleta' }, { comando: 'completa' }, { comando: 'inspector' }], comandos);
   comandos.conectarTeclado(document);
 
   $('nombreDoc').addEventListener('change', () => { nombreDoc = $('nombreDoc').value.trim().replace(/[\\/:*?"<>|]+/g, '-') || nombreDoc; $('nombreDoc').value = nombreDoc; });

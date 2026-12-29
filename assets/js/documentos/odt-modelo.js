@@ -192,6 +192,8 @@
       inst = (idRef && c.listasPorId.get(idRef)) || (seguir && c.ultimaLista.get(estilo)) || { estilo, cont: [], id: 'l' + (++c.contadorListas) };
       if (a.id && !c.listasPorId.has(a.id)) c.listasPorId.set(a.id, inst);
       c.ultimaLista.set(estilo, inst);
+      // con qué contadores empieza: hace falta para volver a numerarla si se reescribe sola (leerRegion)
+      if (unidad.continua) unidad.antes = { id: inst.id, idRef: idRef || null, estilo, cont: inst.cont.slice() };
     }
     for (const x of nodo.hijos) {
       const item = { tag: c.xml.slice(x.ini, x.finApertura), local: x.local, tagLista };
@@ -430,6 +432,12 @@
     const registrar = () => { for (const s of secciones) for (const r of s.referencias) { const [, mp, tipo, cual] = r.id.split(':'); rels.set(r.id, { destino: 'styles.xml#' + mp + '/' + tipo + '/' + cual, externo: false }); } };
     registrar();
 
+    function ponerEstilos(nuevoXml) {
+      paquete.escribir('styles.xml', nuevoXml);
+      raizEstilos = X().analizar(nuevoXml);
+      est.releerPaginas(raizEstilos);
+    }
+
     const modelo = {
       formato: 'odt', notas, paquete, zip, m: c.m, est, ruta: 'content.xml', xml, xmlEstilos, raizContenido: raiz, rels, bloques, secciones, seccionFinal: secciones[secciones.length - 1], cosas,
       parrafos() {
@@ -457,10 +465,15 @@
         return b;
       },
       // Varios párrafos y listas sueltos (lo que sale de reescribir una lista, odt-listas.js): se leen como si fueran un contenedor propio; la base es el texto envuelto
-      leerRegion(xml, medio) {
+      leerRegion(xml, medio, antes) {
         const base = '<w>' + xml + '</w>', r = X().analizar(base);
         regiones += 100000;
         const c2 = { ...c, xml: base, listasPorId: new Map(), ultimaLista: new Map(), contadorListas: regiones, notasPend: new Map(), cosas: new Set() };
+        if (antes) {
+          const inst = { estilo: antes.estilo, cont: antes.cont.slice(), id: antes.id };
+          c2.ultimaLista.set(antes.estilo, inst);
+          if (antes.idRef) c2.listasPorId.set(antes.idRef, inst);
+        }
         const bs = bloquesDe(c2, r, medio || null);
         const marcar = (x) => { x.base = base; if (x.tipo === 'tabla') for (const f of x.filas) for (const ce of f.celdas) ce.bloques.forEach(marcar); };
         bs.forEach(marcar);
@@ -469,6 +482,41 @@
       renumerar() { return []; },
       recalcularSecciones() { modelo.secciones.splice(0, modelo.secciones.length, ...calcularSecciones(c, bloques)); modelo.seccionFinal = modelo.secciones[modelo.secciones.length - 1]; registrar(); },
       async recargar() {},
+      // Para un salto de sección: una copia de la página maestra de la sección `secIdx` (con su página, encabezados y pies) en styles.xml, con otro nombre.
+      // Devuelve el nombre o null. Si al guardar ningún párrafo la usa (se deshizo el salto), se quita y el styles.xml queda como estaba.
+      async nuevaMaestra(secIdx) {
+        const sec = modelo.secciones[secIdx] || modelo.seccionFinal, xml = await paquete.leer('styles.xml');
+        if (!sec.maestra || xml === null) return null;
+        const r = X().analizar(xml);
+        const mp = hijos(hijo(r, 'master-styles'), 'master-page').find((n) => A(n).name === sec.maestra);
+        if (!mp) return null;
+        let n = 1;
+        while (xml.includes('style:name="MCSeccion' + n + '"')) n++;
+        const nombre = 'MCSeccion' + n, atributo = (l) => Object.keys(mp.attrs).find((q) => q.slice(q.indexOf(':') + 1) === l);
+        let tag = X().ponerAtributo(xml.slice(mp.ini, mp.finApertura), atributo('name'), nombre);
+        if (atributo('display-name')) tag = X().ponerAtributo(tag, atributo('display-name'), null);
+        // «la página siguiente usa esta misma maestra»: es lo que pasa sin el atributo
+        if (atributo('next-style-name') && A(mp)['next-style-name'] === sec.maestra) tag = X().ponerAtributo(tag, atributo('next-style-name'), null);
+        const copia = tag + xml.slice(mp.finApertura, mp.fin);
+        modelo.maestrasNuevas.push({ nombre, xml: copia });
+        ponerEstilos(X().aplicar(xml, [{ ini: mp.fin, fin: mp.fin, texto: copia }]));
+        return nombre;
+      },
+      maestrasNuevas: [],
+      // al guardar: fuera las copias que no se usan, y de vuelta las que se rehicieron después de haberse quitado
+      async limpiarMaestras(xmlFinal) {
+        let xml = modelo.maestrasNuevas.length ? await paquete.leer('styles.xml') : null;
+        if (xml === null) return;
+        const antes = xml;
+        for (const nueva of modelo.maestrasNuevas) {
+          const usada = xmlFinal.includes('master-page-name="' + nueva.nombre + '"');
+          const lista = hijo(X().analizar(xml), 'master-styles');
+          const mp = hijos(lista, 'master-page').find((n) => A(n).name === nueva.nombre);
+          if (!usada && mp) { nueva.xml = xml.slice(mp.ini, mp.fin); xml = X().aplicar(xml, [{ ini: mp.ini, fin: mp.fin, texto: '' }]); }
+          else if (usada && !mp && lista) xml = X().aplicar(xml, [{ ini: lista.iniCierre, fin: lista.iniCierre, texto: nueva.xml }]);
+        }
+        if (xml !== antes) paquete.escribir('styles.xml', xml);
+      },
       // Un encabezado o un pie de styles.xml: sus bloques, con los estilos automáticos de ESE archivo
       // (lee el styles.xml de ahora, con lo que ya se haya escrito en otros encabezados; las posiciones de los bloques son las de ese texto)
       async parte(destino) {
@@ -554,9 +602,7 @@
         else { if (nuevoLayout) ed.push({ ini: mp.ini, fin: mp.finApertura, texto: tagM }); ed.push({ ini: donde, fin: donde, texto: elem }); }
         void uri;
         const nuevoXml = X().aplicar(xml, ed);
-        paquete.escribir('styles.xml', nuevoXml);
-        raizEstilos = X().analizar(nuevoXml);
-        est.releerPaginas(raizEstilos);
+        ponerEstilos(nuevoXml);
         modelo.recalcularSecciones();
         return destino;
       },

@@ -44,6 +44,7 @@
   let fontkitListo = null;
   let bytesNoto = null;
   const bytesCjk = new Map(); // 'SC-Regular' → bytes
+  const SIMBOLOS = /[\u25a0-\u25cf\u25e6]/; // viñetas geométricas: las tiene la fuente CJK
   const KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/, HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
   const HAN = /[\u2e80-\u2fdf\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]|[\ud840-\ud87f][\udc00-\udfff]/;
 
@@ -151,6 +152,9 @@
       const padre = nodo.parentElement;
       if (!padre || !nodo.data.trim() || !visible(padre) || padre.closest('style, script')) continue;
       const e = getComputedStyle(padre);
+      // Número de página o total (PAGE/NUMPAGES): su valor se sabe al repartir las hojas.
+      const campo = padre.closest('[data-campo="PAGE"], [data-campo="NUMPAGES"]'); // otro HTML puede usar data-campo para lo suyo
+      const llamada = padre.closest('[data-nota]');
       const estilo = {
         color: color(e.color) || PDFLib.rgb(0, 0, 0),
         tamano: parseFloat(e.fontSize),
@@ -187,17 +191,45 @@
         const r = rects[0];
         if (!r.width) continue;
         // `e`: el estilo del texto, compartido por todas las palabras del mismo nodo (con millones de palabras, copiarlo en cada una gasta cientos de MB).
-        piezas.push({ tipo: 'texto', x: r.left - origen.x, y: r.top - origen.y, ancho: r.width, alto: r.height, texto: m[0], e: estilo });
+        const pieza = { tipo: 'texto', x: r.left - origen.x, y: r.top - origen.y, ancho: r.width, alto: r.height, texto: m[0], e: estilo };
+        if (campo) { pieza.campo = campo.dataset.campo; pieza.alinea = e.textAlign; }
+        if (llamada) pieza.nota = llamada.dataset.nota;
+        piezas.push(pieza);
       }
     }
     return { piezas, saltos };
+  }
+
+  // llamadas: [{ y, alto (el de la llamada), nota (el de su texto) }] en orden de y; separador: lo que ocupa la raya.
+  function repartoDeNotas(llamadas, separador) {
+    const suma = [0];
+    for (const l of llamadas) suma.push(suma.at(-1) + l.nota);
+    let k = 0; // las hojas se piden en orden
+    const avanzar = (inicio) => { while (k < llamadas.length && llamadas[k].y < inicio) k++; };
+    return {
+      // Alto de todas las notas que faltan.
+      desde(inicio) { avanzar(inicio); return k < llamadas.length ? suma.at(-1) - suma[k] + separador : 0; },
+      // Hasta dónde llega el texto de una hoja que iría de inicio a lleno: cada nota lo sube, y una llamada que no entra con su
+      // nota pasa a la hoja siguiente con su renglón.
+      limite(inicio, lleno) {
+        avanzar(inicio);
+        let limite = lleno;
+        for (let i = k; i < llamadas.length && llamadas[i].y < limite; i++) {
+          const conNota = lleno - separador - (suma[i + 1] - suma[k]);
+          if (llamadas[i].y + llamadas[i].alto > conNota) return Math.min(limite, llamadas[i].y);
+          limite = conNota;
+        }
+        return limite;
+      },
+    };
   }
 
   // Cortes de página en el eje vertical: cada corte cae donde ninguna pieza
   // queda partida (si una pieza es más alta que la página, se la corta igual),
   // o en un salto forzado. Las piezas van ordenadas por y: un libro tiene
   // cientos de miles de palabras y recorrerlas todas por cada corte no termina.
-  function calcularCortes(ordenadas, altoContenido, altoTotal, saltos) {
+  // `notas` (repartoDeNotas): lo que ocupan al pie las notas citadas en cada hoja.
+  function calcularCortes(ordenadas, altoContenido, altoTotal, saltos, notas = null) {
     // Márgenes más altos que la hoja (un archivo armado a propósito) dejaban el alto en 0 o negativo y el
     // bucle de abajo no avanzaba nunca: cada hoja tiene al menos 1 px de contenido.
     if (!(altoContenido >= 1)) altoContenido = Math.max(altoTotal, 1);
@@ -207,8 +239,10 @@
     let inicio = 0;
     // 1 px de tolerancia: el alto calculado de una hoja A4 (1122,53) y el medido
     // (1122,53125) difieren en milésimas y agregaban una hoja en blanco.
-    while (inicio + altoContenido < altoTotal - 1 || forzados.some((f) => f > inicio + 1)) {
-      const limite = inicio + altoContenido;
+    while (inicio + altoContenido - (notas ? notas.desde(inicio) : 0) < altoTotal - 1 || forzados.some((f) => f > inicio + 1)) {
+      // Las notas de la hoja le quitan alto: el texto llega hasta donde entra junto con sus notas.
+      let limite = notas ? notas.limite(inicio, inicio + altoContenido) : inicio + altoContenido;
+      if (limite < inicio + 8) limite = inicio + altoContenido * 0.2; // siempre se avanza
       const forzado = forzados.find((f) => f > inicio + 1 && f <= limite);
       let corte = forzado ?? limite;
       if (forzado === undefined) {
@@ -224,7 +258,7 @@
         }
         // Si respetar la pieza deja la hoja casi vacía (una imagen casi tan alta
         // como la hoja), se corta en el lugar normal.
-        if (corte - inicio < altoContenido * 0.15) corte = limite;
+        if (corte - inicio < Math.min(altoContenido * 0.15, (limite - inicio) / 2)) corte = limite;
       }
       if (corte >= altoTotal - 1 && forzado === undefined) break;
       // Un salto forzado sobre una hoja que todavía no tiene nada (un capítulo
@@ -356,11 +390,11 @@
           // Un carácter fuera de WinAnsi: la fuente estándar no lo puede escribir.
           fuente = await fuenteNoto();
           // Ni Noto Sans lo tiene: chino, japonés o coreano.
-          if ((HAN.test(p.texto) || KANA.test(p.texto) || HANGUL.test(p.texto)) && !cubre(fuente, p.texto)) fuente = await fuenteCjkQueCubra(p.texto, e.negrita);
+          if ((HAN.test(p.texto) || KANA.test(p.texto) || HANGUL.test(p.texto) || SIMBOLOS.test(p.texto)) && !cubre(fuente, p.texto)) fuente = await fuenteCjkQueCubra(p.texto, e.negrita);
           anchoNatural = fuente.widthOfTextAtSize(p.texto, tamano);
         }
         // Tz: la palabra ocupa en el PDF el mismo ancho que en pantalla.
-        const estiramiento = anchoNatural > 0 ? Math.min(200, Math.max(50, (100 * p.ancho * PX_A_PT) / anchoNatural)) : 100;
+        const estiramiento = !p.campo && anchoNatural > 0 ? Math.min(200, Math.max(50, (100 * p.ancho * PX_A_PT) / anchoNatural)) : 100;
         hoja.pushOperators(PDFLib.setCharacterSqueeze(estiramiento));
         hoja.drawText(p.texto, { x: aX(p.x), y: base, size: tamano, font: fuente, color: e.color });
         hoja.pushOperators(PDFLib.setCharacterSqueeze(100));
@@ -368,6 +402,22 @@
           hoja.drawLine({ start: { x: aX(p.x), y: base - tamano * 0.12 }, end: { x: aX(p.x + p.ancho), y: base - tamano * 0.12 }, thickness: Math.max(0.5, tamano * 0.06), color: e.color });
         }
       }
+    }
+
+    // Un número de página se midió como «1»: con más cifras, lo que lo sigue en su renglón (hasta el primer hueco grande) se corre
+    // lo que haga falta; a la derecha o centrado, se corre el renglón para el otro lado.
+    async function acomodarRenglon(lista, campo) {
+      const e = campo.e;
+      const mas = (await fuenteEstandar(e.familia, e.negrita, e.cursiva)).widthOfTextAtSize(campo.texto, e.tamano * PX_A_PT) / PX_A_PT - campo.ancho;
+      if (mas < 0.5) return;
+      const renglon = lista.filter((p) => p.tipo === 'texto' && Math.abs(p.y + p.alto / 2 - campo.y - campo.alto / 2) < campo.alto / 2).sort((a, b) => a.x - b.x);
+      const k = renglon.indexOf(campo), seguido = (a, b) => b.x - (a.x + a.ancho) < e.tamano;
+      let ini = k, fin = k;
+      while (ini > 0 && seguido(renglon[ini - 1], renglon[ini])) ini--;
+      while (fin + 1 < renglon.length && seguido(renglon[fin], renglon[fin + 1])) fin++;
+      const atras = /right|end/.test(campo.alinea) ? mas : campo.alinea === 'center' ? mas / 2 : 0;
+      for (let i = ini; i <= fin; i++) renglon[i].x += (i > k ? mas : 0) - atras;
+      campo.ancho += mas;
     }
 
     // Pasada 1: cortes de cada grupo (el total de hojas hace falta para NUMPAGES).
@@ -383,6 +433,37 @@
         return { el, tipo: el.dataset.repetido, cual: el.dataset.cual, dist: parseFloat(el.dataset.dist || '0') / PX_A_PT, x: e.left - r.left, ancho: e.width, alto: e.height };
       }) : [];
       for (const rep of repetidos) rep.el.style.display = 'none';
+      // Un encabezado o pie más alto que su margen empuja el texto (como en Word): el contenido de cada hoja empieza
+      // después del encabezado y termina antes del pie.
+      const margenSuperior = Math.max(margenArriba, ...repetidos.filter((x) => x.tipo === 'encabezado').map((x) => x.dist + x.alto));
+      const margenInferior = Math.max(margenAbajo, ...repetidos.filter((x) => x.tipo === 'pie').map((x) => x.dist + x.alto));
+      const altoContenido = Math.max(altoPx - margenSuperior - margenInferior, altoPx * 0.25);
+      // Notas al pie (data-notas): se miden, se esconden del texto y se dibujan al pie de la hoja que las cita.
+      const bloqueNotas = elemento.querySelector(':scope > [data-notas]');
+      const notas = new Map();
+      let altoSeparador = 0;
+      if (bloqueNotas) {
+        const textos = [...bloqueNotas.querySelectorAll(':scope > [data-nota-texto]')];
+        const separador = bloqueNotas.firstElementChild;
+        altoSeparador = separador && !separador.dataset.notaTexto ? 33 : 0; // como la línea de la raya en Word: un renglón con su espacio (25 pt)
+        const ancho = bloqueNotas.getBoundingClientRect().width, x = bloqueNotas.getBoundingClientRect().left - r.left;
+        // Las notas de un mismo renglón que no dejan lugar al texto (Word las sigue en la hoja siguiente) quedan al final de la sección.
+        const porRenglon = new Map();
+        for (const el of elemento.querySelectorAll('[data-nota]')) {
+          const y = Math.round(el.getBoundingClientRect().top / 4);
+          porRenglon.set(el.dataset.nota, y);
+        }
+        const usado = new Map();
+        for (const el of textos) {
+          const alto = el.getBoundingClientRect().height, y = porRenglon.get(el.dataset.notaTexto);
+          const total = (usado.get(y) || 0) + alto;
+          if (total > altoContenido * 0.6) continue;
+          usado.set(y, total);
+          notas.set(el.dataset.notaTexto, { el, alto, x, ancho });
+        }
+        if (notas.size === textos.length) bloqueNotas.style.display = 'none';
+        else for (const n of notas.values()) n.el.style.display = 'none';
+      }
       const origen = { x: r.left, y: r.top + margenArriba };
       const { piezas, saltos } = recogerPiezas(elemento, origen);
       const fondos = piezas.filter((p) => p.tipo === 'fondo');
@@ -392,11 +473,6 @@
         else if (HANGUL.test(p.texto) && hanPorDefecto === 'SC') hanPorDefecto = 'KR';
       }
       const ordenadas = piezas.filter((p) => p.tipo !== 'fondo').sort((a, b) => a.y - b.y);
-      // Un encabezado o pie más alto que su margen empuja el texto (como en Word): el contenido de cada hoja empieza
-      // después del encabezado y termina antes del pie.
-      const margenSuperior = Math.max(margenArriba, ...repetidos.filter((x) => x.tipo === 'encabezado').map((x) => x.dist + x.alto));
-      const margenInferior = Math.max(margenAbajo, ...repetidos.filter((x) => x.tipo === 'pie').map((x) => x.dist + x.alto));
-      const altoContenido = Math.max(altoPx - margenSuperior - margenInferior, altoPx * 0.25);
       // Hoja con contenido más corto que ella: lo que sobra es el relleno mínimo, no contenido.
       let altoTotal = r.height > altoPx + 1 ? Math.max(r.height - margenArriba - margenAbajo, 1) : altoContenido;
       if (pagina.medirContenido) {
@@ -408,7 +484,8 @@
         }
         altoTotal = Math.max(fondo, 1);
       }
-      const cortes = calcularCortes(ordenadas, altoContenido, altoTotal, saltos.filter((y) => y > 0));
+      const llamadas = ordenadas.filter((p) => p.nota && notas.has(p.nota)).map((p) => ({ y: p.y, alto: p.alto, nota: notas.get(p.nota).alto }));
+      const cortes = calcularCortes(ordenadas, altoContenido, altoTotal, saltos.filter((y) => y > 0), llamadas.length ? repartoDeNotas(llamadas, altoSeparador) : null);
       // Cada pieza a su hoja una sola vez (lo de antes del primer corte, como un
       // encabezado, va a la primera).
       const porHoja = cortes.map(() => []);
@@ -417,7 +494,7 @@
         while (hojaActual + 1 < cortes.length && p.y >= cortes[hojaActual + 1]) hojaActual++;
         porHoja[hojaActual].push(p);
       }
-      grupos.push({ pagina, margenArriba: margenSuperior, margenOriginal: margenArriba, fondos, cortes, porHoja, repetidos, r });
+      grupos.push({ pagina, margenArriba: margenSuperior, margenInferior, margenOriginal: margenArriba, fondos, cortes, porHoja, repetidos, r, bloqueNotas, notas, altoSeparador });
     }
     const totalHojas = grupos.reduce((a, g) => a + g.cortes.length, 0);
 
@@ -439,8 +516,31 @@
         // px de contenido → pt de la hoja (pdf-lib mide desde abajo).
         const aX = (x) => x * PX_A_PT;
         const aY = (y) => altoHoja - (y - desde + margenArriba) * PX_A_PT;
+        for (const p of porHoja[i].filter((x) => x.campo)) {
+          p.texto = p.campo === 'NUMPAGES' ? String(totalHojas) : String(numeroHoja);
+          await acomodarRenglon(porHoja[i], p);
+        }
         await pintar(hoja, [...fondos, ...porHoja[i]], aX, aY, { desde, hasta, primera: i === 0, margenArriba: margenOriginal });
 
+        // Notas al pie de esta hoja: la raya y los textos, pegados al margen de abajo.
+        const citadas = [...new Set(porHoja[i].map((p) => p.nota).filter((n) => n && g.notas.has(n)))];
+        if (citadas.length) {
+          g.bloqueNotas.style.display = '';
+          const altoNotas = citadas.reduce((a, n) => a + g.notas.get(n).alto, 0) + g.altoSeparador;
+          let arriba = altoPx - g.margenInferior - altoNotas + g.altoSeparador;
+          const primera = g.notas.get(citadas[0]);
+          hoja.drawLine({ start: { x: primera.x * PX_A_PT, y: altoHoja - (arriba - 8) * PX_A_PT }, end: { x: (primera.x + 192) * PX_A_PT, y: altoHoja - (arriba - 8) * PX_A_PT }, thickness: 0.5 });
+          for (const n of citadas) {
+            const nota = g.notas.get(n);
+            nota.el.style.display = '';
+            const e = nota.el.getBoundingClientRect();
+            const { piezas: pn } = recogerPiezas(nota.el, { x: e.left, y: e.top });
+            const y0 = arriba;
+            await pintar(hoja, pn.sort((a, b) => (a.tipo === 'fondo' ? 0 : 1) - (b.tipo === 'fondo' ? 0 : 1)), (x) => (nota.x + x) * PX_A_PT, (y) => altoHoja - (y0 + y) * PX_A_PT, null);
+            arriba += nota.alto;
+          }
+          g.bloqueNotas.style.display = 'none';
+        }
         // Encabezado y pie de esta hoja: el de la primera página, el de las pares o el normal.
         for (const tipo of ['encabezado', 'pie']) {
           const candidatos = repetidos.filter((x) => x.tipo === tipo);

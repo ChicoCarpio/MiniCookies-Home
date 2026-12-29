@@ -53,8 +53,8 @@ window.i18nPagina = {
     'boton-a-word': 'Convertir a Word',
     'campo-esfuerzo': 'Esfuerzo',
     'esfuerzo-normal': 'Normal',
-    'esfuerzo-alto': 'Alto (títulos con IA)',
-    'ayuda-esfuerzo': 'Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies que mira cada página y reconoce los títulos aunque tengan la letra del texto: salen con estilo de título de Word, así aparecen en el panel de navegación y en un índice automático. El aspecto del documento no cambia. La primera vez descarga unos 5 MB y tarda un poco más por página; si no puede cargarse, se convierte como en Normal.',
+    'esfuerzo-alto': 'Alto (con IA)',
+    'ayuda-esfuerzo': 'Alto suma Dispositor, una inteligencia artificial propia de Mini Cookies que mira cada página y reconoce los títulos aunque tengan la letra del texto: salen con estilo de título de Word, así aparecen en el panel de navegación y en un índice automático. El aspecto del documento no cambia. La primera vez descarga unos 5 MB y tarda un poco más por página; si no puede cargarse, se convierte como en Normal. Además lee con el OCR propio (en español e inglés) las hojas que no traen texto, como un escaneo, y las deja editables.',
     'boton-a-word-procesando': 'Convirtiendo...',
     'resultado-listo': '✅ Listo. ',
     'resultado-enlace': 'Descargar Word',
@@ -105,8 +105,8 @@ window.i18nPagina = {
     'boton-a-word': 'Convert to Word',
     'campo-esfuerzo': 'Effort',
     'esfuerzo-normal': 'Normal',
-    'esfuerzo-alto': 'High (titles, with AI)',
-    'ayuda-esfuerzo': 'High adds Dispositor, an artificial intelligence of Mini Cookies’ own that looks at each page and recognizes titles even in the same type size as the body: they get a Word heading style, so they show up in the navigation pane and in an automatic table of contents. The look of the document does not change. The first time it downloads about 5 MB and each page takes a little longer; if it cannot load, the conversion runs as in Normal.',
+    'esfuerzo-alto': 'High (with AI)',
+    'ayuda-esfuerzo': 'High adds Dispositor, an artificial intelligence of Mini Cookies’ own that looks at each page and recognizes titles even in the same type size as the body: they get a Word heading style, so they show up in the navigation pane and in an automatic table of contents. The look of the document does not change. The first time it downloads about 5 MB and each page takes a little longer; if it cannot load, the conversion runs as in Normal. It also reads pages with no text, such as scans, with its own OCR (Spanish and English) and makes them editable.',
     'boton-a-word-procesando': 'Converting...',
     'resultado-listo': '✅ Done. ',
     'resultado-enlace': 'Download Word',
@@ -271,6 +271,7 @@ window.i18nPagina = {
 <script src="../assets/js/escritor-docx.js"></script>
 <script src="../assets/js/lote-archivos.js"></script>
 <script src="../assets/js/emf.js"></script>
+<script src="../assets/js/imagenes-antiguas.js"></script>
 <script src="../assets/js/imagenes-office.js"></script>
 <script src="../vendor/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="../assets/js/html-a-pdf.js"></script>
@@ -278,6 +279,7 @@ window.i18nPagina = {
 <script src="../assets/js/pdf-estructura.js"></script>
 <script src="../assets/js/pdf-texto.js"></script>
 <script src="../assets/js/pdf-dispositor.js"></script>
+<script src="../assets/js/ocr-librarius.js"></script>
 <script src="../assets/js/pdf-a-docx.js"></script>
 <script src="../assets/js/zona-arrastre.js"></script>
 <script>
@@ -448,7 +450,26 @@ conectarZonaArrastre(zonaArrastrePdf, entradaPdf, elegirArchivosPdf);
 
 // Un PDF da un .docx con su estructura: estilos, párrafos, imágenes (pdf-a-docx.js).
 async function convertirPdfAWord(archivo, motor) {
-  return PdfADocx.convertir(await archivo.arrayBuffer(), { dispositor: motor });
+  return PdfADocx.convertir(await archivo.arrayBuffer(), { dispositor: motor, ocr: lectorOcr ? leerConOcr : null });
+}
+
+// Esfuerzo alto: las hojas sin texto (escaneos, letras dibujadas) se leen con el OCR propio (Librarius), español e inglés.
+let lectorOcr = null;
+async function leerConOcr(pagina) {
+  const escala = Math.min(3, 2400 / Math.max(pagina.getViewport({ scale: 1 }).width, pagina.getViewport({ scale: 1 }).height));
+  const vista = pagina.getViewport({ scale: escala });
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(vista.width); lienzo.height = Math.round(vista.height);
+  const ctx = lienzo.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  await pagina.render({ canvasContext: ctx, viewport: vista }).promise;
+  const { palabras } = await lectorOcr.leerPagina(lienzo);
+  lienzo.width = lienzo.height = 0;
+  // Una foto con un letrero (o una tapa con su título) no es una hoja de texto: queda como imagen, no se cambia por dos palabras.
+  const leidas = palabras.filter((p) => p.texto.trim());
+  if (leidas.length < 8) return [];
+  return leidas.map((p) => ({ texto: p.texto, x: p.x / escala, y: p.y / escala, ancho: p.ancho / escala,
+    tamano: Math.max(4, Math.round((p.alto / escala) * 1.6) / 2), negrita: false, cursiva: false, familia: '' }));
 }
 
 botonAWord.addEventListener('click', async () => {
@@ -457,6 +478,7 @@ botonAWord.addEventListener('click', async () => {
   let motor = null;
   if (document.getElementById('selectorEsfuerzo').value === 'alto') {
     try { motor = await PdfDispositor.crear(); } catch (e) { console.warn('Dispositor no cargó; se convierte como en Normal', e); }
+    try { lectorOcr = await OcrLibrarius.crear(['spa', 'eng']); } catch (e) { console.warn('El OCR no cargó; las hojas sin texto quedan como imagen', e); }
   }
   botonAWord.textContent = t('boton-a-word-procesando');
   resumenLotePdf.style.display = 'none';
@@ -486,6 +508,7 @@ botonAWord.addEventListener('click', async () => {
     alert(t('error-generar-doc') + ': ' + detalleError(error));
   } finally {
     if (motor) motor.cerrar();
+    if (lectorOcr) { lectorOcr.cerrar(); lectorOcr = null; }
     botonAWord.disabled = false;
     botonAWord.textContent = t('boton-a-word');
   }

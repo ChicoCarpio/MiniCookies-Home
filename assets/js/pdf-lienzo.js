@@ -214,6 +214,31 @@ const LienzoPdf = (() => {
       try { await promesa; } catch (e) { fuentesCargadas.delete(url); console.warn('Fuente sin cargar para el PDF:', e); }
     }));
   }
+  // Chino, japonés y coreano: las fuentes de las hojas no los tienen y sin esto ese texto va como imagen (no se puede seleccionar ni buscar).
+  // Se cargan las Noto Sans CJK del sitio solo si el texto las pide.
+  const respaldos = [];
+  async function precargarRespaldo(texto) {
+    const kana = /[\u3040-\u30ff\uff66-\uff9f]/.test(texto), hangul = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(texto);
+    const han = /[\u2e80-\u2fdf\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]|[\ud840-\ud87f][\udc00-\udfff]/.test(texto);
+    const regiones = [...(kana ? ['JP'] : []), ...(hangul ? ['KR'] : []), ...(han ? ['SC'] : [])];
+    if (!regiones.length) return;
+    await cargarFontkit();
+    for (const region of regiones) for (const peso of ['Regular', 'Bold']) {
+      const url = rutaVendor(`noto-sans-cjk/2.004/NotoSans${region}-${peso}.ttf`);
+      if (!fuentesCargadas.has(url)) {
+        const promesa = (async () => {
+          const r = await fetch(url);
+          if (!r.ok) throw errorMC('carga-no-se-pudo', { archivo: url }, 'No se pudo cargar {archivo}');
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          return { bytes, fk: window.fontkit.create(bytes) };
+        })();
+        fuentesCargadas.set(url, promesa);
+        try { await promesa; } catch (e) { fuentesCargadas.delete(url); console.warn('Fuente de respaldo sin cargar:', e); continue; }
+      }
+      if (!respaldos.some((x) => x.url === url)) respaldos.push({ url, negrita: peso === 'Bold' });
+    }
+    await sincronizar();
+  }
   // Las ya cargadas: lo que el dibujo necesita es síncrono.
   const fuenteLista = new Map();
   async function sincronizar() { for (const [u, p] of fuentesCargadas) if (!fuenteLista.has(u)) { try { fuenteLista.set(u, await p); } catch (e) { /* sin ella */ } } }
@@ -490,7 +515,13 @@ const LienzoPdf = (() => {
         let x0 = x;
         if (e.textAlign === 'center') x0 = x - w / 2; else if (e.textAlign === 'right' || e.textAlign === 'end') x0 = x - w;
         const ls = parseFloat(e.letterSpacing) || 0;
-        const completa = cargada && [...texto].every((ch) => cargada.fk.hasGlyphForCodePoint(ch.codePointAt(0)));
+        const tiene = (f) => !!f && [...texto].every((ch) => f.fk.hasGlyphForCodePoint(ch.codePointAt(0)));
+        let completa = tiene(cargada), url = arch && arch.url;
+        if (!completa && respaldos.length) {
+          const negrita = /\bbold\b/.test(e.font);
+          const otra = [...respaldos].sort((a, b) => Number(b.negrita === negrita) - Number(a.negrita === negrita)).find((r) => tiene(fuenteLista.get(r.url)));
+          if (otra) { completa = true; url = otra.url; }
+        }
         const vector = completa && esColor(rell) && e.textBaseline === 'alphabetic' && px > 0 && w > 0;
         const h = (px || 16);
         const pintarTexto = (c) => {
@@ -508,8 +539,8 @@ const LienzoPdf = (() => {
         if (!vector) { this._respaldo(cajaTexto(2), pintarTexto, false, !cargada ? 'texto con fuente sin archivo' : !completa ? 'texto con letras que la fuente no tiene' : 'texto en otra forma'); return; }
         const c = color(rell);
         this._fijarRelleno(c);
-        let f = this.indiceFuente.get(arch.url);
-        if (f === undefined) { f = this.fuentes.length; this.fuentes.push(arch.url); this.indiceFuente.set(arch.url, f); }
+        let f = this.indiceFuente.get(url);
+        if (f === undefined) { f = this.fuentes.length; this.fuentes.push(url); this.indiceFuente.set(url, f); }
         const n = [...texto].length;
         this.sal.push((rec) => {
           const fuente = rec.fuentes[f];
@@ -713,6 +744,49 @@ const LienzoPdf = (() => {
     return info;
   }
 
+  // Predictor PNG (PDF, /Predictor 15): cada fila se guarda como la diferencia
+  // con sus vecinos, con el filtro que la deja más chica. En una foto ocupa
+  // bastante menos; en un dibujo de colores planos a veces no conviene.
+  function filasConPredictor(rgb, ancho, filas) {
+    const paso = ancho * 3, salida = new Uint8Array((paso + 1) * filas.length);
+    const pruebas = [0, 1, 2, 3, 4].map(() => new Uint8Array(paso));
+    let fin = 0;
+    for (const y of filas) {
+      const ini = y * paso, suma = [0, 0, 0, 0, 0];
+      for (let x = 0; x < paso; x++) {
+        const v = rgb[ini + x];
+        const a = x >= 3 ? rgb[ini + x - 3] : 0;
+        const b = y ? rgb[ini + x - paso] : 0;
+        const c = y && x >= 3 ? rgb[ini + x - paso - 3] : 0;
+        const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+        const d = [v, v - a, v - b, v - ((a + b) >> 1), v - (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)];
+        for (let f = 0; f < 5; f++) { const r = d[f] & 255; pruebas[f][x] = r; suma[f] += r < 128 ? r : 256 - r; }
+      }
+      let mejor = 0;
+      for (let f = 1; f < 5; f++) if (suma[f] < suma[mejor]) mejor = f;
+      salida[fin++] = mejor; salida.set(pruebas[mejor], fin); fin += paso;
+    }
+    return salida;
+  }
+
+  // Los colores de una imagen como XObject, con predictor si una muestra de
+  // filas dice que así pesa menos.
+  function flujoRgb(ctxPdf, rgb, dict) {
+    const ancho = dict.Width, alto = dict.Height, paso = ancho * 3;
+    if (ancho > 64 && alto > 64) {
+      const filas = [];
+      const bloques = Math.min(8, Math.floor(alto / 8));
+      for (let b = 0; b < bloques; b++) { const desde = Math.floor((b * (alto - 8)) / Math.max(1, bloques - 1)); for (let y = desde; y < desde + 8; y++) filas.push(y); }
+      const crudas = new Uint8Array(paso * filas.length);
+      filas.forEach((y, i) => crudas.set(rgb.subarray(y * paso, (y + 1) * paso), i * paso));
+      if (ctxPdf.flateStream(filasConPredictor(rgb, ancho, filas)).getContentsSize() < ctxPdf.flateStream(crudas).getContentsSize()) {
+        const todas = Array.from({ length: alto }, (_, y) => y);
+        return ctxPdf.flateStream(filasConPredictor(rgb, ancho, todas), { ...dict, DecodeParms: { Predictor: 15, Colors: 3, BitsPerComponent: 8, Columns: ancho } });
+      }
+    }
+    return ctxPdf.flateStream(rgb, dict);
+  }
+
   // Una imagen (canvas, ImageBitmap…) como XObject: colores y transparencia por
   // separado, comprimidos con Flate (sin pasar por PNG).
   async function incrustarImagen(pdf, fuente, ancho, alto) {
@@ -744,7 +818,7 @@ const LienzoPdf = (() => {
       const mascara = ctxPdf.flateStream(alfa, { Type: 'XObject', Subtype: 'Image', Width: lienzo.width, Height: lienzo.height, ColorSpace: 'DeviceGray', BitsPerComponent: 8, Interpolate: suave });
       dict.SMask = ctxPdf.register(mascara);
     }
-    return ctxPdf.register(ctxPdf.flateStream(rgb, dict));
+    return ctxPdf.register(flujoRgb(ctxPdf, rgb, dict));
   }
 
   // Degradado de canvas → Shading de PDF (tipo 2 axial, tipo 3 radial) con una
@@ -766,5 +840,5 @@ const LienzoPdf = (() => {
     });
   }
 
-  return { Lienzo, Ruta, precargarFuentes, cargarFontkit };
+  return { Lienzo, Ruta, precargarFuentes, precargarRespaldo, cargarFontkit };
 })();

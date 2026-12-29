@@ -662,6 +662,13 @@
       return { t: 'partes', cambios: [{ ruta: 'ppt/presentation.xml', datos: pres, antes: c.pres }] };
     }
 
+    // ---- gráficos: sus datos (pptx-grafico-editar.js) ----
+    const leerGrafico = async (i, camino) => GraficoEditar.leer(zip, await rutaDe(i), camino[camino.length - 1]);
+    async function opDatosGrafico(grafico, datos) {
+      const cambios = await GraficoEditar.escribir(zip, grafico, datos);
+      return cambios.length ? { t: 'partes', cambios } : null;
+    }
+
     // ---- aplicar y guardar --------------------------------------------------------------------------------------------------
     function aplicar(op) {
       if (!op || op.t !== 'partes') throw new Error('operación desconocida');
@@ -677,7 +684,7 @@
       zip, paquete, rutas, textoDe, textoEditable, editable,
       opMover, opTexto, opFormatoTexto, opFormatoRango, opFormatoParrafo, opRelleno, opLinea, opBorrar, opOrden, opCuadroTexto, opForma, opImagen,
       opDuplicarDiapositiva, opNuevaDiapositiva, opBorrarDiapositiva, opMoverDiapositiva,
-      aplicar, generar: () => paquete.generar(),
+      leerGrafico, opDatosGrafico, aplicar, generar: () => paquete.generar(),
     };
   }
 

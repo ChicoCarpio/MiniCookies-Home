@@ -296,7 +296,16 @@
     }
     const historial = HistorialDoc.crear({
       aplicar,
-      alCambiar: () => { for (const b of modelo.renumerar()) invalidar(b); alCambiar(); },
+      alCambiar: () => {
+        // Un número de lista que cambia dentro de una tabla obliga a volver a medir también las tablas que lo contienen.
+        const cambiados = modelo.renumerar();
+        if (cambiados.length) parrafos();
+        for (const b of cambiados) {
+          invalidar(b);
+          for (let l = padres.get(b); l; ) { const t = duenoDeLista.get(l); if (!t) break; invalidar(t); l = listaDeTabla.get(t); }
+        }
+        alCambiar();
+      },
     });
 
     // ── leer y cambiar fragmentos ──
@@ -523,7 +532,8 @@
       const r = modelo.dialecto.operacionLista(op, bloques, fragmento, new Set(rango), extra);
       if (r.rechazo) { ultimoRechazo = r.rechazo; return null; }
       if (r.sinCambio) return null;
-      const lect = modelo.leerRegion(r.xml, bloques[0].medio), nuevos = lect.bloques;
+      const continuada = bloques.find((b) => b.lista && b.lista.unidad.continua);
+      const lect = modelo.leerRegion(r.xml, bloques[0].medio, continuada && continuada.lista.unidad.antes), nuevos = lect.bloques;
       const esperados = opciones.esperadosDe ? opciones.esperadosDe(bloques) : bloques.map((b) => b.texto);
       if (nuevos.length !== esperados.length || nuevos.some((b, k) => b.texto !== esperados[k])) { ultimoRechazo = 'el texto habría salido distinto'; return null; }
       // los trozos del archivo que esta región reemplaza: las listas enteras, los párrafos sueltos y lo que ya cubría otra región
@@ -916,7 +926,17 @@
     }
     // Salto de sección ('nextPage' | 'continuous') en la posición del cursor (solo en el cuerpo del documento). El párrafo se parte en dos: el primero
     // lleva una copia del w:sectPr de la sección actual y cierra la primera; la segunda sección sigue con el sectPr de siempre, que ahora empieza como se pidió.
-    function saltoDeSeccion(pos, tipo) {
+    function saltoDeSeccion(pos, tipo, maestra) {
+      // ODF: la sección es la página maestra del párrafo que sigue (`maestra`: modelo.nuevaMaestra, ya escrita en styles.xml). No hay saltos continuos.
+      if (modelo.dialecto) {
+        if (tipo !== 'nextPage' || !maestra || indiceDe(pos.b) < 0 || padres.get(pos.b) !== modelo.bloques || pos.b.lista || pos.b.protegido) return null;
+        return historial.agrupar('Salto de sección', () => {
+          const c = reemplazar(pos, pos, '\n', { nombre: 'Salto de sección' });
+          if (ultimoRechazo) return null;
+          const r = formatoParrafo(c, c, { maestra }, 'Salto de sección');
+          return r ? r.desde : c;
+        });
+      }
       if (!soporta('secciones') || indiceDe(pos.b) < 0 || (tipo !== 'nextPage' && tipo !== 'continuous')) return null;
       const L = padres.get(pos.b);
       if (L !== modelo.bloques) return null;
@@ -1006,6 +1026,35 @@
       const cDespues = { b: nuevo, o: Math.min(pos.o, F.texto.length) + 1 };
       historial.hacer('Insertar imagen', [{ lista: L, idx: L.indexOf(b), n: 1, poner: [nuevo], cAntes: pos, cDespues }]);
       return cDespues;
+    }
+
+    // ───────── Comentario nuevo (.docx) ─────────
+    // Pone en el texto las marcas del comentario `id` alrededor de la selección (sin selección, del párrafo entero). La parte comments.xml la
+    // escribe RevisionDoc.agregarComentario sobre el archivo ya guardado.
+    function marcarComentario(desde, hasta, id) {
+      if (modelo.dialecto || !/^\d+$/.test(String(id))) return null;
+      let [a, f] = ordenar(desde, hasta || desde);
+      if (indiceDe(a.b) < 0 || indiceDe(f.b) < 0) return null;
+      if (a.b === f.b && a.o === f.o) { a = { b: a.b, o: 0 }; f = { b: a.b, o: a.b.texto.length }; }
+      const inicio = '<w:commentRangeStart w:id="' + id + '"/>';
+      const fin = '<w:commentRangeEnd w:id="' + id + '"/><w:r><w:commentReference w:id="' + id + '"/></w:r>';
+      // parte el párrafo en `o` y mete `marcas` en medio
+      const meter = (b, o, marcas) => {
+        const F = leer(fragmento(b), b.r);
+        const [A, B] = partirEn(F, Math.min(o, F.texto.length), b.r);
+        const solo = normalizar('<w:p>' + marcas + '</w:p>');
+        const u1 = dx().unirXml(A.xml, A.raiz, solo, X().analizar(solo), false, false);
+        const x1 = normalizar(u1.xml), u2 = dx().unirXml(x1, X().analizar(x1), B.xml, B.raiz, false, false);
+        const nuevo = bloqueDesdeXml(b, u2.xml), L = contenedorDe(b);
+        historial.hacer('Comentario', [{ lista: L, idx: L.indexOf(b), n: 1, poner: [nuevo], cAntes: a, cDespues: { b: nuevo, o: 0 } }]);
+        return nuevo;
+      };
+      return historial.agrupar('Comentario', () => {
+        // primero el final: partir el final no mueve el principio
+        const conFin = meter(f.b, f.o, fin);
+        const conInicio = meter(a.b === f.b ? conFin : a.b, a.o, inicio);
+        return { b: conInicio, o: a.o };
+      });
     }
 
     // ───────── Buscar y reemplazar (6.7) ─────────
@@ -1326,7 +1375,7 @@
       modelo, historial, parrafos, indiceDe, contenedorDe, comparar, ordenar, anterior, siguiente, todo,
       buscar, reemplazarUno, reemplazarTodo, contenidoRico, pegarRico, seccionDe, insertarCampo,
       reemplazar, borrarAtras, borrarAdelante, entrar, quitarLista, texto: textoEntre,
-      saltoDeSeccion, insertarImagen, celdaDe, filaAntes, filaDespues, columnaAntes, columnaDespues, quitarFila, quitarColumna, quitarTabla, celdaVecina, insertarTabla, saltoDePagina,
+ marcarComentario, saltoDeSeccion, insertarImagen, celdaDe, filaAntes, filaDespues, columnaAntes, columnaDespues, quitarFila, quitarColumna, quitarTabla, celdaVecina, insertarTabla, saltoDePagina,
       formatoCaracter, alternarCaracter, estadoFormato, formatoParrafo, alinear, sangrar, nivelDeLista, interlineado, espaciado, estilosDisponibles, ponerEstilo, ponerLista,
       deshacer: volver(() => historial.deshacer()), rehacer: volver(() => historial.rehacer()),
       guardar, xmlGuardado,

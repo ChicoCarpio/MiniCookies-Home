@@ -18,13 +18,13 @@ window.i18nPagina = {
     "meta-descripcion": "Edita documentos de Word (.docx) y de LibreOffice (.odt) en el navegador: escribe, da formato, inserta tablas e imágenes, revisa la ortografía y descarga un PDF, sin instalar nada y sin subir tu archivo. Gratis y sin registro.",
     "h1": "Editar Word (Documentos)",
     "intro": "Abre un documento de Word o de LibreOffice, léelo y edítalo. Al guardar, lo que no tocaste queda exactamente como estaba.",
-    "zona-arrastre": "📄 Arrastra tu archivo aquí o haz clic para elegirlo (.docx, .odt)",
+    "zona-arrastre": "📄 Arrastra tu archivo aquí o haz clic para elegirlo (.docx, .doc, .odt)",
     "boton-nuevo": "Documento en blanco",
     "cargando": "Abriendo el documento…",
     "borradores": "Trabajo sin terminar en este navegador",
     "guia-titulo": "Cómo editar un documento de Word (.docx) o de LibreOffice (.odt) en el navegador",
     "guia-intro": "Documentos abre un documento de Word o de LibreOffice, te deja escribir, dar formato, insertar tablas e imágenes, revisar la ortografía y sacar un PDF, y lo guarda en su mismo formato. Lo que no tocas queda exactamente como estaba en el archivo.",
-    "guia-paso-1": "Arrastra tu archivo .docx o .odt, o haz clic para elegirlo. Si solo quieres probar, pulsa «Documento en blanco».",
+    "guia-paso-1": "Arrastra tu archivo .docx, .doc o .odt, o haz clic para elegirlo. Si solo quieres probar, pulsa «Documento en blanco».",
     "guia-paso-2": "Haz clic donde quieras escribir. La cinta de arriba trae el estilo del párrafo, la fuente, el tamaño, la negrita, la cursiva, el color, la alineación, las viñetas y la numeración.",
     "guia-paso-3": "En la pestaña Insertar están las tablas, las imágenes, los saltos de página y de sección, los números de página y los encabezados y pies. Con Ctrl+F buscas y reemplazas texto.",
     "guia-paso-4": "El corrector subraya las palabras que no reconoce (español o inglés); con un clic derecho ves las sugerencias.",
@@ -47,13 +47,13 @@ window.i18nPagina = {
     "meta-descripcion": "Edit Word (.docx) and LibreOffice (.odt) documents in your browser: type, format, insert tables and pictures, check spelling and download a PDF, without installing anything or uploading your file. Free, no sign-up.",
     "h1": "Edit Word (Documents)",
     "intro": "Open a Word or LibreOffice document, read it and edit it. When you save, everything you didn’t touch stays exactly as it was.",
-    "zona-arrastre": "📄 Drop your file here or click to choose it (.docx, .odt)",
+    "zona-arrastre": "📄 Drop your file here or click to choose it (.docx, .doc, .odt)",
     "boton-nuevo": "Blank document",
     "cargando": "Opening the document…",
     "borradores": "Unfinished work in this browser",
     "guia-titulo": "How to edit a Word (.docx) or LibreOffice (.odt) document in your browser",
     "guia-intro": "Documents opens a Word or LibreOffice document, lets you type, format, insert tables and pictures, check spelling and get a PDF, and saves it in its own format. Whatever you don’t touch stays exactly as it was in the file.",
-    "guia-paso-1": "Drop your .docx or .odt file or click to choose it. If you just want to try it, click “Blank document”.",
+    "guia-paso-1": "Drop your .docx, .doc or .odt file or click to choose it. If you just want to try it, click “Blank document”.",
     "guia-paso-2": "Click where you want to type. The ribbon on top has paragraph style, font, size, bold, italic, color, alignment, bullets and numbering.",
     "guia-paso-3": "The Insert tab has tables, pictures, page and section breaks, page numbers, and headers and footers. Press Ctrl+F to find and replace text.",
     "guia-paso-4": "The spell checker underlines words it doesn’t recognize (Spanish or English); right-click to see suggestions.",
@@ -92,8 +92,8 @@ window.i18nPagina = {
     <p data-i18n="intro">Abre un documento de Word o de LibreOffice, léelo y edítalo. Al guardar, lo que no tocaste queda exactamente como estaba.</p>
     <div class="panel-herramienta">
       <div class="zona-arrastre" id="zonaArrastre">
-        <span data-i18n="zona-arrastre">📄 Arrastra tu archivo aquí o haz clic para elegirlo (.docx, .odt)</span>
-        <input type="file" id="entradaArchivo" accept=".docx,.docm,.odt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text" hidden>
+        <span data-i18n="zona-arrastre">📄 Arrastra tu archivo aquí o haz clic para elegirlo (.docx, .doc, .odt)</span>
+        <input type="file" id="entradaArchivo" accept=".docx,.docm,.doc,.odt,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text" hidden>
       </div>
       <div class="of-botones-inicio">
         <button class="boton" id="botonNuevo" type="button" data-i18n="boton-nuevo">Documento en blanco</button>
@@ -111,7 +111,7 @@ window.i18nPagina = {
       <p data-i18n="guia-intro">Documentos abre un documento de Word o de LibreOffice, te deja escribir, dar formato, insertar tablas e imágenes, revisar la ortografía y sacar un PDF, y lo guarda en su mismo formato. Lo que no tocas queda exactamente como estaba en el archivo.</p>
       <h3 data-i18n="guia-pasos">Paso a paso</h3>
       <ol>
-        <li data-i18n="guia-paso-1">Arrastra tu archivo .docx o .odt, o haz clic para elegirlo. Si solo quieres probar, pulsa «Documento en blanco».</li>
+        <li data-i18n="guia-paso-1">Arrastra tu archivo .docx, .doc o .odt, o haz clic para elegirlo. Si solo quieres probar, pulsa «Documento en blanco».</li>
         <li data-i18n="guia-paso-2">Haz clic donde quieras escribir. La cinta de arriba trae el estilo del párrafo, la fuente, el tamaño, la negrita, la cursiva, el color, la alineación, las viñetas y la numeración.</li>
         <li data-i18n="guia-paso-3">En la pestaña Insertar están las tablas, las imágenes, los saltos de página y de sección, los números de página y los encabezados y pies. Con Ctrl+F buscas y reemplazas texto.</li>
         <li data-i18n="guia-paso-4">El corrector subraya las palabras que no reconoce (español o inglés); con un clic derecho ves las sugerencias.</li>
@@ -160,6 +160,7 @@ window.i18nPagina = {
 <script src="../assets/js/fondo-decorativo.js"></script>
 <script src="../assets/js/zip-propio.js"></script>
 <script src="../assets/js/mensajes-error.js"></script>
+<script src="../assets/js/formatos-word.js"></script>
 <script src="../assets/js/xml-ligero.js"></script>
 <script src="../assets/js/xml-editar.js"></script>
 <script src="../assets/js/docx-base.js"></script>
@@ -203,6 +204,7 @@ window.i18nPagina = {
 <script src="../assets/js/documentos/capa-accesible.js"></script>
 <script src="../assets/js/documentos/visor-doc.js"></script>
 <script src="../assets/js/documentos/editor-doc.js"></script>
+<script src="../assets/js/documentos/revision-doc.js"></script>
 <script src="../assets/js/documentos/app.js"></script>
 </body>
 </html>
