@@ -59,6 +59,7 @@ const PptxDibujo = (() => {
           if (c.texto) for (const p of c.texto.parrafos) usos.push(...p.trozos, p.fin);
         }
         if (el.hijos) recorrer(el.hijos);
+        for (const s of el.encima || []) recorrer(s.elementos);
       }
     })(elementos);
     const imagenes = new Map();
@@ -110,6 +111,13 @@ const PptxDibujo = (() => {
         dibujarTabla(ctx, el, mapa({ x: 0, y: 0, w: 914400, h: 914400 }).w / 914400, entorno);
       } else if (el.tipo === 'grafico') {
         dibujarGrafico(ctx, el, caja, entorno);
+        // Las formas dibujadas encima del gráfico, en EMU relativos a su esquina.
+        const W = el.xfrm.w, H = el.xfrm.h, kx = W ? caja.w / W : 1, ky = H ? caja.h / H : 1;
+        const mapaEncima = (x) => ({ x: x.x * kx, y: x.y * ky, w: x.w * kx, h: x.h * ky });
+        for (const s of el.encima || []) {
+          const lugar = { x: s.de.x * W, y: s.de.y * H, w: s.a ? (s.a.x - s.de.x) * W : s.tam.w, h: s.a ? (s.a.y - s.de.y) * H : s.tam.h };
+          for (const forma of s.elementos) dibujarElemento(ctx, { ...forma, xfrm: { ...(forma.xfrm || { rot: 0, flipH: false, flipV: false }), ...lugar } }, mapaEncima, entorno, null);
+        }
       } else if (el.tipo === 'grupo') {
         const h = el.xfrm.hijos || { x: el.xfrm.x, y: el.xfrm.y, w: el.xfrm.w, h: el.xfrm.h };
         const kx = h.w ? caja.w / h.w : 1, ky = h.h ? caja.h / h.h : 1;

@@ -565,7 +565,7 @@ const PptxModelo = (() => {
     if (uri === URI_TABLA) return tabla(hijo(datos, 'tbl'), xfrm, ctx, motivos);
     if (uri === URI_GRAFICO) {
       const g = await grafico(datos, ctx);
-      if (g.modelo) return { tipo: 'grafico', xfrm, grafico: g.modelo };
+      if (g.modelo) return { tipo: 'grafico', xfrm, grafico: g.modelo, encima: await formasSobreGrafico(datos, ctx, motivos) };
       motivos.push(g.motivo);
       return { tipo: 'grafico', xfrm };
     }
@@ -584,6 +584,31 @@ const PptxModelo = (() => {
     const parteGrafico = rel && rel.destino ? await ctx.parte(rel.destino) : null;
     if (!parteGrafico) return { motivo: 'gráfico sin datos' };
     return modeloDeGrafico(parteGrafico, ctx);
+  }
+
+  // Formas dibujadas sobre un gráfico (c:userShapes → drawing de gráfico): cuadros de texto, flechas, imágenes. Cada una se
+  // ubica con fracciones del gráfico (relSizeAnchor) o con un tamaño fijo desde una fracción (absSizeAnchor).
+  async function formasSobreGrafico(datos, ctx, motivos) {
+    const ref = hijo(datos, 'chart');
+    const rel = ref && ctx.parteActual.rels.porId(ref.getAttributeNS(NS_R, 'id'));
+    const parteGrafico = rel && rel.destino ? await ctx.parte(rel.destino) : null;
+    const us = parteGrafico && hijo(parteGrafico.raiz, 'userShapes');
+    const relDibujo = us && parteGrafico.rels.porId(us.getAttributeNS(NS_R, 'id'));
+    const dibujo = relDibujo && relDibujo.destino ? await ctx.parte(relDibujo.destino) : null;
+    if (!dibujo) return undefined;
+    const propio = { ...ctx, parteActual: dibujo, cadena: [], esDiapositiva: true };
+    const punto = (e) => (e ? { x: parseFloat((hijo(e, 'x') || {}).textContent) || 0, y: parseFloat((hijo(e, 'y') || {}).textContent) || 0 } : null);
+    const salida = [];
+    for (const ancla of [...dibujo.raiz.children].slice(0, 200)) {
+      if (!/SizeAnchor$/.test(ancla.localName)) continue;
+      const de = punto(hijo(ancla, 'from')), a = punto(hijo(ancla, 'to')), ext = hijo(ancla, 'ext');
+      if (!de || (!a && !ext)) continue;
+      try {
+        const elementos = await leerArbol(ancla, propio, motivos);
+        if (elementos.length) salida.push({ de, a, tam: ext ? { w: ent(ext, 'cx', 0), h: ent(ext, 'cy', 0) } : null, elementos });
+      } catch (e) { motivos.push('forma sobre un gráfico ilegible'); }
+    }
+    return salida.length ? salida : undefined;
   }
 
   // El modelo de una parte c:chartSpace con los resolvedores del contexto
