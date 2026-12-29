@@ -101,6 +101,39 @@
     return (f, c) => { const l = porFila.get(f); return (!!l && l.some(dentro(f, c))) || altos.some(dentro(f, c)); };
   }
 
+  // Las filas de sheetData, de una en una y sin armar el árbol de toda la hoja (con un millón de filas pesaba más de medio GB).
+  function buscarDatos(xml) {
+    // comentarios y CDATA se tapan con espacios, sin mover posiciones, para no confundir lo que traigan dentro con etiquetas
+    const plano = xml.includes('<!') ? xml.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, (t) => ' '.repeat(t.length)) : xml;
+    const m = /<((?:[\w.-]+:)?)sheetData(?=[\s/>])[^>]*?(\/?)>/.exec(plano);
+    if (!m) return null;
+    const sd = { plano, pfx: m[1], ini: m.index, finApertura: m.index + m[0].length, iniCierre: -1, fin: m.index + m[0].length };
+    if (!m[2]) {
+      sd.iniCierre = plano.lastIndexOf('</' + sd.pfx + 'sheetData');
+      if (sd.iniCierre < 0) return null;
+      sd.fin = plano.indexOf('>', sd.iniCierre) + 1;
+    }
+    return sd;
+  }
+  function* filasDe(sd) {
+    if (sd.iniCierre < 0) return;
+    const re = new RegExp('<' + sd.pfx + 'row(?=[\\s/>])(?:\\s+[^\\s=/>]+\\s*=\\s*(?:"[^"]*"|\'[^\']*\'))*\\s*(/?)>', 'g');
+    re.lastIndex = sd.finApertura;
+    let m, n = 0;
+    while ((m = re.exec(sd.plano)) && m.index < sd.iniCierre) {
+      const fila = { n: 0, ini: m.index, finApertura: re.lastIndex, iniCierre: -1, fin: re.lastIndex };
+      if (!m[1]) {
+        fila.iniCierre = sd.plano.indexOf('</' + sd.pfx + 'row', fila.finApertura);
+        if (fila.iniCierre < 0) throw new ErrorEscritor('una fila de la hoja no está cerrada');
+        fila.fin = sd.plano.indexOf('>', fila.iniCierre) + 1;
+        re.lastIndex = fila.fin;
+      }
+      const r = /\sr\s*=\s*["'](\d+)["']/.exec(m[0]);
+      fila.n = n = r ? parseInt(r[1], 10) : n + 1;
+      yield fila;
+    }
+  }
+
   async function editarCeldas(libro, hoja, cambios) {
     const zip = libro.zip;
     const i = typeof hoja === 'number' ? hoja : libro.hojas.findIndex((h) => h.nombre === hoja);
@@ -120,8 +153,7 @@
     if (xml === null) throw new ErrorEscritor('falta la parte ' + entrada.ruta);
 
     // encabezados de tabla: no se pueden cambiar sin tocar la tabla
-    const modelo = await libro.cargarHoja(i);
-    for (const t of modelo.tablas || []) {
+    for (const t of await libro.tablasDe(i)) {
       if (t.encabezados) {
         const fil = mapa.get(t.ref.f0);
         if (fil) for (const c of fil.keys()) if (c >= t.ref.c0 && c <= t.ref.c1) throw new ErrorEscritor('la celda ' + numeroACol(c) + (t.ref.f0 + 1) + ' es un encabezado de la tabla ' + t.nombre);
@@ -161,13 +193,10 @@
     // 1.ª pasada: fórmulas compartidas cuya celda maestra se va a pisar → la maestra pasa a la siguiente celda del grupo (el resto sigue valiendo)
     const promociones = [];
     {
-      const raiz = X.analizar(xml, { profundidad: 3 });
-      const sd = X.hijo(raiz, 'sheetData');
+      const sd = buscarDatos(xml);
       if (!sd) throw new ErrorEscritor('la hoja no tiene sheetData');
-      let n = 0;
-      for (const fila of X.hijos(sd, 'row')) {
-        n = fila.attrs.r ? parseInt(fila.attrs.r, 10) : n + 1;
-        const cm = mapa.get(n - 1);
+      for (const fila of filasDe(sd)) {
+        const n = fila.n, cm = mapa.get(n - 1);
         if (!cm || fila.iniCierre < 0) continue;
         const texFila = xml.slice(fila.ini, fila.fin), rf = X.analizar(texFila, { profundidad: 3 });
         let col = -1;
@@ -203,17 +232,20 @@
     }
 
     // 2.ª pasada: las filas afectadas
-    const raiz = X.analizar(xml, { profundidad: 3 });
-    const sd = X.hijo(raiz, 'sheetData');
-    const filas = [];
-    {
-      let n = 0;
-      for (const fila of X.hijos(sd, 'row')) { n = fila.attrs.r ? parseInt(fila.attrs.r, 10) : n + 1; filas.push({ n, nodo: fila }); }
-    }
+    const sd = buscarDatos(xml);
     const ed = [], nuevasFilas = new Map();   // posición de inserción → texto
-    const porNumero = new Map(filas.map((x) => [x.n, x.nodo]));
-    const ordenadas = filas.every((x, k) => !k || filas[k - 1].n < x.n);
-    let sigFila = 0;   // con las filas en orden, la siguiente mayor avanza con f (antes: una búsqueda lineal por fila nueva, cuadrático)
+    const porNumero = new Map();
+    for (const fila of filasDe(sd)) if (mapa.has(fila.n - 1) && !porNumero.has(fila.n)) porNumero.set(fila.n, fila);
+    // Las filas nuevas van antes de la primera fila mayor del documento (o al final).
+    const antesDe = new Map();
+    {
+      const faltan = [...mapa.keys()].filter((f) => !porNumero.has(f + 1)).sort((a, b) => a - b);
+      let k = 0;
+      if (faltan.length) for (const fila of filasDe(sd)) {
+        while (k < faltan.length && fila.n > faltan[k] + 1) antesDe.set(faltan[k++], fila.ini);
+        if (k === faltan.length) break;
+      }
+    }
     let f0 = Infinity, f1 = -1, c0 = Infinity, c1 = -1;
     const marcar = (f, c) => { if (f < f0) f0 = f; if (f > f1) f1 = f; if (c < c0) c0 = c; if (c > c1) c1 = c; };
     const refDe = (f, c) => numeroACol(c) + (f + 1);
@@ -223,9 +255,7 @@
       cols.forEach((c) => marcar(f, c));
       const nodo = porNumero.get(f + 1);
       if (!nodo) { // fila nueva: va antes de la primera fila mayor, o al final
-        let sig;
-        if (ordenadas) { while (sigFila < filas.length && filas[sigFila].n <= f + 1) sigFila++; sig = filas[sigFila]; } else sig = filas.find((x) => x.n > f + 1);
-        const pos = sig ? sig.nodo.ini : sd.iniCierre >= 0 ? sd.iniCierre : -1;
+        const pos = antesDe.has(f) ? antesDe.get(f) : sd.iniCierre >= 0 ? sd.iniCierre : -1;
         const textoFila = `<row r="${f + 1}">` + cols.map((c) => celdaXml(refDe(f, c), cm.get(c).estilo, cm.get(c).valor)).join('') + '</row>';
         const clave = pos < 0 ? 'vacio' : pos;
         nuevasFilas.set(clave, (nuevasFilas.get(clave) || '') + textoFila);
@@ -264,13 +294,13 @@
       else ed.push({ ini: pos, fin: pos, texto: t });
     }
     // dimension: tiene que cubrir las celdas nuevas
-    const dim = X.hijo(raiz, 'dimension');
-    if (dim && dim.attrs.ref) {
-      const r = LibroXlsx.decodificarRango(dim.attrs.ref);
+    const dim = /<(?:[\w.-]+:)?dimension(?=[\s/>])[^>]*?\sref\s*=\s*["']([^"']*)["'][^>]*>/.exec(sd.plano.slice(0, sd.ini));
+    if (dim) {
+      const r = LibroXlsx.decodificarRango(dim[1]);
       if (r) {
         const nf0 = Math.min(r.f0, f0), nf1 = Math.max(r.f1, f1), nc0 = Math.min(r.c0, c0), nc1 = Math.max(r.c1, c1);
         if (nf0 !== r.f0 || nf1 !== r.f1 || nc0 !== r.c0 || nc1 !== r.c1) {
-          ed.push({ ini: dim.ini, fin: dim.finApertura, texto: X.ponerAtributo(xml.slice(dim.ini, dim.finApertura), 'ref', numeroACol(nc0) + (nf0 + 1) + ':' + numeroACol(nc1) + (nf1 + 1)) });
+          ed.push({ ini: dim.index, fin: dim.index + dim[0].length, texto: X.ponerAtributo(xml.slice(dim.index, dim.index + dim[0].length), 'ref', numeroACol(nc0) + (nf0 + 1) + ':' + numeroACol(nc1) + (nf1 + 1)) });
         }
       }
     }

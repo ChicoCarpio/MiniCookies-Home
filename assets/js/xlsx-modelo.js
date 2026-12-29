@@ -748,6 +748,7 @@
     libro.tieneMacros = !!rels.find((r) => r.tipo === 'vbaProject');
 
     libro.cargarHoja = (indice) => envolver(() => cargarHoja(libro, indice));
+    libro.tablasDe = (indice) => envolver(() => tablasDe(libro, indice));
     return libro;
   }
 
@@ -988,6 +989,21 @@
       },
     });
     return tabla;
+  }
+
+  // Solo las tablas de una hoja, sin leer sus celdas (con un millón de filas, leerlas cuesta cientos de MB).
+  async function tablasDe(libro, indice) {
+    if (libro._hojasCargadas.has(indice)) return libro._hojasCargadas.get(indice).tablas;
+    const meta = libro.hojas[indice];
+    if (!meta || meta.tipo !== 'hoja' || !meta.ruta) return [];
+    const tablas = [];
+    const rutas = (await leerRelaciones(libro.zip, meta.ruta)).filter((r) => r.tipo === 'table').map((r) => r.destino);
+    for (const ruta of rutas.slice(0, MAX_TABLAS)) {
+      const t = await textoDe(libro.zip, ruta);
+      const tabla = t === null ? null : leerTabla(t);
+      if (tabla) tablas.push(tabla);
+    }
+    return tablas;
   }
 
   async function cargarHoja(libro, indice) {
