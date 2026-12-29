@@ -128,6 +128,10 @@ const PptxGeometria = (() => {
     }
     const r = def.rect;
     const texto = r ? { l: val(r[0]), t: val(r[1]), r: val(r[2]), b: val(r[3]) } : { l: 0, t: 0, r: w, b: h };
+    if (def.espejoV) {
+      for (const ruta of rutas) ruta.cmds = ruta.cmds.map((c) => c.map((x, i) => (i && i % 2 === 0 ? h - x : x)));
+      return { rutas, texto: { l: texto.l, t: h - texto.b, r: texto.r, b: h - texto.t } };
+    }
     return { rutas, texto };
   }
 
@@ -139,6 +143,8 @@ const PptxGeometria = (() => {
   const ERRATAS_RECT = { pie: { errata: 'il,ir,it,ib', rect: ['il', 'it', 'ir', 'ib'] } };
   function predefinida(nombre) {
     const g = typeof GeometriasEcma !== 'undefined' ? GeometriasEcma : null;
+    // La norma publicada no trae upArrow (flecha hacia arriba): es downArrow vista en un espejo, con los mismos ajustes. Los datos de Ecma no se tocan.
+    if (g && !g[nombre] && nombre === 'upArrow' && g.downArrow) return { ...g.downArrow, espejoV: true };
     const def = (g && g[nombre]) || null;
     const e = ERRATAS_RECT[nombre];
     if (def && e && String(def.rect) === e.errata) return { ...def, rect: e.rect };

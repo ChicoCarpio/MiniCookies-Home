@@ -25,7 +25,7 @@
     'honesta-edita': 'Aquí se editan los objetos (posición, tamaño, giro, relleno, línea), el texto de las formas y las diapositivas.', 'honesta-conserva': 'Se conserva al guardar, sin editar aquí: {0}.', 'honesta-motivos': 'En la diapositiva {0} hay cosas que se dibujan de forma aproximada: {1}.',
     'x-notas': 'notas del orador', 'x-comentarios': 'comentarios', 'x-animaciones': 'animaciones', 'x-transiciones': 'transiciones', 'x-graficos': 'gráficos', 'x-smartart': 'diagramas SmartArt', 'x-incrustados': 'objetos incrustados', 'x-multimedia': 'audio y video', 'x-macros': 'macros', 'x-tablas': 'el texto de tablas y grupos',
     'cmd-editar-texto': 'Editar el texto', 'cmd-negrita': 'Negrita', 'cmd-cursiva': 'Cursiva', 'cmd-subrayado': 'Subrayado', 'cmd-tamano-mas': 'Aumentar el tamaño del texto', 'cmd-tamano-menos': 'Disminuir el tamaño del texto', 'cmd-color-texto': 'Color del texto',
-    'cmd-insertar-texto': 'Cuadro de texto', 'cmd-insertar-forma': 'Formas', 'cmd-insertar-imagen': 'Imagen', 'cmd-pdf': 'Descargar en PDF', 'g-texto': 'Texto', 'g-insertar': 'Insertar', 'aviso-pdf': 'Preparando el PDF…', 'aviso-pdf-listo': 'PDF listo: {0} diapositivas', 'aviso-imagen': 'Elige una imagen PNG, JPEG o GIF', 'texto-nuevo': 'Texto', 'g-parrafo': 'Párrafo', 'cmd-vinetas': 'Viñetas', 'cmd-numeracion': 'Numeración', 'cmd-nivel-mas': 'Aumentar el nivel de la lista', 'cmd-nivel-menos': 'Disminuir el nivel de la lista', 'hint-titulo': 'Haz clic para agregar título', 'hint-subtitulo': 'Haz clic para agregar subtítulo', 'hint-texto': 'Haz clic para agregar texto',
+    'cmd-insertar-texto': 'Cuadro de texto', 'cmd-insertar-forma': 'Formas', 'cmd-insertar-imagen': 'Imagen', 'cmd-pdf': 'Descargar en PDF', 'cmd-odp': 'Descargar como .odp (conversión)', 'aviso-desde-odp': 'Abrimos tu .odp convertido a .pptx: animaciones, gráficos incrustados y multimedia no se llevan. «Descargar como .odp» lo guarda otra vez en OpenDocument.', 'aviso-desde-ppt': 'Abrimos tu .ppt convertido a .pptx: algún detalle puede no estar. Al guardar se descarga un .pptx.', 'aviso-odp': 'Preparando el .odp…', 'aviso-odp-listo': 'Descargado como .odp. La conversión no lleva animaciones, transiciones ni multimedia: revisa el resultado.', 'aviso-odp-graficos': 'Descargado como .odp. Los gráficos van como imagen y no se llevan animaciones ni transiciones: revisa el resultado.', 'g-texto': 'Texto', 'g-insertar': 'Insertar', 'aviso-pdf': 'Preparando el PDF…', 'aviso-pdf-listo': 'PDF listo: {0} diapositivas', 'aviso-imagen': 'Elige una imagen PNG, JPEG o GIF', 'texto-nuevo': 'Texto', 'g-parrafo': 'Párrafo', 'cmd-vinetas': 'Viñetas', 'cmd-numeracion': 'Numeración', 'cmd-nivel-mas': 'Aumentar el nivel de la lista', 'cmd-nivel-menos': 'Disminuir el nivel de la lista', 'hint-titulo': 'Haz clic para agregar título', 'hint-subtitulo': 'Haz clic para agregar subtítulo', 'hint-texto': 'Haz clic para agregar texto',
     'i-diapositiva': 'Diapositiva', 'i-numero': 'Número', 'i-tamano': 'Tamaño', 'i-formas': 'Formas', 'i-archivo': 'El archivo', 'i-diapositivas': 'Diapositivas', 'i-oculta': 'Oculta',
     'i-objeto': 'Objeto', 'i-nombre': 'Nombre', 'i-tipo': 'Tipo', 'i-x': 'Izquierda (cm)', 'i-y': 'Arriba (cm)', 'i-ancho': 'Ancho (cm)', 'i-alto': 'Alto (cm)', 'i-giro': 'Giro (°)', 'i-relleno': 'Relleno', 'i-linea': 'Línea', 'i-quitar': 'Quitar',
     'obj-forma': 'Forma', 'obj-imagen': 'Imagen', 'obj-grupo': 'Grupo', 'obj-tabla': 'Tabla', 'obj-grafico': 'Gráfico', 'obj-otro': 'Objeto',
@@ -51,7 +51,7 @@
     'honesta-edita': 'Here you edit objects (position, size, rotation, fill, line), the text of shapes and the slides.', 'honesta-conserva': 'Kept as is when saving, not editable here: {0}.', 'honesta-motivos': 'Slide {0} has things that are drawn approximately: {1}.',
     'x-notas': 'speaker notes', 'x-comentarios': 'comments', 'x-animaciones': 'animations', 'x-transiciones': 'transitions', 'x-graficos': 'charts', 'x-smartart': 'SmartArt diagrams', 'x-incrustados': 'embedded objects', 'x-multimedia': 'audio and video', 'x-macros': 'macros', 'x-tablas': 'the text of tables and groups',
     'cmd-editar-texto': 'Edit the text', 'cmd-negrita': 'Bold', 'cmd-cursiva': 'Italic', 'cmd-subrayado': 'Underline', 'cmd-tamano-mas': 'Increase text size', 'cmd-tamano-menos': 'Decrease text size', 'cmd-color-texto': 'Text color',
-    'cmd-insertar-texto': 'Text box', 'cmd-insertar-forma': 'Shapes', 'cmd-insertar-imagen': 'Picture', 'cmd-pdf': 'Download as PDF', 'g-texto': 'Text', 'g-insertar': 'Insert', 'aviso-pdf': 'Preparing the PDF…', 'aviso-pdf-listo': 'PDF ready: {0} slides', 'aviso-imagen': 'Choose a PNG, JPEG or GIF picture', 'texto-nuevo': 'Text', 'g-parrafo': 'Paragraph', 'cmd-vinetas': 'Bullets', 'cmd-numeracion': 'Numbering', 'cmd-nivel-mas': 'Increase list level', 'cmd-nivel-menos': 'Decrease list level', 'hint-titulo': 'Click to add title', 'hint-subtitulo': 'Click to add subtitle', 'hint-texto': 'Click to add text',
+    'cmd-insertar-texto': 'Text box', 'cmd-insertar-forma': 'Shapes', 'cmd-insertar-imagen': 'Picture', 'cmd-pdf': 'Download as PDF', 'cmd-odp': 'Download as .odp (conversion)', 'aviso-desde-odp': 'Your .odp was opened converted to .pptx: animations, embedded charts and media are not carried. “Download as .odp” saves it as OpenDocument again.', 'aviso-desde-ppt': 'Your .ppt was opened converted to .pptx: some details may be missing. Saving downloads a .pptx.', 'aviso-odp': 'Preparing the .odp…', 'aviso-odp-listo': 'Downloaded as .odp. The conversion doesn’t carry animations, transitions or media: check the result.', 'aviso-odp-graficos': 'Downloaded as .odp. Charts go as pictures, and animations and transitions are not carried: check the result.', 'g-texto': 'Text', 'g-insertar': 'Insert', 'aviso-pdf': 'Preparing the PDF…', 'aviso-pdf-listo': 'PDF ready: {0} slides', 'aviso-imagen': 'Choose a PNG, JPEG or GIF picture', 'texto-nuevo': 'Text', 'g-parrafo': 'Paragraph', 'cmd-vinetas': 'Bullets', 'cmd-numeracion': 'Numbering', 'cmd-nivel-mas': 'Increase list level', 'cmd-nivel-menos': 'Decrease list level', 'hint-titulo': 'Click to add title', 'hint-subtitulo': 'Click to add subtitle', 'hint-texto': 'Click to add text',
     'i-diapositiva': 'Slide', 'i-numero': 'Number', 'i-tamano': 'Size', 'i-formas': 'Shapes', 'i-archivo': 'The file', 'i-diapositivas': 'Slides', 'i-oculta': 'Hidden',
     'i-objeto': 'Object', 'i-nombre': 'Name', 'i-tipo': 'Type', 'i-x': 'Left (cm)', 'i-y': 'Top (cm)', 'i-ancho': 'Width (cm)', 'i-alto': 'Height (cm)', 'i-giro': 'Rotation (°)', 'i-relleno': 'Fill', 'i-linea': 'Line', 'i-quitar': 'None',
     'obj-forma': 'Shape', 'obj-imagen': 'Picture', 'obj-grupo': 'Group', 'obj-tabla': 'Table', 'obj-grafico': 'Chart', 'obj-otro': 'Object',
@@ -99,7 +99,9 @@
   }
   async function abrirBytes(bytes, nombre, opciones) {
     const o = opciones || {};
-    const nuevo = await PresentacionEditable.abrir(bytes);
+    // un .odp (o un .ppt) se convierte a .pptx para editarlo; para guardarlo como .odp está «Descargar como .odp»
+    const convertido = await FormatosPowerpoint.aPptx(bytes);
+    const nuevo = await PresentacionEditable.abrir(convertido.bytes);
     const m = await PptxModelo.abrir(null, { zip: nuevo.zip });
     pe = nuevo; modelo = m; cantidad = m.cantidad; actual = 0; sel = null; mostrada = -1; diapActual = null; rutasAntes = m.rutas.join('|'); tocadas = new Set(); pedirIr = null;
     nombreDoc = nombre || tx('nombre-defecto-doc');
@@ -113,6 +115,7 @@
     cosas = await cosasDelArchivo().catch(() => new Set());
     await mostrarDiapositiva(0);
     actualizarGuardado(); comandos.refrescar();
+    if (convertido.origen !== 'pptx') avisar(tx(convertido.origen === 'odp' ? 'aviso-desde-odp' : 'aviso-desde-ppt'));
     if (o.recuperado) autoguardado.programar(datosAutoguardado, 10);
   }
   async function presentacionNueva() {
@@ -792,6 +795,16 @@
     autoguardado.borrar(docId);
   }
 
+  // Copia en OpenDocument: es una conversión, así que no cuenta como «guardado» (el .pptx sigue siendo el original)
+  async function descargarOdp() {
+    avisar(tx('aviso-odp'));
+    try {
+      const r = await OdpEscritor.desdePptx(await pe.generar());
+      descargarBlob(new Blob([r.bytes], { type: 'application/vnd.oasis.opendocument.presentation' }), nombreDoc + '.odp');
+      avisar(tx(r.mensajes.includes('odp-graficos') ? 'aviso-odp-graficos' : 'aviso-odp-listo'));
+    } catch (e) { console.warn(e); avisar(tx('aviso-no-se-pudo') + ': ' + (e && e.message ? detalleError(e) : e)); }
+  }
+
   // ---- diapositivas: agregar, duplicar, borrar, mover ------------------------------------------------------------------------------------------------------------
   // la diapositiva a la que ir se pide justo antes de aplicar (dentro de la fila de cambios), así otro cambio no la consume
   const conDestino = (destino, crear) => async () => { const op = await crear(); if (op) pedirIr = destino; return op; };
@@ -919,6 +932,7 @@
   reg({ id: 'insertarForma', texto: 'cmd-insertar-forma', ejecutar: insertarForma, habilitado: editable });
   reg({ id: 'insertarImagen', texto: 'cmd-insertar-imagen', ejecutar: () => entradaImagen.click(), habilitado: editable });
   reg({ id: 'pdf', texto: 'cmd-pdf', ejecutar: exportarPdf, habilitado: hayPres });
+  reg({ id: 'descargarOdp', texto: 'cmd-odp', ejecutar: descargarOdp, habilitado: hayPres });
   reg({ id: 'deseleccionar', texto: 'cmd-deseleccionar', ejecutar: () => seleccionar(null), habilitado: () => !!sel, oculto: true });
   reg({ id: 'presentar', texto: 'cmd-presentar', atajo: 'f5', ejecutar: () => presentar(0), habilitado: hayPres });
   reg({ id: 'presentarAqui', texto: 'cmd-presentar-aqui', atajo: 'shift+f5', ejecutar: () => presentar(actual), habilitado: hayPres });
@@ -941,7 +955,7 @@
       { texto: 'g-insertar', items: [{ comando: 'insertarTexto', icono: '𝐓', conTexto: true }, { comando: 'insertarForma', icono: '◇', conTexto: true }, { comando: 'insertarImagen', icono: '🖼', conTexto: true }] },
       { texto: 'g-orden', items: [{ comando: 'frente', icono: '⤒' }, { comando: 'fondo', icono: '⤓' }, { comando: 'eliminarForma', icono: '✕' }] },
       { texto: 'g-presentar', items: [{ comando: 'presentar', icono: '▶', conTexto: true }, { comando: 'presentarAqui', icono: '⏵' }] },
-      { texto: 'g-archivo', solo: 'pc', items: [{ comando: 'nuevo', icono: '📄' }, { comando: 'abrir', icono: '📂' }, { comando: 'descargar', icono: '⤓' }, { comando: 'pdf', icono: '⎙' }] },
+      { texto: 'g-archivo', solo: 'pc', items: [{ comando: 'nuevo', icono: '📄' }, { comando: 'abrir', icono: '📂' }, { comando: 'descargar', icono: '⤓' }, { comando: 'pdf', icono: '⎙' }, { comando: 'descargarOdp', icono: '⇄' }] },
     ] },
     { id: 'vista', texto: 'tab-vista', grupos: [
       { texto: 'g-diapositivas', items: [{ comando: 'anterior', icono: '◀', conTexto: true }, { comando: 'siguiente', icono: '▶', conTexto: true }] },
@@ -949,7 +963,7 @@
     ] },
   ], comandos);
   comandos.conectarBotones(document.querySelector('.of-acciones'));
-  Oficina.menu($('botonMas'), [{ comando: 'nuevo' }, { comando: 'abrir' }, '-', { comando: 'descargar' }, { comando: 'pdf' }, '-', { comando: 'presentar' }, { comando: 'presentarAqui' }, '-', { comando: 'duplicarDiap' }, { comando: 'borrarDiap' }, { comando: 'primera' }, { comando: 'ultima' }, { comando: 'panel' }, { comando: 'paleta' }, { comando: 'completa' }, { comando: 'inspector' }], comandos);
+  Oficina.menu($('botonMas'), [{ comando: 'nuevo' }, { comando: 'abrir' }, '-', { comando: 'descargar' }, { comando: 'pdf' }, { comando: 'descargarOdp' }, '-', { comando: 'presentar' }, { comando: 'presentarAqui' }, '-', { comando: 'duplicarDiap' }, { comando: 'borrarDiap' }, { comando: 'primera' }, { comando: 'ultima' }, { comando: 'panel' }, { comando: 'paleta' }, { comando: 'completa' }, { comando: 'inspector' }], comandos);
   comandos.conectarTeclado(document);
 
   $('nombreDoc').addEventListener('change', () => { nombreDoc = $('nombreDoc').value.trim().replace(/[\\/:*?"<>|]+/g, '-') || nombreDoc; $('nombreDoc').value = nombreDoc; });
