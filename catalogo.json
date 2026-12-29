@@ -62,6 +62,7 @@
       "extraer-texto-powerpoint": "📝",
       "powerpoint-a-pdf": "📄",
       "dividir-powerpoint": "✂️",
+      "unir-powerpoint": "📎",
       "administrar-diapositivas": "🔀",
       "reparar-powerpoint": "🩹",
       "extraer-imagenes-powerpoint": "🖼️",
@@ -196,7 +197,7 @@
       { "id": "crear", "es": "Crear y convertir", "en": "Create and convert",
         "herramientas": ["presentaciones","powerpoint-a-pdf","powerpoint-a-imagenes"] },
       { "id": "organizar", "es": "Organizar", "en": "Organize",
-        "herramientas": ["dividir-powerpoint","administrar-diapositivas"] },
+        "herramientas": ["unir-powerpoint","dividir-powerpoint","administrar-diapositivas"] },
       { "id": "extraer", "es": "Extraer y reparar", "en": "Extract and repair",
         "herramientas": ["extraer-texto-powerpoint","extraer-notas-powerpoint","extraer-imagenes-powerpoint","reparar-powerpoint"] }
     ],
@@ -394,6 +395,10 @@
     "dividir-pdf": {
       "es": ["Dividir PDF", "Separá un PDF en archivos individuales por página."],
       "en": ["Split PDF", "Split a PDF into individual files, one per page."]
+    },
+    "unir-powerpoint": {
+      "es": ["Unir PowerPoint", "Juntá varias presentaciones .pptx en una, cada diapositiva con su diseño."],
+      "en": ["Merge PowerPoint", "Combine several .pptx presentations into one, each slide keeping its design."]
     },
     "dividir-powerpoint": {
       "es": ["Dividir PowerPoint", "Separá una presentación en una mini-presentación por diapositiva."],

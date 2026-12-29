@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="titulo-pagina">Unir varios Word en uno gratis — Mini Cookies</title>
+<meta name="description" data-i18n-attr="content:meta-descripcion" content="Combiná varios documentos Word (.docx, .doc u .odt) en uno solo, cada uno empezando en una página nueva, gratis y sin subir tus archivos a ningún servidor.">
+<link rel="icon" type="image/png" href="../marca-logo/minicookies_galleta.png">
+<link rel="stylesheet" href="../assets/css/estilos.css">
+<link rel="stylesheet" href="../assets/css/fondo-decorativo.css">
+<script>(function(){try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>
+window.i18nPagina = {
+  es: {
+    "archivo-unido": "presentaciones-unidas.pptx",
+    "titulo-pagina": "Unir PowerPoint: juntar presentaciones .pptx gratis — Mini Cookies",
+    "meta-descripcion": "Juntá varias presentaciones de PowerPoint (.pptx) en una sola, cada diapositiva con su diseño, gratis y sin subir tus archivos a ningún servidor.",
+    "h1": "Unir PowerPoint",
+    "intro": "Elegí dos o más presentaciones .pptx. Se juntan en una sola, en el orden de la lista, y cada diapositiva conserva su diseño.",
+    "zona-arrastre": "🎞️ Arrastrá tus presentaciones (.pptx) acá o hacé clic para elegirlas",
+    "campo-nombre": "Nombre del archivo",
+    "nombre-defecto": "presentaciones-unidas",
+    "boton-unir": "Unir presentaciones",
+    "boton-subir": "Subir",
+    "boton-bajar": "Bajar",
+    "boton-quitar": "Quitar",
+    "progreso-procesando": "Uniendo…",
+    "resultado-listo": "✅ Listo. ",
+    "resultado-enlace": "Descargar la presentación unida",
+    "error-unir": "No se pudieron unir las presentaciones",
+    "aviso-tamano": "⚠️ No todas tienen el mismo tamaño de diapositiva: manda el de la primera y conviene revisar las demás.",
+    "aviso-comentarios": "⚠️ Los comentarios de las presentaciones agregadas no se copian.",
+    "limitaciones-titulo": "Limitaciones",
+    "limite1": "El tamaño de diapositiva es el de la primera presentación: las de otro tamaño pueden verse corridas.",
+    "limite2": "De las presentaciones agregadas no se copian los comentarios, las presentaciones personalizadas ni las fuentes incrustadas.",
+    "guia-titulo": "Cómo juntar varias presentaciones en una",
+    "guia-intro": "Sirve cuando cada persona armó su parte y hace falta un solo archivo para presentar. La primera presentación de la lista es la base; las demás se agregan detrás, con sus patrones, temas, imágenes, gráficos y notas.",
+    "guia-paso-1": "Arrastrá las presentaciones .pptx a la zona de arriba.",
+    "guia-paso-2": "Ordenalas con las flechas: la primera define el tamaño de diapositiva.",
+    "guia-paso-3": "Escribí el «Nombre del archivo» y tocá «Unir presentaciones».",
+    "guia-paso-4": "Descargá el resultado y abrilo en PowerPoint.",
+    "guia-p1": "¿Las diapositivas cambian de diseño?",
+    "guia-r1": "No: cada una viene con su patrón y su tema, así que conserva colores y fuentes.",
+    "guia-p2": "¿Sirve con archivos .ppt?",
+    "guia-r2": "No, solo con .pptx. Un .ppt antiguo se puede pasar a .pptx guardándolo de nuevo desde PowerPoint.",
+    "guia-p3": "¿Se modifican mis archivos?",
+    "guia-r3": "No, se genera uno nuevo."
+  },
+  en: {
+    "archivo-unido": "merged-presentations.pptx",
+    "titulo-pagina": "Merge PowerPoint: combine .pptx presentations free — Mini Cookies",
+    "meta-descripcion": "Combine several PowerPoint presentations (.pptx) into one, each slide keeping its design, free and without uploading your files anywhere.",
+    "h1": "Merge PowerPoint",
+    "intro": "Pick two or more .pptx presentations. They’re joined into one, in list order, and each slide keeps its design.",
+    "zona-arrastre": "🎞️ Drag your presentations (.pptx) here or click to choose them",
+    "campo-nombre": "File name",
+    "nombre-defecto": "merged-presentations",
+    "boton-unir": "Merge presentations",
+    "boton-subir": "Move up",
+    "boton-bajar": "Move down",
+    "boton-quitar": "Remove",
+    "progreso-procesando": "Merging…",
+    "resultado-listo": "✅ Done. ",
+    "resultado-enlace": "Download the merged presentation",
+    "error-unir": "Couldn’t merge the presentations",
+    "aviso-tamano": "⚠️ Not all of them use the same slide size: the first one wins, so check the others.",
+    "aviso-comentarios": "⚠️ Comments from the added presentations aren’t copied.",
+    "limitaciones-titulo": "Limitations",
+    "limite1": "The slide size is the first presentation’s: slides of another size may look shifted.",
+    "limite2": "Comments, custom shows and embedded fonts of the added presentations aren’t copied.",
+    "guia-titulo": "How to combine several presentations into one",
+    "guia-intro": "Useful when each person built their part and you need a single file to present. The first presentation in the list is the base; the others are added after it, with their masters, themes, images, charts and notes.",
+    "guia-paso-1": "Drag the .pptx presentations onto the area above.",
+    "guia-paso-2": "Order them with the arrows: the first one sets the slide size.",
+    "guia-paso-3": "Type the “File name” and click “Merge presentations”.",
+    "guia-paso-4": "Download the result and open it in PowerPoint.",
+    "guia-p1": "Do the slides change their design?",
+    "guia-r1": "No: each one comes with its master and theme, so it keeps its colors and fonts.",
+    "guia-p2": "Does it work with .ppt files?",
+    "guia-r2": "No, only .pptx. An old .ppt can be turned into .pptx by saving it again from PowerPoint.",
+    "guia-p3": "Are my files modified?",
+    "guia-r3": "No, a new one is generated."
+  }
+};
+</script>
+</head>
+<body>
+
+<div id="fondoDecorativo"></div>
+
+<header class="sitio">
+  <div class="marca"><a href="../index.html"><img src="../marca-logo/mini-cookies-logo-horizontal.png" alt="Mini Cookies" class="logo-marca"><div class="texto-marca" aria-hidden="true">Mini<span>Cookies</span></div></a></div>
+  <nav class="sitio"><a href="../powerpoint.html" data-i18n="nav-cat-powerpoint">Herramientas de PowerPoint</a>  <button class="boton-tema" id="botonIdioma" title="Switch to English">EN</button>
+  <button class="boton-tema" id="botonTema" aria-label="Cambiar a modo oscuro" data-i18n-attr="aria-label:tema-aria;title:tema-title" title="Cambiar tema">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <h1 data-i18n="h1">Unir PowerPoint</h1>
+  <p data-i18n="intro">Elegí dos o más presentaciones .pptx. Se juntan en una sola, en el orden de la lista, y cada diapositiva conserva su diseño.</p>
+
+  <div class="panel-herramienta">
+    <div class="zona-arrastre" id="zonaArrastre">
+      <span data-i18n="zona-arrastre">🎞️ Arrastrá tus presentaciones (.pptx) acá o hacé clic para elegirlas</span>
+      <input type="file" id="entradaArchivos" accept=".pptx" multiple hidden>
+    </div>
+
+    <ul class="lista-archivos" id="listaArchivos"></ul>
+
+    <div class="controles">
+      <label class="campo">
+        <span data-i18n="campo-nombre">Nombre del archivo</span>
+        <input type="text" id="nombreArchivo" value="presentaciones-unidas" data-i18n-attr="value:nombre-defecto" style="padding:8px; border:1px solid var(--gris-borde); border-radius:6px;">
+      </label>
+      <button class="boton" id="botonUnir" disabled data-i18n="boton-unir">Unir presentaciones</button>
+    </div>
+
+    <p id="progreso" style="color:var(--texto-suave); display:none;"></p>
+    <p id="advertencias" style="color:#b45309; display:none; font-size:0.85rem;"></p>
+
+    <div class="resultado" id="resultado">
+      <span data-i18n="resultado-listo">✅ Listo. </span><a id="enlaceDescarga" data-i18n-attr="download:archivo-unido" download="presentaciones-unidas.pptx" data-i18n="resultado-enlace">Descargar la presentación unida</a>
+    </div>
+  </div>
+
+  <div class="anuncio" data-i18n="anuncio">Espacio publicitario</div>
+
+  <div class="panel-herramienta">
+    <h3 style="margin-top:0;" data-i18n="limitaciones-titulo">Limitaciones</h3>
+    <ul style="color:var(--texto-suave);">
+      <li data-i18n="limite1">El tamaño de diapositiva es el de la primera presentación: las de otro tamaño pueden verse corridas.</li>
+      <li data-i18n="limite2">De las presentaciones agregadas no se copian los comentarios, las presentaciones personalizadas ni las fuentes incrustadas.</li>
+    </ul>
+  </div>
+
+  <section class="guia-uso">
+    <h2 data-i18n="guia-titulo">Cómo juntar varias presentaciones en una</h2>
+    <p data-i18n="guia-intro">Sirve cuando cada persona armó su parte y hace falta un solo archivo para presentar. La primera presentación de la lista es la base; las demás se agregan detrás, con sus patrones, temas, imágenes, gráficos y notas.</p>
+    <h3 data-i18n="guia-pasos">Paso a paso</h3>
+    <ol>
+      <li data-i18n="guia-paso-1">Arrastrá las presentaciones .pptx a la zona de arriba.</li>
+      <li data-i18n="guia-paso-2">Ordenalas con las flechas: la primera define el tamaño de diapositiva.</li>
+      <li data-i18n="guia-paso-3">Escribí el «Nombre del archivo» y tocá «Unir presentaciones».</li>
+      <li data-i18n="guia-paso-4">Descargá el resultado y abrilo en PowerPoint.</li>
+    </ol>
+    <h3 data-i18n="guia-faq">Preguntas frecuentes</h3>
+    <details>
+      <summary data-i18n="guia-p1">¿Las diapositivas cambian de diseño?</summary>
+      <p data-i18n="guia-r1">No: cada una viene con su patrón y su tema, así que conserva colores y fuentes.</p>
+    </details>
+    <details>
+      <summary data-i18n="guia-p2">¿Sirve con archivos .ppt?</summary>
+      <p data-i18n="guia-r2">No, solo con .pptx. Un .ppt antiguo se puede pasar a .pptx guardándolo de nuevo desde PowerPoint.</p>
+    </details>
+    <details>
+      <summary data-i18n="guia-p3">¿Se modifican mis archivos?</summary>
+      <p data-i18n="guia-r3">No, se genera uno nuevo.</p>
+    </details>
+  </section>
+</main>
+
+<footer class="sitio">
+  <p data-i18n="footer-tagline">Mini Cookies — gratis, sin registro, sin subir tus archivos a ningún lado.</p>
+  <p><a href="../todas.html" data-i18n="footer-todas">Todas las herramientas</a> · <a href="../privacidad.html" data-i18n="footer-privacidad">Política de privacidad</a> · <a href="../terminos.html" data-i18n="footer-terminos">Términos de uso</a> · <a href="../creditos.html" data-i18n="footer-creditos">Créditos</a> · <a href="../acerca.html" data-i18n="footer-acerca">Acerca de</a> · <a href="../guias/index.html" data-i18n="footer-guias">Guías</a> · <a href="../contacto.html" data-i18n="footer-contacto">Contacto</a></p>
+</footer>
+
+<script src="../assets/js/zip-propio.js"></script>
+<script src="../assets/js/mensajes-error.js"></script>
+<script src="../assets/js/ooxml-paquete.js"></script>
+<script src="../assets/js/pptx-unir.js"></script>
+<script src="../assets/js/seguridad-html.js"></script>
+<script src="../assets/js/zona-arrastre.js"></script>
+<script>
+const listaArchivos = document.getElementById('listaArchivos');
+const botonUnir = document.getElementById('botonUnir');
+const progreso = document.getElementById('progreso');
+const advertencias = document.getElementById('advertencias');
+const resultado = document.getElementById('resultado');
+const enlaceDescarga = document.getElementById('enlaceDescarga');
+
+let archivos = [];
+
+function boton(texto, clave, alTocar, apagado) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'quitar';
+  b.textContent = texto;
+  b.setAttribute('aria-label', t(clave));
+  b.disabled = !!apagado;
+  b.onclick = alTocar;
+  return b;
+}
+
+function mover(i, paso) {
+  [archivos[i], archivos[i + paso]] = [archivos[i + paso], archivos[i]];
+  actualizarLista();
+}
+
+function actualizarLista() {
+  listaArchivos.innerHTML = '';
+  archivos.forEach((archivo, i) => {
+    const item = document.createElement('li');
+    item.innerHTML = `<span>${i + 1}. ${escaparHtml(archivo.name)}</span>`;
+    const botones = document.createElement('span');
+    botones.append(boton('↑', 'boton-subir', () => mover(i, -1), i === 0), boton('↓', 'boton-bajar', () => mover(i, 1), i === archivos.length - 1),
+      boton('✕', 'boton-quitar', () => { archivos.splice(i, 1); actualizarLista(); }));
+    item.appendChild(botones);
+    listaArchivos.appendChild(item);
+  });
+  botonUnir.disabled = archivos.length < 2;
+  resultado.classList.remove('visible');
+  advertencias.style.display = 'none';
+}
+
+conectarZonaArrastre(document.getElementById('zonaArrastre'), document.getElementById('entradaArchivos'), (lista) => {
+  for (const archivo of lista) if (/\.pptx$/i.test(archivo.name)) archivos.push(archivo);
+  actualizarLista();
+});
+
+botonUnir.addEventListener('click', async () => {
+  botonUnir.disabled = true;
+  progreso.textContent = t('progreso-procesando');
+  progreso.style.display = 'block';
+  advertencias.style.display = 'none';
+  resultado.classList.remove('visible');
+  try {
+    const entradas = [];
+    for (const a of archivos) entradas.push({ nombre: a.name, datos: await a.arrayBuffer() });
+    const { bytes, avisos } = await PptxUnir.unir(entradas);
+    const nombre = (document.getElementById('nombreArchivo').value || '').replace(/[\\/:*?"<>|]/g, '').replace(/\.pptx$/i, '').trim() || t('nombre-defecto');
+    enlaceDescarga.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }));
+    enlaceDescarga.download = `${nombre}.pptx`;
+    resultado.classList.add('visible');
+    if (avisos.size) {
+      advertencias.textContent = [...avisos].map((c) => t('aviso-' + c)).join(' ');
+      advertencias.style.display = 'block';
+    }
+  } catch (error) {
+    alert(t('error-unir') + ': ' + detalleError(error));
+  } finally {
+    botonUnir.disabled = false;
+    progreso.style.display = 'none';
+  }
+});
+</script>
+<script src="../assets/js/tema.js"></script>
+<script src="../assets/js/fondo-decorativo.js"></script>
+<script src="../assets/js/idioma.js"></script>
+</body>
+</html>
