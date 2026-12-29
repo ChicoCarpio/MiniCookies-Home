@@ -583,7 +583,8 @@ const EnviarQR = (() => {
       activo.postMessage({ tipo: 'preparar', id, nombre: meta.nombre, tam: meta.tam, mime: meta.tipo }, [canal.port2]);
       marco = document.createElement('iframe');
       marco.hidden = true;
-      marco.src = '/enviar-descarga/' + id + '/' + encodeURIComponent(meta.nombre);
+      // El nombre no va en la dirección (si el service worker no contestara, llegaría al servidor): va en Content-Disposition.
+      marco.src = '/enviar-descarga/' + id + '/archivo';
       document.body.append(marco);
       // Si el navegador no pide la descarga en 4 s, no sirve.
       const limite = Date.now() + 4000;
