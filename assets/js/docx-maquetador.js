@@ -241,21 +241,62 @@
     const ext = caja && hijo(caja, 'extent');
     if (!ext) return null;
     const ancho = acotar(emuPt(ext.a.cx), 0, MAX_PT), alto = acotar(emuPt(ext.a.cy), 0, MAX_PT);
-    const contenido = await contenidoDibujo(d, caja, ancho, alto, !!inl);
+    const medida = { ancho, alto }; // una imagen girada ocupa otra caja: contenidoDibujo la cambia
+    const contenido = await contenidoDibujo(d, caja, ancho, alto, !!inl, medida);
     if (!contenido) return null;
     // Un cuadro de texto en línea lleva <p> adentro: no cabe en un <p>, parrafo() lo deja entre dos trozos.
     if (inl) return contenido.startsWith('<div') ? { t: 'bloque', r, html: contenido } : { t: 'html', r, html: contenido };
     // Va aparte (antes del párrafo): un <div> o un <p> dentro de un <p> cierra el párrafo al leer el HTML.
-    return { t: 'flotante', r, html: colocarAncla(d, anc, ancho, alto, contenido) };
+    return { t: 'flotante', r, html: colocarAncla(d, anc, medida.ancho, medida.alto, contenido) };
+  }
+
+  function ajusteImagen(recorte, xfrm) {
+    const parte = (v) => acotar((parseFloat(v) || 0) / 100000, 0, 0.99);
+    const a = { l: parte(recorte.l), t: parte(recorte.t), r: parte(recorte.r), b: parte(recorte.b),
+      giro: (((parseFloat(xfrm.rot) || 0) / 60000) % 360 + 360) % 360,
+      volteoH: xfrm.flipH === '1' || xfrm.flipH === 'true', volteoV: xfrm.flipV === '1' || xfrm.flipV === 'true' };
+    return a.l || a.t || a.r || a.b || a.giro || a.volteoH || a.volteoV ? a : null;
+  }
+
+  // Devuelve { src, ancho, alto } (la caja en puntos) o null si la imagen no se puede abrir.
+  async function ajustarImagen(src, a, ancho, alto) {
+    const img = new Image();
+    img.src = src;
+    try { await img.decode(); } catch (e) { return null; }
+    const anchoN = img.naturalWidth, altoN = img.naturalHeight;
+    const sw = anchoN * Math.max(1 - a.l - a.r, 0.01), sh = altoN * Math.max(1 - a.t - a.b, 0.01);
+    if (!(sw > 0 && sh > 0 && ancho > 0 && alto > 0)) return null;
+    const rad = (a.giro * Math.PI) / 180, cos = Math.abs(Math.cos(rad)), sen = Math.abs(Math.sin(rad));
+    const cajaAncho = ancho * cos + alto * sen, cajaAlto = ancho * sen + alto * cos;
+    // Píxeles por punto: los de la imagen recortada, sin pasar de 4000 px de lado.
+    const k = Math.min(Math.max(sw / ancho, sh / alto), 4000 / Math.max(cajaAncho, cajaAlto));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.max(1, Math.round(cajaAncho * k));
+    lienzo.height = Math.max(1, Math.round(cajaAlto * k));
+    const c = lienzo.getContext('2d');
+    c.translate(lienzo.width / 2, lienzo.height / 2);
+    c.rotate(rad);
+    c.scale(a.volteoH ? -1 : 1, a.volteoV ? -1 : 1);
+    c.drawImage(img, anchoN * a.l, altoN * a.t, sw, sh, -(ancho * k) / 2, -(alto * k) / 2, ancho * k, alto * k);
+    return { src: lienzo.toDataURL('image/png'), ancho: cajaAncho, alto: cajaAlto };
   }
 
   // La imagen o el cuadro de texto, sin posición.
-  async function contenidoDibujo(d, caja, ancho, alto, enLinea) {
+  async function contenidoDibujo(d, caja, ancho, alto, enLinea, medida) {
     const doc = hijo(caja, 'docPr');
     const blip = buscar(caja, 'blip');
     if (blip && blip.a.embed) {
-      const src = await d.imagenDe(blip.a.embed);
+      let src = await d.imagenDe(blip.a.embed);
       if (!src) return null;
+      // Recorte, giro y volteo: se aplican a los píxeles (el PDF pone la imagen derecha en su caja). La caja que ocupa una imagen
+      // girada es la del rectángulo que la contiene, como en Word.
+      const relleno = buscar(caja, 'blipFill'), recorte = relleno && hijo(relleno, 'srcRect');
+      const spPr = buscar(caja, 'spPr'), xfrm = spPr && hijo(spPr, 'xfrm');
+      const ajuste = ajusteImagen(recorte ? recorte.a : {}, xfrm ? xfrm.a : {});
+      if (ajuste) {
+        const nueva = await ajustarImagen(src, ajuste, ancho, alto);
+        if (nueva) { ({ src, ancho, alto } = nueva); Object.assign(medida, { ancho, alto }); }
+      }
       return `<img src="${esc(src)}" alt="${esc(doc ? doc.a.descr || '' : '')}" style="${css({ width: pt(ancho), height: pt(alto), display: enLinea ? 'inline-block' : 'block', 'max-width': 'none', 'vertical-align': enLinea ? 'baseline' : undefined })}">`;
     }
     const wsp = buscar(caja, 'wsp');
@@ -380,9 +421,9 @@
     return html;
   }
 
-  // El PDF solo puede escribir las viñetas que están en WinAnsi o en Noto Sans (html-a-pdf.js): el resto
-  // (●, ■, ➢…) saldría en blanco. Los círculos vacíos quedan como "o"; los demás, como "•".
-  const simboloEscribible = (s) => (/^[○◦□▫o]$/.test(s) ? 'o' : '•');
+  // El PDF escribe las viñetas geométricas con la fuente que las tenga (html-a-pdf.js). El cuadradito de Wingdings pasa a su
+  // carácter normal; las demás (flechas y dibujos de fuentes de símbolos) saldrían en blanco y quedan como «•».
+  const simboloEscribible = (s) => (s === '\uf0a7' ? '▪' : /^[●○◦■□▪▫◆◇]$/.test(s) ? s : s === 'o' ? 'o' : '•');
 
   // Un párrafo de Word → uno o varios <p> (un salto de página parte el párrafo en dos).
   async function parrafo(d, p, medio) {

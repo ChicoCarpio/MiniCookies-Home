@@ -44,6 +44,7 @@
   let fontkitListo = null;
   let bytesNoto = null;
   const bytesCjk = new Map(); // 'SC-Regular' → bytes
+  const SIMBOLOS = /[\u25a0-\u25cf\u25e6]/; // viñetas geométricas: las tiene la fuente CJK
   const KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/, HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
   const HAN = /[\u2e80-\u2fdf\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]|[\ud840-\ud87f][\udc00-\udfff]/;
 
@@ -151,6 +152,8 @@
       const padre = nodo.parentElement;
       if (!padre || !nodo.data.trim() || !visible(padre) || padre.closest('style, script')) continue;
       const e = getComputedStyle(padre);
+      // Número de página o total (PAGE/NUMPAGES): su valor se sabe al repartir las hojas.
+      const campo = padre.closest('[data-campo]');
       const estilo = {
         color: color(e.color) || PDFLib.rgb(0, 0, 0),
         tamano: parseFloat(e.fontSize),
@@ -187,7 +190,9 @@
         const r = rects[0];
         if (!r.width) continue;
         // `e`: el estilo del texto, compartido por todas las palabras del mismo nodo (con millones de palabras, copiarlo en cada una gasta cientos de MB).
-        piezas.push({ tipo: 'texto', x: r.left - origen.x, y: r.top - origen.y, ancho: r.width, alto: r.height, texto: m[0], e: estilo });
+        const pieza = { tipo: 'texto', x: r.left - origen.x, y: r.top - origen.y, ancho: r.width, alto: r.height, texto: m[0], e: estilo };
+        if (campo) pieza.campo = campo.dataset.campo;
+        piezas.push(pieza);
       }
     }
     return { piezas, saltos };
@@ -356,11 +361,11 @@
           // Un carácter fuera de WinAnsi: la fuente estándar no lo puede escribir.
           fuente = await fuenteNoto();
           // Ni Noto Sans lo tiene: chino, japonés o coreano.
-          if ((HAN.test(p.texto) || KANA.test(p.texto) || HANGUL.test(p.texto)) && !cubre(fuente, p.texto)) fuente = await fuenteCjkQueCubra(p.texto, e.negrita);
+          if ((HAN.test(p.texto) || KANA.test(p.texto) || HANGUL.test(p.texto) || SIMBOLOS.test(p.texto)) && !cubre(fuente, p.texto)) fuente = await fuenteCjkQueCubra(p.texto, e.negrita);
           anchoNatural = fuente.widthOfTextAtSize(p.texto, tamano);
         }
         // Tz: la palabra ocupa en el PDF el mismo ancho que en pantalla.
-        const estiramiento = anchoNatural > 0 ? Math.min(200, Math.max(50, (100 * p.ancho * PX_A_PT) / anchoNatural)) : 100;
+        const estiramiento = !p.campo && anchoNatural > 0 ? Math.min(200, Math.max(50, (100 * p.ancho * PX_A_PT) / anchoNatural)) : 100;
         hoja.pushOperators(PDFLib.setCharacterSqueeze(estiramiento));
         hoja.drawText(p.texto, { x: aX(p.x), y: base, size: tamano, font: fuente, color: e.color });
         hoja.pushOperators(PDFLib.setCharacterSqueeze(100));
@@ -439,6 +444,7 @@
         // px de contenido → pt de la hoja (pdf-lib mide desde abajo).
         const aX = (x) => x * PX_A_PT;
         const aY = (y) => altoHoja - (y - desde + margenArriba) * PX_A_PT;
+        for (const p of porHoja[i]) if (p.campo) p.texto = p.campo === 'NUMPAGES' ? String(totalHojas) : String(numeroHoja);
         await pintar(hoja, [...fondos, ...porHoja[i]], aX, aY, { desde, hasta, primera: i === 0, margenArriba: margenOriginal });
 
         // Encabezado y pie de esta hoja: el de la primera página, el de las pares o el normal.
