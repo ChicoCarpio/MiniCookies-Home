@@ -926,7 +926,17 @@
     }
     // Salto de sección ('nextPage' | 'continuous') en la posición del cursor (solo en el cuerpo del documento). El párrafo se parte en dos: el primero
     // lleva una copia del w:sectPr de la sección actual y cierra la primera; la segunda sección sigue con el sectPr de siempre, que ahora empieza como se pidió.
-    function saltoDeSeccion(pos, tipo) {
+    function saltoDeSeccion(pos, tipo, maestra) {
+      // ODF: la sección es la página maestra del párrafo que sigue (`maestra`: modelo.nuevaMaestra, ya escrita en styles.xml). No hay saltos continuos.
+      if (modelo.dialecto) {
+        if (tipo !== 'nextPage' || !maestra || indiceDe(pos.b) < 0 || padres.get(pos.b) !== modelo.bloques || pos.b.lista || pos.b.protegido) return null;
+        return historial.agrupar('Salto de sección', () => {
+          const c = reemplazar(pos, pos, '\n', { nombre: 'Salto de sección' });
+          if (ultimoRechazo) return null;
+          const r = formatoParrafo(c, c, { maestra }, 'Salto de sección');
+          return r ? r.desde : c;
+        });
+      }
       if (!soporta('secciones') || indiceDe(pos.b) < 0 || (tipo !== 'nextPage' && tipo !== 'continuous')) return null;
       const L = padres.get(pos.b);
       if (L !== modelo.bloques) return null;

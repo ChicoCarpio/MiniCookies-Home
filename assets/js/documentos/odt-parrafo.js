@@ -208,7 +208,7 @@
       }
       return null;
     }
-    const CAPACIDADES = new Set(['texto', 'formato', 'estilos', 'listas', 'tablas', 'imagenes', 'campos', 'saltos']);
+    const CAPACIDADES = new Set(['texto', 'formato', 'estilos', 'listas', 'tablas', 'imagenes', 'campos', 'saltos', 'secciones']);
     let fmt = null;
     const F = () => fmt || (fmt = globalThis.OdtFormato.crear(modelo, { codificar, Rechazo, prefijoDe }));
     let tb = null;
@@ -262,7 +262,7 @@
       enEstilos: (fn) => F().enEstilos(fn),
       estiloComun: (n) => F().estiloComun(n), estilosDisponibles: () => F().estilosDisponibles(), asegurarEstilo: (id) => F().asegurarEstilo(id), estiloPredeterminado: () => F().predeterminado(),
       finalizar: (xml) => (fmt ? fmt.finalizar(xml) : xml),
-      alGuardar: async (paquete, xml) => { if (fmt) await fmt.alGuardar(paquete, xml); await alGuardarManifiesto(paquete, xml); },
+      alGuardar: async (paquete, xml) => { await modelo.limpiarMaestras(xml); if (fmt) await fmt.alGuardar(paquete, xml); await alGuardarManifiesto(paquete, xml); },
       // tablas, imágenes, campos (odt-tabla.js)
       tabla: {
         nueva: (...a) => T().nueva(...a), insertarFila: (...a) => T().insertarFila(...a), eliminarFila: (...a) => T().eliminarFila(...a),

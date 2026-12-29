@@ -43,6 +43,7 @@
     'insp-documento': 'Documento', 'insp-seleccion': 'Selección', 'insp-hojas': 'Hojas', 'insp-palabras': 'Palabras', 'insp-estilo': 'Estilo', 'insp-fuente': 'Fuente', 'insp-tamano': 'Tamaño', 'insp-alineacion': 'Alineación', 'insp-modo': 'Modo', 'insp-edicion': 'Edición', 'insp-lectura': 'Lectura',
     'aviso-pdf': 'Preparando el PDF…', 'aviso-pdf-listo': 'PDF listo: {0} hojas', 'aviso-pdf-listo-1': 'PDF listo: 1 hoja', 'error-hojas': 'El documento tiene demasiadas hojas.', 'aviso-no-se-pudo': 'No se pudo', 'aviso-tabla': 'Aquí no se puede insertar una tabla (solo en el cuerpo del documento).',
     'aviso-salto-parte': 'En un encabezado o un pie no se pueden poner saltos ni imágenes.', 'aviso-una-seccion': 'Este documento tiene varias secciones: el {0} se crea en la última.', 'aviso-estructura': 'Esta tabla tiene una estructura que el editor todavía no cambia.',
+    'aviso-seccion-continua-odt': 'El formato .odt no tiene saltos de sección continuos: usa el de página siguiente, o guarda como .docx.',
     'aviso-secciones': 'Los saltos de sección solo se insertan en el cuerpo del documento.', 'aviso-imagen': 'No se pudo leer la imagen.', 'aviso-imagen-grande': 'La imagen pesa más de 20 MB.', 'aviso-orto': 'No se pudo cargar el corrector',
     'error-abrir': 'El archivo no se pudo abrir', 'salir-sin-descargar': 'Hay cambios sin descargar.',
     'capa-imagen': 'Imagen', 'capa-dibujo': 'Dibujo', 'capa-notas': 'Notas al pie',
@@ -85,6 +86,7 @@
     'insp-documento': 'Document', 'insp-seleccion': 'Selection', 'insp-hojas': 'Pages', 'insp-palabras': 'Words', 'insp-estilo': 'Style', 'insp-fuente': 'Font', 'insp-tamano': 'Size', 'insp-alineacion': 'Alignment', 'insp-modo': 'Mode', 'insp-edicion': 'Editing', 'insp-lectura': 'Reading',
     'aviso-pdf': 'Preparing the PDF…', 'aviso-pdf-listo': 'PDF ready: {0} pages', 'aviso-pdf-listo-1': 'PDF ready: 1 page', 'error-hojas': 'The document has too many pages.', 'aviso-no-se-pudo': 'Couldn’t do it', 'aviso-tabla': 'A table can’t be inserted here (only in the body of the document).',
     'aviso-salto-parte': 'Breaks and pictures can’t go in a header or footer.', 'aviso-una-seccion': 'This document has several sections: the {0} is created in the last one.', 'aviso-estructura': 'This table has a structure the editor can’t change yet.',
+    'aviso-seccion-continua-odt': 'The .odt format has no continuous section breaks: use the next-page one, or save as .docx.',
     'aviso-secciones': 'Section breaks can only be inserted in the body of the document.', 'aviso-imagen': 'The picture couldn’t be read.', 'aviso-imagen-grande': 'The picture is larger than 20 MB.', 'aviso-orto': 'The spell checker couldn’t be loaded',
     'error-abrir': 'The file could not be opened', 'salir-sin-descargar': 'There are changes not downloaded.',
     'capa-imagen': 'Picture', 'capa-dibujo': 'Drawing', 'capa-notas': 'Footnotes',
@@ -680,7 +682,17 @@
   } });
   reg({ id: 'imagen', texto: 'cmd-imagen', ejecutar: () => { if (parte) avisar(tx('aviso-salto-parte')); else entradaImagen.click(); }, habilitado: editable });
   reg({ id: 'saltoPagina', texto: 'cmd-salto-pagina', ejecutar: conFoco(() => { if (parte) avisar(tx('aviso-salto-parte')); else editor.saltoDePagina(); }), habilitado: editable });
-  const saltoSeccion = (tipo) => conFoco(() => { if (parte) { avisar(tx('aviso-salto-parte')); return; } if (!editor.saltoDeSeccion(tipo)) avisar(tx('aviso-secciones')); });
+  const saltoSeccion = (tipo) => async () => {
+    if (parte) { avisar(tx('aviso-salto-parte')); return; }
+    let maestra;
+    // .odt: la sección nueva necesita su página maestra en styles.xml antes del salto
+    if (modelo && modelo.formato === 'odt') {
+      if (tipo !== 'nextPage') { avisar(tx('aviso-seccion-continua-odt')); return; }
+      const cursor = editor.seleccion().foco;
+      maestra = await modelo.nuevaMaestra(edDoc.seccionDe(cursor));
+    }
+    conFoco(() => { if (!editor.saltoDeSeccion(tipo, maestra)) avisar(tx('aviso-secciones')); })();
+  };
   const conSecciones = () => editable() && (!ed || ed.puede('secciones'));
   reg({ id: 'saltoSeccion', texto: 'cmd-salto-seccion', ejecutar: saltoSeccion('nextPage'), habilitado: conSecciones });
   reg({ id: 'saltoSeccionContinuo', texto: 'cmd-salto-seccion-continuo', ejecutar: saltoSeccion('continuous'), habilitado: conSecciones });
