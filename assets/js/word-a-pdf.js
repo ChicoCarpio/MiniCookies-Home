@@ -32,11 +32,33 @@
     const altoHoja = (parseFloat(e.minHeight) || 0) - parseFloat(e.paddingTop) - parseFloat(e.paddingBottom);
     let libre = (parseFloat(e.minHeight) || 0) - parseFloat(e.paddingBottom) - (caja.getBoundingClientRect().top - seccion.getBoundingClientRect().top);
     if (!(libre > 40) || !(altoHoja > 40) || !(parseInt(caja.dataset.llenar, 10) > 1)) return;
+    // Las notas al pie citadas en lo que se ve de la caja (y antes de ella, en la primera hoja) le quitan alto: van debajo de las columnas.
+    const altoNotas = new Map([...seccion.querySelectorAll('[data-nota-texto]')].map((n) => [n.dataset.notaTexto, n.getBoundingClientRect().height]));
+    const llamadas = altoNotas.size ? [...seccion.querySelectorAll('[data-nota]')] : [];
+    const notasDe = (actual, primera) => {
+      const limite = actual.getBoundingClientRect().right - 1;
+      let suma = 0;
+      for (const l of llamadas) {
+        const aqui = actual.contains(l) ? l.getBoundingClientRect().left < limite : primera && !!(l.compareDocumentPosition(actual) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const alto = aqui ? altoNotas.get(l.dataset.nota) || 0 : 0;
+        if (alto <= altoHoja * 0.6) suma += alto; // las más largas quedan al final (html-a-pdf.js)
+      }
+      return suma ? suma + 33 : 0; // 33: la raya
+    };
     // Un tope de hojas por si algo más alto que la hoja no deja avanzar.
     for (let hoja = 0; hoja < 200 && caja; hoja++) {
       caja.style.height = `${libre}px`;
       caja.style.columnFill = 'auto';
       caja.style.orphans = caja.style.widows = '1';
+      if (llamadas.length) {
+        let alto = libre;
+        for (let vuelta = 0; vuelta < 10; vuelta++) {
+          const nuevo = Math.max(libre - notasDe(caja, hoja === 0), 40);
+          if (nuevo >= alto - 1) break;
+          alto = nuevo;
+          caja.style.height = `${alto}px`;
+        }
+      }
       if (caja.scrollWidth <= caja.clientWidth + 1) return;
       const corte = primerPuntoAfuera(caja);
       if (!corte) { caja.style.height = ''; caja.style.columnFill = ''; return; }
@@ -48,8 +70,8 @@
       resto.style.breakBefore = 'page';
       resto.style.paddingTop = '3px'; // el texto sube apenas sobre su caja: sin esto, su primer renglón quedaría en la hoja anterior
       // Un párrafo partido por la mitad no vuelve a llevar su sangría de primera línea ni su espacio de antes.
-      const primero = resto.firstElementChild;
-      if (primero && corte.indice > 0) { primero.style.textIndent = '0'; primero.style.marginTop = '0'; }
+      const primero = resto.firstElementChild, ultimo = caja.lastElementChild;
+      if (primero && ultimo && (ultimo.textContent.trim() || ultimo.querySelector('img'))) { primero.style.textIndent = '0'; primero.style.marginTop = '0'; }
       caja.after(resto);
       caja = resto;
       libre = altoHoja - 4;

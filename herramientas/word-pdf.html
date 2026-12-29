@@ -465,7 +465,10 @@ async function leerConOcr(pagina) {
   await pagina.render({ canvasContext: ctx, viewport: vista }).promise;
   const { palabras } = await lectorOcr.leerPagina(lienzo);
   lienzo.width = lienzo.height = 0;
-  return palabras.filter((p) => p.texto.trim()).map((p) => ({ texto: p.texto, x: p.x / escala, y: p.y / escala, ancho: p.ancho / escala,
+  // Una foto con un letrero (o una tapa con su título) no es una hoja de texto: queda como imagen, no se cambia por dos palabras.
+  const leidas = palabras.filter((p) => p.texto.trim());
+  if (leidas.length < 8) return [];
+  return leidas.map((p) => ({ texto: p.texto, x: p.x / escala, y: p.y / escala, ancho: p.ancho / escala,
     tamano: Math.max(4, Math.round((p.alto / escala) * 1.6) / 2), negrita: false, cursiva: false, familia: '' }));
 }
 

@@ -232,23 +232,25 @@ async function convertirTablaADocx(tablaEl) {
 const EN_LINEA_DOCX = new Set(['A', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'SPAN', 'BR', 'IMG', 'CODE', 'SMALL', 'SUB', 'SUP', 'MARK', 'FONT', 'ABBR', 'CITE', 'Q', 'TT', 'DEL', 'INS', 'KBD', 'VAR', 'WBR']);
 const tieneBloques = (el) => [...el.children].some((h) => !EN_LINEA_DOCX.has(h.tagName));
 
-// Recorre los hijos de "contenedor" (un <div contenteditable> o el <body> de un HTML parseado)
-// y devuelve un array de párrafos y tablas para EscritorDocx. El texto suelto entre bloques
-// (la primera línea de un editor, sin envoltorio) forma un párrafo.
 // Las notas que el lector de Word deja al final (<ol><li id="footnote-1">): id → { tipo, parrafos }.
 let notasActuales = null;
 const SELECTOR_NOTAS = ':scope > ol > li[id^="footnote-"], :scope > ol > li[id^="endnote-"]';
 
+// Recorre los hijos de "contenedor" (un <div contenteditable> o el <body> de un HTML parseado)
+// y devuelve un array de párrafos y tablas para EscritorDocx. El texto suelto entre bloques
+// (la primera línea de un editor, sin envoltorio) forma un párrafo.
 async function contenidoAParrafos(contenedor) {
   const definiciones = [...contenedor.querySelectorAll(SELECTOR_NOTAS)];
   if (!definiciones.length) return contenidoSinNotas(contenedor);
   const anteriores = notasActuales;
   const notas = new Map();
   notasActuales = null; // una nota no lleva otra adentro
+  // Una tabla dentro de una nota: el escritor solo pone párrafos ahí, quedan los de sus celdas.
+  const aplanar = (b) => (b.tipo === 'tabla' ? b.filas.flatMap((f) => f.celdas.flatMap((c) => c.hijos.flatMap(aplanar))) : [b]);
   for (const li of definiciones) {
     const copia = li.cloneNode(true);
     for (const volver of copia.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#endnote-ref-"]')) volver.remove();
-    notas.set(li.id, { tipo: li.id.startsWith('endnote') ? 'endnote' : 'footnote', parrafos: (await contenidoSinNotas(copia)).filter((b) => b.tipo !== 'tabla') });
+    notas.set(li.id, { tipo: li.id.startsWith('endnote') ? 'endnote' : 'footnote', parrafos: (await contenidoSinNotas(copia)).flatMap(aplanar) });
   }
   // Las listas de notas no son texto del documento; si una nota no se cita, se conserva como lista.
   const citadas = new Set([...contenedor.querySelectorAll('sup > a[href^="#"]')].map((a) => a.getAttribute('href').slice(1)));

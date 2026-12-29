@@ -231,37 +231,47 @@
   }
 
   // Hoja a dos columnas: sin esto los renglones de las dos salen mezclados. Se busca un corredor vertical en el medio que casi
-  // ningún texto cruce y con bastantes renglones de texto corrido a cada lado (una tabla tiene celdas cortas). Devuelve los
-  // grupos de trozos en orden de lectura: lo que cruza el corredor (un título a todo lo ancho) separa franjas; en cada
-  // franja va primero la columna izquierda y después la derecha.
-  function gruposDeLectura(trozos, anchoHoja) {
-    const uno = [trozos];
-    if (trozos.length < 16) return uno;
+  // ningún renglón cruce y con bastantes renglones de texto corrido a cada lado. Se cuenta por renglón, no por trozo: en un texto
+  // justificado cada palabra es un trozo y casi ninguna cruza, aunque todos los renglones sigan de largo.
+  // Devuelve null (una columna) o { x, grupos: [{ trozos, lleno }] } en orden de lectura: lo que cruza el corredor (un título a
+  // todo lo ancho, una figura, una tabla) separa franjas; en cada franja va primero la columna izquierda y después la derecha.
+  function gruposDeLectura(pagina) {
+    const { trozos, imagenes, ancho: anchoHoja } = pagina;
+    if (trozos.length < 16) return null;
+    // El detector de tablas descarta la prosa a dos columnas solo con bastantes renglones: de los últimos sale una tabla falsa (pocas
+    // filas, juntas como los renglones de un párrafo y con celdas largas).
+    const letra = [...trozos].map((t) => t.tamano).sort((a, b) => a - b)[trozos.length >> 1];
+    const esProsa = (t) => { const celdas = t.filas.flat(); return t.filas.length < 7 && (t.abajo - t.arriba) / t.filas.length < letra * 1.6 && celdas.filter((c) => c.length >= 25).length >= celdas.length * 0.5; };
+    const tablas = pagina.tablas.filter((t) => !esProsa(t));
+    const enTabla = (r) => tablas.some((t) => r.y - r.tamano * 0.3 >= t.arriba - 2 && r.y - r.tamano * 0.3 <= t.abajo + 2);
+    const renglones = armarRenglones(trozos), sueltos = renglones.filter((r) => !enTabla(r));
+    const cruza = (r, x) => r.trozos.some((t) => t.x < x + 3 && t.x + t.ancho > x - 3);
     let mejor = null;
     for (let x = anchoHoja * 0.38; x <= anchoHoja * 0.62; x += 4) {
-      const cruzan = trozos.filter((t) => t.x < x - 3 && t.x + t.ancho > x + 3).length;
-      if (cruzan <= trozos.length * 0.06 && (!mejor || cruzan < mejor.cruzan)) mejor = { x, cruzan };
+      const cruzan = sueltos.filter((r) => cruza(r, x)).length;
+      if (cruzan <= sueltos.length * 0.3 && (!mejor || cruzan < mejor.cruzan)) mejor = { x, cruzan };
     }
-    if (!mejor) return uno;
+    if (!mejor) return null;
     const x = mejor.x;
-    const lado = (t) => (t.x < x - 3 && t.x + t.ancho > x + 3 ? 0 : t.x + t.ancho / 2 < x ? 1 : 2);
-    for (const k of [1, 2]) {
-      const r = armarRenglones(trozos.filter((t) => lado(t) === k));
+    const deLado = sueltos.filter((r) => !cruza(r, x)).flatMap((r) => r.trozos);
+    for (const izquierda of [true, false]) {
+      const r = armarRenglones(deLado.filter((t) => t.x < x === izquierda));
       const corridos = r.filter((q) => q.x1 - q.x0 > anchoHoja * 0.25 && !q.tabs.length).length;
-      if (r.length < 8 || corridos < r.length * 0.5) return uno;
+      if (r.length < 8 || corridos < r.length * 0.5) return null;
     }
     const grupos = [];
     let izq = [], der = [], lleno = [];
-    const cerrarColumnas = () => { if (izq.length) grupos.push(izq); if (der.length) grupos.push(der); izq = []; der = []; };
-    for (const t of [...trozos].sort((a, b) => a.y - b.y || a.x - b.x)) {
-      const k = lado(t);
-      if (k === 0) { cerrarColumnas(); lleno.push(t); continue; }
-      if (lleno.length) { grupos.push(lleno); lleno = []; }
-      (k === 1 ? izq : der).push(t);
+    const cerrar = () => { for (const [g, ancho] of [[izq], [der], [lleno, true]]) if (g.length) grupos.push({ trozos: g, lleno: !!ancho }); izq = []; der = []; lleno = []; };
+    const figuras = imagenes.filter((i) => i.x < x - 3 && i.x + i.ancho > x + 3 && i.ancho * i.alto <= anchoHoja * pagina.alto * 0.6).map((i) => i.y).sort((a, b) => a - b);
+    for (const r of renglones) {
+      if (figuras.length && r.y > figuras[0]) { cerrar(); while (figuras.length && r.y > figuras[0]) figuras.shift(); }
+      if (cruza(r, x) || enTabla(r)) { if (izq.length || der.length) cerrar(); lleno.push(...r.trozos); continue; }
+      if (lleno.length) cerrar();
+      for (const t of r.trozos) (t.x < x ? izq : der).push(t);
     }
-    cerrarColumnas();
-    if (lleno.length) grupos.push(lleno);
-    return grupos;
+    cerrar();
+    pagina.tablas = tablas;
+    return { x, grupos };
   }
 
   // Color de cada trozo de texto, mirando la hoja dibujada (el texto que da PDF.js no lo dice): el tono que más se repite
@@ -295,7 +305,8 @@
       const tinta = orden.slice(1).filter((v) => v[0] > d.length / 4 / 100 && media(v).reduce((s, c, i) => s + Math.abs(c - fondo[i]), 0) > 150)[0];
       if (!tinta || fondo.reduce((a, b) => a + b, 0) < 600) continue; // sobre fondo oscuro se deja en negro: en Word sería ilegible
       const [r, g, b] = media(tinta).map(Math.round);
-      if (Math.max(r, g, b) - Math.min(r, g, b) < 60 && Math.max(r, g, b) < 130) continue;
+      // Un gris en letra chica es el borde suavizado de una letra negra, no su color.
+      if (Math.max(r, g, b) - Math.min(r, g, b) < 60 && (Math.max(r, g, b) < 130 || t.tamano * escala < 16)) continue;
       t.color = [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
     }
     canvas.width = canvas.height = 0;
@@ -496,13 +507,14 @@
         return ia.findIndex((b) => (b.cajas || []).some((c) => cx >= c[0] - m && cx <= c[2] + m && cy >= c[1] - m && cy <= c[3] + m));
       } : null;
       // A dos columnas, cada grupo se arma con sus propios márgenes y van en orden de lectura.
-      const grupos = opciones.dispositor ? [pagina.trozos] : gruposDeLectura(pagina.trozos, pagina.ancho);
-      const parrafos = grupos.length < 2 ? armarParrafos(renglones, pagina.columna, columna.x0, bloqueDe) : grupos.flatMap((g) => {
-        const r = armarRenglones(g);
+      const columnas = opciones.dispositor ? null : gruposDeLectura(pagina);
+      const parrafos = !columnas ? armarParrafos(renglones, pagina.columna, columna.x0, bloqueDe) : columnas.grupos.flatMap(({ trozos, lleno }) => {
+        const r = armarRenglones(trozos);
+        if (lleno) return armarParrafos(r, pagina.columna, columna.x0, bloqueDe);
         const col = { x0: minimo(r, (q) => q.x0), x1: maximo(r, (q) => q.x1) + 4 };
         return armarParrafos(r, col, col.x0 > pagina.ancho * 0.4 ? col.x0 : columna.x0, bloqueDe);
       });
-      pagina.enColumnas = grupos.length > 1;
+      pagina.enColumnas = !!columnas;
       if (ia) for (const p of parrafos) {
         const votos = new Map();
         for (const r of p.renglones) { const k = bloqueDe(r); if (k >= 0) votos.set(k, (votos.get(k) || 0) + 1); }
@@ -521,7 +533,15 @@
       const sueltos = parrafos.filter((p) => { const k = tablaDe(p); if (k < 0) return true; usadas.add(k); return false; });
       // Imágenes: flotantes si comparten altura con texto que está a su lado; si no, en el flujo.
       const bloques = sueltos.map((p) => ({ tipo: 'parrafo', arriba: p.arriba, p }));
-      for (const k of usadas) bloques.push({ tipo: 'tabla', arriba: pagina.tablas[k].arriba, abajo: pagina.tablas[k].abajo, filas: pagina.tablas[k].filas });
+      // A dos columnas los párrafos ya van en orden de lectura: lo demás entra después del último que tiene arriba, en su lado.
+      const poner = (bloque, x0, x1) => {
+        if (!columnas) { bloques.push(bloque); return; }
+        const enSuLado = (b) => { const r = b.p.renglones[0]; return (r.x0 < columnas.x && x0 < columnas.x) || (r.x1 > columnas.x && x1 > columnas.x); };
+        let i = bloques.length;
+        while (i > 0 && !(bloques[i - 1].arriba <= bloque.arriba && (!bloques[i - 1].p || enSuLado(bloques[i - 1])))) i--;
+        bloques.splice(i, 0, bloque);
+      };
+      for (const k of usadas) poner({ tipo: 'tabla', arriba: pagina.tablas[k].arriba, abajo: pagina.tablas[k].abajo, filas: pagina.tablas[k].filas }, 0, pagina.ancho);
       for (const img of pagina.imagenes) {
         const pagCompleta = img.ancho * img.alto > pagina.ancho * pagina.alto * 0.6;
         const alLado = !pagCompleta && pagina.trozos.some((t) => t.y > img.y && t.y - t.tamano < img.y + img.alto && (t.x + t.ancho < img.x - 2 || t.x > img.x + img.ancho + 2));
@@ -529,9 +549,9 @@
           const ancla = sueltos.find((p) => p.abajo >= img.y) || sueltos.at(-1);
           if (ancla) { (ancla.flotantes ||= []).push(img); continue; }
         }
-        bloques.push({ tipo: 'imagen', arriba: img.y, img, pagCompleta });
+        poner({ tipo: 'imagen', arriba: img.y, img, pagCompleta }, img.x, img.x + img.ancho);
       }
-      if (!pagina.enColumnas) bloques.sort((a, b) => a.arriba - b.arriba); // a dos columnas los párrafos ya van en orden de lectura
+      if (!pagina.enColumnas) bloques.sort((a, b) => a.arriba - b.arriba); // a dos columnas ya van en orden de lectura
       pagina.parrafos = parrafos;
       pagina.bloques = bloques;
     }

@@ -12,6 +12,7 @@
 
 (function () {
   const MAX_PIXELES = 40e6;
+  const MAX_REGISTROS = 200000; // de un WMF: uno armado a propósito trae millones y no terminaría de dibujarse
 
   // ───────── WMF ─────────
   async function wmf(entrada, opciones = {}) {
@@ -25,7 +26,7 @@
     }
     if (![1, 2].includes(v.getUint16(inicio, true)) || v.getUint16(inicio + 2, true) !== 9) throw new Error('No es un archivo WMF.');
     const registros = [];
-    for (let o = inicio + 18; o + 6 <= bytes.length;) {
+    for (let o = inicio + 18; o + 6 <= bytes.length && registros.length < MAX_REGISTROS;) {
       const tam = v.getUint32(o, true) * 2, funcion = v.getUint16(o + 4, true);
       if (tam < 6 || o + tam > bytes.length || funcion === 0) break;
       registros.push({ funcion, p: o + 6, fin: o + tam });
@@ -87,16 +88,21 @@
       else ctx.fillText(cadena, px, 0);
       ctx.restore();
     }
-    const cadenaDe = (o, n) => { let t = ''; for (let i = 0; i < n; i++) t += String.fromCharCode(v.getUint8(o + i)); return t; };
+    // El texto viene en la página de códigos de Windows (comillas, rayas y el euro no están donde en Latin-1).
+    const cp1252 = new TextDecoder('windows-1252');
+    const cadenaDe = (o, n) => cp1252.decode(bytes.subarray(o, o + n));
 
     // DIB pegado al final del registro (cabecera, paleta y bits).
     async function mapa(o, fin, dest, origen) {
       const cabecera = v.getUint32(o, true), bits = v.getUint16(o + 14, true), compresion = v.getUint32(o + 16, true);
       const ancho = v.getInt32(o + 4, true), alto = Math.abs(v.getInt32(o + 8, true));
       if (!(ancho > 0 && alto > 0 && ancho * alto <= MAX_PIXELES)) return;
+      if (compresion === 1 || compresion === 2) return; // RLE: no se lee
       let colores = v.getUint32(o + 32, true);
       if (!colores && bits <= 8) colores = 1 << bits;
       const offBits = o + cabecera + colores * 4 + (compresion === 3 && cabecera === 40 ? 12 : 0);
+      // Los bits tienen que estar en el registro: muchos registros de 60 bytes que dicen medir 6000×6000 no terminaban nunca.
+      if (compresion < 4 && Math.floor((ancho * bits + 31) / 32) * 4 * alto > fin - offBits + 4) return;
       const img = await Emf.dibACanvas(v, bytes, o, offBits - o, offBits, fin - offBits);
       const [dx, dy, dw, dh] = dest;
       ctx.drawImage(img, origen[0], origen[1], origen[2] || ancho, origen[3] || alto, X(dx), Y(dy), X(dx + dw) - X(dx), Y(dy + dh) - Y(dy));
@@ -189,27 +195,37 @@
   }
 
   // ───────── TIFF ─────────
+  // Las etiquetas que se usan: leer cualquiera dejaba que un archivo de 1 MB con miles de etiquetas de un millón de valores llenara la memoria.
+  const ETIQUETAS = new Set([256, 257, 258, 259, 262, 266, 273, 277, 278, 279, 284, 317, 320, 322, 338]);
   const ANCHOS_DE_TIPO = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
 
+  // La tabla guarda, por código, el código anterior y su última letra: ocupa siempre lo mismo (4096 entradas), aunque el archivo
+  // siga escribiendo sin reiniciarla.
   function lzw(datos, esperado) {
     const salida = new Uint8Array(esperado);
-    let n = 0, bits = 0, cuantos = 0, i = 0, ancho = 9, tabla, anterior = null;
-    const reiniciar = () => { tabla = []; for (let k = 0; k < 256; k++) tabla.push([k]); tabla.push(null, null); ancho = 9; anterior = null; };
-    reiniciar();
-    for (;;) {
+    const previo = new Uint16Array(4096), letra = new Uint8Array(4096), largo = new Uint16Array(4096), primera = new Uint8Array(4096);
+    for (let k = 0; k < 256; k++) { letra[k] = primera[k] = k; largo[k] = 1; }
+    let n = 0, bits = 0, cuantos = 0, i = 0, ancho = 9, siguiente = 258, anterior = -1;
+    while (n < esperado) {
       while (cuantos < ancho && i < datos.length) { bits = ((bits << 8) | datos[i++]) >>> 0; cuantos += 8; }
       if (cuantos < ancho) break;
       const codigo = (bits >>> (cuantos - ancho)) & ((1 << ancho) - 1);
       cuantos -= ancho;
       if (codigo === 257) break;
-      if (codigo === 256) { reiniciar(); continue; }
-      let entrada = tabla[codigo];
-      if (!entrada) { if (!anterior || codigo !== tabla.length) break; entrada = anterior.concat(anterior[0]); }
-      for (let k = 0; k < entrada.length && n < esperado; k++) salida[n++] = entrada[k];
-      if (anterior) tabla.push(anterior.concat(entrada[0]));
-      anterior = entrada;
-      if (tabla.length >= (1 << ancho) - 1 && ancho < 12) ancho++;
-      if (n >= esperado) break;
+      if (codigo === 256) { ancho = 9; siguiente = 258; anterior = -1; continue; }
+      if (codigo > 257 && (anterior < 0 || codigo > siguiente || (codigo === siguiente && siguiente > 4095))) break;
+      if (anterior >= 0 && siguiente < 4096) {
+        previo[siguiente] = anterior;
+        primera[siguiente] = primera[anterior];
+        letra[siguiente] = primera[codigo === siguiente ? anterior : codigo];
+        largo[siguiente] = largo[anterior] + 1;
+        siguiente++;
+      }
+      // Se escribe de atrás hacia adelante; lo que pase de lo esperado se pierde.
+      for (let k = n + largo[codigo] - 1, c = codigo; k >= n; k--, c = previo[c]) if (k < esperado) salida[k] = letra[c];
+      n += largo[codigo];
+      anterior = codigo;
+      if (siguiente >= (1 << ancho) - 1 && ancho < 12) ancho++;
     }
     return salida;
   }
@@ -252,7 +268,7 @@
     const ifd = u32(4);
     for (let i = 0, n = u16(ifd); i < n; i++) {
       const o = ifd + 2 + i * 12, tipo = u16(o + 2), cuantos = u32(o + 4), tam = ANCHOS_DE_TIPO[tipo] || 0;
-      if (!tam || cuantos > 1e6) continue;
+      if (!tam || cuantos > 1e6 || !ETIQUETAS.has(u16(o)) || etiquetas.has(u16(o))) continue;
       const donde = tam * cuantos <= 4 ? o + 8 : u32(o + 8);
       if (donde + tam * cuantos > bytes.length) continue;
       etiquetas.set(u16(o), Array.from({ length: cuantos }, (_, k) => (tam === 1 ? bytes[donde + k] : tam === 2 ? u16(donde + k * 2) : u32(donde + k * tam))));
@@ -262,13 +278,16 @@
     const muestras = uno(277, 1), predictor = uno(317, 1);
     if (!(ancho > 0 && alto > 0 && ancho * alto <= MAX_PIXELES)) throw new Error('TIFF sin tamaño usable.');
     if (![1, 5, 8, 32773, 32946].includes(compresion) || uno(284, 1) !== 1 || etiquetas.has(322) || ![1, 4, 8, 16].includes(bits) || muestras > 8) throw new Error('TIFF de un tipo que no se lee.');
+    // Los colores que no se conocen (YCbCr, Lab) o sin sus muestras completas saldrían con otros colores sin avisar.
+    const minimas = { 0: 1, 1: 1, 2: 3, 3: 1, 5: 4 }[foto];
+    if (!minimas || muestras < minimas || (foto === 3 && !etiquetas.has(320)) || ((foto === 2 || foto === 5) && bits < 8) || uno(266, 1) !== 1) throw new Error('TIFF de un tipo que no se lee.');
     const porFila = Math.ceil((ancho * muestras * bits) / 8);
     const filasPorTira = Math.min(uno(278, alto) || alto, alto);
     const tiras = etiquetas.get(273) || [], largos = etiquetas.get(279) || [];
     const datos = new Uint8Array(porFila * alto);
     for (let t = 0, fila = 0; t < tiras.length && fila < alto; t++, fila += filasPorTira) {
       const filas = Math.min(filasPorTira, alto - fila), esperado = porFila * filas;
-      const tira = bytes.subarray(tiras[t], tiras[t] + largos[t]);
+      const tira = bytes.subarray(tiras[t], tiras[t] + (largos[t] ?? bytes.length));
       const parte = compresion === 1 ? tira.subarray(0, esperado) : compresion === 5 ? lzw(tira, esperado) : compresion === 32773 ? packBits(tira, esperado) : await inflar(tira, esperado);
       datos.set(parte, fila * porFila);
     }
