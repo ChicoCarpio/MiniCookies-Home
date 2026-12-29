@@ -181,6 +181,12 @@
   // Artículos, preposiciones y conjunciones (es/en): una frase no termina en ellas.
   const PALABRAS_DE_ENLACE = new Set(('el la los las lo un una unos unas su sus mi mis tu tus al del de en y e o u a con por para sin sobre entre que como ' +
     'the a an of to in on at by for with and or but from into').split(' '));
+  // El renglón deja abierto un signo («<War», «(ver») que se cierra en el siguiente: la frase sigue, aunque la palabra empiece con mayúscula.
+  const PARES = [['<', '>'], ['«', '»'], ['(', ')'], ['[', ']'], ['“', '”']];
+  const quedaAbierto = (antes, despues) => PARES.some(([a, c]) => {
+    const i = antes.lastIndexOf(a);
+    return i >= 0 && antes.indexOf(c, i) < 0 && despues.includes(c) && (despues.indexOf(a) < 0 || despues.indexOf(c) < despues.indexOf(a));
+  });
   function anchoDentroDe(fragmento, trozo) {
     const texto = trozo.texto;
     if (!fragmento || !texto.trim()) return 0;
@@ -265,7 +271,8 @@
           // (Salvo que aquel termine en una palabra que nunca cierra una frase:
           // "en el / Calabozo" sigue siendo el mismo párrafo.)
           const ultimaPalabra = (finPrevio.split(/\s+/).at(-1) || '').toLowerCase().replace(/[^\p{L}]/gu, '');
-          const alLimite = sobrante > -r.tamano * 0.6 && /^\p{Lu}/u.test(palabra) && !/[,;\-–]$/.test(finPrevio) && !PALABRAS_DE_ENLACE.has(ultimaPalabra);
+          const alLimite = sobrante > -r.tamano * 0.6 && /^\p{Lu}/u.test(palabra) && !/[,;\-–]$/.test(finPrevio) && !PALABRAS_DE_ENLACE.has(ultimaPalabra)
+            && !quedaAbierto(previo.trozos.map((t) => t.texto).join(''), r.trozos.map((t) => t.texto).join(''));
           const llenaba = previo.x1 > columna.x1 - anchoCol * 0.25 && sobrante < 0 && !alLimite;
           const margen = p.renglones.length > 1 ? p.renglones[1].x0 : r.x0;
           unir = huecoNormal && llenaba && Math.abs(r.x0 - margen) < r.tamano * 1.5;
