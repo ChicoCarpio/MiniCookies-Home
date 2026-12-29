@@ -18,7 +18,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(INVALIDOS, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const red = (v) => Math.round((Number.isFinite(v) ? v : 0) * 1000) / 1000;
   const cm = (emu) => red(emu / EMU_CM) + 'cm';
-  const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.max(0, Math.min(255, Math.round(v) || 0)).toString(16).padStart(2, '0')).join('');
   const pct = (v) => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%';
   const NUMEROS = { arabic: '1', alphaLc: 'a', alphaUc: 'A', romanLc: 'i', romanUc: 'I' };
 
@@ -63,10 +63,15 @@
         const dec = await pres.imagen(img.ruta);
         if (dec) {
           const c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(dec.ancho * (1 - re.l - re.r)));
-          c.height = Math.max(1, Math.round(dec.alto * (1 - re.t - re.b)));
-          c.getContext('2d').drawImage(dec.fuente, dec.ancho * re.l, dec.alto * re.t, c.width, c.height, 0, 0, c.width, c.height);
-          return guardarMedio(img.ruta + '|' + [re.l, re.t, re.r, re.b].join(','), await enPng(c), 'png');
+          const an = Math.max(1, dec.ancho * (1 - re.l - re.r)), al = Math.max(1, dec.alto * (1 - re.t - re.b));
+          // un lienzo tiene un tamaño máximo: una imagen que lo pasa se guarda más chica
+          const escala = Math.min(1, 8192 / an, 8192 / al);
+          c.width = Math.max(1, Math.round(an * escala));
+          c.height = Math.max(1, Math.round(al * escala));
+          try {
+            c.getContext('2d').drawImage(dec.fuente, dec.ancho * re.l, dec.alto * re.t, an, al, 0, 0, c.width, c.height);
+            return guardarMedio(img.ruta + '|' + [re.l, re.t, re.r, re.b].join(','), await enPng(c), 'png');
+          } catch (e) { console.warn(e); }   // sin recortar, mejor que sin descarga
         }
       }
       const datos = await archivo.async('uint8array'), ext = tipoDe(img.ruta, datos);
@@ -106,7 +111,7 @@
       if (!color) return ' draw:stroke="none"';
       let s = ` svg:stroke-color="${hex(color)}" svg:stroke-width="${cm(l.ancho)}"` + (color.a < 1 ? ` svg:stroke-opacity="${pct(color.a)}"` : '');
       if (l.guion !== 'solid') {
-        const largo = Array.isArray(l.guion) ? l.guion[0] * 100 : /lg/i.test(l.guion) ? 800 : /dot/i.test(l.guion) && !/dash/i.test(l.guion) ? 100 : 400;
+        const largo = Array.isArray(l.guion) ? l.guion[0] * 100 || 400 : /lg/i.test(l.guion) ? 800 : /dot/i.test(l.guion) && !/dash/i.test(l.guion) ? 100 : 400;
         const nombre = nombrar(guiones, 'Guion', `draw:style="rect" draw:dots1="1" draw:dots1-length="${Math.round(largo)}%" draw:distance="${/sysDot|^dot$/.test(l.guion) ? 200 : 300}%"`);
         s += ` draw:stroke="dash" draw:stroke-dash="${nombre}"`;
       } else s += ' draw:stroke="solid"';
@@ -277,12 +282,16 @@
     }
 
     async function graficoXml(el, c) {
-      mensajes.add('odp-graficos');
-      const lienzo = document.createElement('canvas');
-      lienzo.width = 1400;
-      lienzo.height = Math.max(1, Math.min(2800, Math.round((1400 * c.h) / Math.max(c.w, 1))));
-      await PptxDibujo.dibujar({ ancho: c.w, alto: c.h, imagen: pres.imagen }, { fondo: null, elementos: [{ ...el, xfrm: { x: 0, y: 0, w: c.w, h: c.h, rot: 0 } }] }, lienzo);
-      return marco(c, el.nombre, imagenXml(guardarMedio('grafico' + nMedios, await enPng(lienzo), 'png')));
+      // un gráfico que no se puede dibujar no puede dejar sin descarga a toda la presentación
+      try {
+        const lienzo = document.createElement('canvas');
+        lienzo.width = 1400;
+        lienzo.height = Math.max(1, Math.min(2800, Math.round((1400 * c.h) / Math.max(c.w, 1))));
+        await PptxDibujo.dibujar({ ancho: c.w, alto: c.h, imagen: pres.imagen }, { fondo: null, elementos: [{ ...el, xfrm: { x: 0, y: 0, w: c.w, h: c.h, rot: 0 } }] }, lienzo);
+        const xml = marco(c, el.nombre, imagenXml(guardarMedio('grafico' + nMedios, await enPng(lienzo), 'png')));
+        mensajes.add('odp-graficos');
+        return xml;
+      } catch (e) { console.warn(e); mensajes.add('odp-imagen'); return ''; }
     }
 
     // Recorre las formas; `lugar` lleva de las coordenadas del grupo a las de la diapositiva
