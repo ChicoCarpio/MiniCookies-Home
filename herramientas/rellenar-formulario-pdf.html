@@ -38,7 +38,7 @@ window.i18nPagina = {
   "sin-elegir": "(sin elegir)",
   "sin-campos": "Este PDF no tiene campos para rellenar. Si es un formulario escaneado, no hay campos que completar.",
   "con-xfa": "Este PDF usa un formulario dinámico (XFA), que esta herramienta no puede rellenar. Probá con Adobe Reader.",
-  "con-firma": "⚠️ Este PDF está firmado digitalmente: al guardarlo relleno, la firma deja de ser válida.",
+  "con-firma": "⚠️ Este PDF está firmado digitalmente: al guardarlo relleno, la firma deja de ser válida. Si dejás las respuestas fijas, la firma también se quita de la página.",
   "con-contrasena": "El PDF está protegido con contraseña. Quitásela primero con la herramienta «Desbloquear PDF».",
   "error-abrir": "No se pudo abrir el PDF",
   "error-guardar": "No se pudo guardar el formulario",
@@ -75,7 +75,7 @@ window.i18nPagina = {
   "sin-elegir": "(none)",
   "sin-campos": "This PDF has no fields to fill. A scanned form has no fields.",
   "con-xfa": "This PDF uses a dynamic form (XFA), which this tool can’t fill. Try Adobe Reader.",
-  "con-firma": "⚠️ This PDF is digitally signed: once saved with your answers, the signature is no longer valid.",
+  "con-firma": "⚠️ This PDF is digitally signed: once saved with your answers, the signature is no longer valid. If you make the answers permanent, the signature is also removed from the page.",
   "con-contrasena": "The PDF is password-protected. Remove the password first with the “Unlock PDF” tool.",
   "error-abrir": "Couldn’t open the PDF",
   "error-guardar": "Couldn’t save the form",
@@ -399,7 +399,8 @@ function prepararParaFijar(doc, form) {
     let dentro = w.dict.lookup(AP), clave = NORMAL;
     if (dentro instanceof PDFDict && dentro.lookup(NORMAL) instanceof PDFDict) { dentro = dentro.lookup(NORMAL); clave = w.getAppearanceState(); }
     const aspecto = dentro instanceof PDFDict && clave ? dentro.get(clave) : null;
-    const sirve = pagina !== undefined && seVe(w) && aspecto instanceof PDFRef && doc.context.lookup(aspecto) instanceof PDFStream;
+    // El dibujo de una firma se quita: fijado en la página parecería un documento firmado que ya no lo está.
+    const sirve = !(campo instanceof PDFLib.PDFSignature) && pagina !== undefined && seVe(w) && aspecto instanceof PDFRef && doc.context.lookup(aspecto) instanceof PDFStream;
     w.dict.set(AP, doc.context.obj({ N: sirve ? aspecto : vacio }));
     w.dict.set(PDFName.of('P'), hojas[pagina || 0].ref);
   }
