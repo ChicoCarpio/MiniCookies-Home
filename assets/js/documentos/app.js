@@ -613,16 +613,23 @@
     const v = await Dialogo.formulario({ titulo: tx('com-nuevo-titulo'), aceptar: tx('aceptar'), cancelar: tx('cancelar'), campos: [{ nombre: 'texto', etiqueta: tx('com-texto'), tipo: 'area', requerido: true }, { nombre: 'autor', etiqueta: tx('com-autor'), tipo: 'texto', valor: autor || tx('com-autor-defecto') }] });
     if (!v || !v.texto.trim()) return;
     try { localStorage.setItem('mc-autor-comentarios', v.autor); } catch (e) { /* sin almacenamiento */ }
+    let antes = null, marcado = false;
     try {
-      const antes = await bytesDeAhora();
+      antes = await bytesDeAhora();
       const { comentarios } = await RevisionDoc.leer(antes);
       const id = comentarios.reduce((m, c) => Math.max(m, parseInt(c.id, 10) || 0), -1) + 1;
       if (!edDoc.marcarComentario(desde, hasta, id)) { avisar(tx('aviso-comentario-cuerpo')); return; }
+      marcado = true;
       await reabrir(await RevisionDoc.agregarComentario(await edDoc.guardar(), { id, texto: v.texto.trim(), autor: v.autor.trim() }));
       antesDeRevisar = antes;
       comandos.refrescar();
       avisar(tx('aviso-comentario-puesto'));
-    } catch (e) { console.warn(e); avisar(tx('aviso-no-se-pudo') + ': ' + textoError(e)); }
+    } catch (e) {
+      console.warn(e);
+      // las marcas ya puestas no pueden quedar sin su comentario
+      if (marcado) await reabrir(antes).catch((err) => console.warn(err));
+      avisar(tx('aviso-no-se-pudo') + ': ' + textoError(e));
+    }
   }
   async function verNotas() {
     const notas = await RevisionDoc.leerNotas(await bytesDeAhora());

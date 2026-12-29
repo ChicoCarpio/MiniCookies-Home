@@ -11,6 +11,8 @@
 (function () {
   'use strict';
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  // La variante estricta del formato usa otro espacio de nombres: se lee como la de siempre y al escribir vuelve al suyo.
+  const W_ESTRICTO = 'http://purl.oclc.org/ooxml/wordprocessingml/main', estrictos = new WeakSet();
   const PARTES = /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/;
   // Lo que se conserva o se quita al aceptar; al rechazar, al revés.
   const PUESTO = new Set(['ins', 'moveTo']), BORRADO = new Set(['del', 'moveFrom']);
@@ -20,18 +22,33 @@
   const esW = (n, local) => !!n && n.nodeType === 1 && n.namespaceURI === W && n.localName === local;
   const hijo = (n, local) => [...n.children].find((c) => esW(c, local)) || null;
   const todos = (raiz) => [...raiz.getElementsByTagNameNS(W, '*')];
+  // lo que un XML no puede llevar (una tabulación vertical pegada desde otro programa, por ejemplo) dejaría el archivo dañado
+  const limpio = (s) => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ' ');
+  function analizar(xml) {
+    const estricto = xml.includes(W_ESTRICTO), doc = new DOMParser().parseFromString(estricto ? xml.split(W_ESTRICTO).join(W) : xml, 'application/xml');
+    if (estricto) estrictos.add(doc);
+    return doc;
+  }
+  // La parte principal casi siempre es word/document.xml, pero Word en la web guarda a veces word/document2.xml: lo dice _rels/.rels.
+  async function principal(zip) {
+    const xml = await textoDe(zip, '_rels/.rels');
+    const r = xml && [...analizar(xml).getElementsByTagName('Relationship')].find((x) => /\/officeDocument$/.test(x.getAttribute('Type') || ''));
+    const ruta = r ? (r.getAttribute('Target') || '').replace(/^\/+/, '') : '';
+    return zip.file(ruta) ? ruta : 'word/document.xml';
+  }
+  const relsDe = (ruta) => ruta.replace(/([^/]+)$/, '_rels/$1.rels');
 
   async function abrir(bytes) {
     const zip = await ZipPropio.loadAsync(bytes);
-    const partes = [];
-    for (const ruta of Object.keys(zip.files).filter((r) => PARTES.test(r)).sort()) {
-      const doc = new DOMParser().parseFromString(await zip.file(ruta).async('string'), 'application/xml');
+    const partes = [], cuerpo = await principal(zip);
+    for (const ruta of Object.keys(zip.files).filter((r) => PARTES.test(r) || r === cuerpo).sort()) {
+      const doc = analizar(await zip.file(ruta).async('string'));
       if (doc.getElementsByTagName('parsererror').length) continue;
       partes.push({ ruta, doc });
     }
-    return { zip, partes };
+    return { zip, partes, cuerpo };
   }
-  const escribir = (zip, ruta, doc) => zip.file(ruta, new XMLSerializer().serializeToString(doc));
+  const escribir = (zip, ruta, doc) => { const xml = new XMLSerializer().serializeToString(doc); zip.file(ruta, estrictos.has(doc) ? xml.split(W).join(W_ESTRICTO) : xml); };
 
   // La marca de párrafo, de fila o de celda va dentro de las propiedades: no es un tramo de texto.
   const esMarca = (e) => ['rPr', 'trPr', 'tcPr', 'numPr'].includes(e.parentNode.localName);
@@ -46,7 +63,7 @@
     const comentarios = [];
     const xml = await textoDe(zip, 'word/comments.xml');
     if (xml) {
-      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      const doc = analizar(xml);
       for (const c of doc.getElementsByTagNameNS(W, 'comment')) {
         const texto = [...c.getElementsByTagNameNS(W, 'p')].map((p) => [...p.getElementsByTagNameNS(W, 't')].map((t) => t.textContent).join('')).join('\n').trim();
         comentarios.push({ id: c.getAttributeNS(W, 'id'), autor: c.getAttributeNS(W, 'author') || '', fecha: c.getAttributeNS(W, 'date') || '', texto });
@@ -76,11 +93,16 @@
 
   // Une un párrafo cuya marca desaparece con el que le sigue: su contenido pasa al principio del siguiente, que conserva sus propiedades.
   function unirConSiguiente(p) {
-    const sig = p.nextElementSibling;
+    // entre los dos puede haber marcas sueltas (el final de un marcador): entran también, detrás del contenido de este
+    const sueltas = [];
+    let sig = p.nextElementSibling;
+    while (sig && sig.namespaceURI === W && /^(bookmarkStart|bookmarkEnd|commentRangeStart|commentRangeEnd|permStart|permEnd|proofErr)$/.test(sig.localName)) { sueltas.push(sig); sig = sig.nextElementSibling; }
     if (!esW(sig, 'p')) return;
-    const pPr = hijo(sig, 'pPr');
-    let antes = pPr ? pPr.nextSibling : sig.firstChild;
+    // (w:pPr es siempre el primero: buscarlo entre todos hacía cuadrático unir miles de párrafos)
+    const pPr = esW(sig.firstElementChild, 'pPr') ? sig.firstElementChild : null;
+    const antes = pPr ? pPr.nextSibling : sig.firstChild;
     for (const c of [...p.childNodes]) if (!esW(c, 'pPr')) sig.insertBefore(c, antes);
+    for (const c of sueltas) sig.insertBefore(c, antes);
     p.remove();
   }
 
@@ -99,7 +121,12 @@
     }
     for (const e of todos(doc).filter((n) => /^cell(Ins|Del|Merge)$/.test(n.localName))) {
       const celda = e.parentNode && e.parentNode.parentNode;
-      if (e.localName === (aceptar ? 'cellDel' : 'cellIns') && esW(celda, 'tc') && celda.parentNode) celda.remove(); else e.remove();
+      if (e.localName === (aceptar ? 'cellDel' : 'cellIns') && esW(celda, 'tc') && celda.parentNode) {
+        const fila = celda.parentNode, tabla = fila.parentNode;
+        celda.remove();
+        // una fila sin celdas (o una tabla sin filas) deja el archivo dañado
+        if (esW(fila, 'tr') && !hijo(fila, 'tc') && !hijo(fila, 'sdt')) { fila.remove(); if (esW(tabla, 'tbl') && !hijo(tabla, 'tr')) tabla.remove(); }
+      } else e.remove();
     }
     // 3) marcas de párrafo: se anotan antes de tocar los tramos
     const marcas = [];
@@ -137,12 +164,14 @@
 
   // La parte del comentario `id` (sus marcas ya están en el texto): crea word/comments.xml si no existe y lo anota en las relaciones y los tipos
   async function agregarComentario(bytes, { id, texto, autor }) {
-    const { zip } = await abrir(bytes);
+    const { zip, cuerpo } = await abrir(bytes);
+    texto = limpio(texto); autor = limpio(autor || '');
     const RUTA = 'word/comments.xml';
     let xml = await textoDe(zip, RUTA);
     const nuevo = !xml;
     if (nuevo) xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments xmlns:w="' + W + '"/>';
-    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const doc = analizar(xml);
+    if (doc.getElementsByTagName('parsererror').length) throw new Error(RUTA);
     const crear = (n) => doc.createElementNS(W, 'w:' + n);
     const c = crear('comment');
     c.setAttributeNS(W, 'w:id', String(id));
@@ -161,9 +190,12 @@
     escribir(zip, RUTA, doc);
     if (nuevo) {
       for (const [ruta, etiqueta, atributos] of [
-        ['word/_rels/document.xml.rels', 'Relationship', { Id: 'rIdComentarios1', Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments', Target: 'comments.xml' }],
+        [relsDe(cuerpo), 'Relationship', { Id: 'rIdComentarios1', Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments', Target: cuerpo.startsWith('word/') ? 'comments.xml' : '/' + RUTA }],
         ['[Content_Types].xml', 'Override', { PartName: '/' + RUTA, ContentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml' }]]) {
-        const d = new DOMParser().parseFromString(await textoDe(zip, ruta), 'application/xml');
+        const d = analizar(await textoDe(zip, ruta) || '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>');
+        // si ya estaba nombrada (sin su parte), no se repite
+        const clave = etiqueta === 'Override' ? 'PartName' : 'Type';
+        for (const x of [...d.getElementsByTagName(etiqueta)]) if (x.getAttribute(clave) === atributos[clave]) x.remove();
         const e = d.createElementNS(d.documentElement.namespaceURI, etiqueta);
         for (const k in atributos) e.setAttribute(k, atributos[k]);
         d.documentElement.appendChild(e);
@@ -174,7 +206,7 @@
   }
 
   async function quitarComentarios(bytes, ids) {
-    const { zip, partes } = await abrir(bytes);
+    const { zip, partes, cuerpo } = await abrir(bytes);
     const quienes = ids ? new Set(ids.map(String)) : null;
     const toca = (e) => !quienes || quienes.has(e.getAttributeNS(W, 'id'));
     for (const p of partes) {
@@ -188,17 +220,17 @@
     }
     const xml = await textoDe(zip, 'word/comments.xml');
     if (xml && quienes) {
-      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      const doc = analizar(xml);
       for (const c of [...doc.getElementsByTagNameNS(W, 'comment')]) if (toca(c)) c.remove();
       if (doc.getElementsByTagNameNS(W, 'comment').length) { escribir(zip, 'word/comments.xml', doc); return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }); }
     }
     // Sin comentarios: se quitan sus partes y lo que las nombra.
     const fuera = Object.keys(zip.files).filter((r) => /^word\/(comments[A-Za-z]*|people)\.xml$/.test(r));
     for (const r of fuera) zip.remove(r);
-    for (const [ruta, etiqueta, atributo] of [['word/_rels/document.xml.rels', 'Relationship', 'Target'], ['[Content_Types].xml', 'Override', 'PartName']]) {
+    for (const [ruta, etiqueta, atributo] of [[relsDe(cuerpo), 'Relationship', 'Target'], ['[Content_Types].xml', 'Override', 'PartName']]) {
       const texto = await textoDe(zip, ruta);
       if (!texto) continue;
-      const doc = new DOMParser().parseFromString(texto, 'application/xml');
+      const doc = analizar(texto);
       for (const n of [...doc.getElementsByTagName(etiqueta)]) {
         const destino = (n.getAttribute(atributo) || '').replace(/^\/?(word\/)?/, 'word/');
         if (fuera.includes(destino)) n.remove();
@@ -251,7 +283,7 @@
     };
     for (const c of [...primero.children]) if (c !== pPr && c !== marca) c.remove();
     for (const p of parrafos.slice(1)) p.remove();
-    const lineas = String(texto).replace(/\r/g, '').split('\n');
+    const lineas = limpio(texto).replace(/\r/g, '').split('\n');
     primero.appendChild(tramo((marca ? ' ' : '') + lineas[0]));
     for (const linea of lineas.slice(1)) {
       const p = nota.appendChild(crear('p'));
