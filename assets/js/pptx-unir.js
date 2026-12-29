@@ -12,7 +12,7 @@
   const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
   const CT = 'http://schemas.openxmlformats.org/package/2006/content-types';
-  const MAX_PARTES = 20000;
+  const MAX_PARTES = 20000, MAX_BYTES = 1024 * 1024 * 1024;   // lo que se descomprime de las agregadas
   const hijos = (nodo, nombre) => [...nodo.children].filter((n) => n.localName === nombre);
   const hijo = (nodo, nombre) => hijos(nodo, nombre)[0] || null;
 
@@ -68,7 +68,7 @@
 
   // Los comentarios modernos se anotan también dentro de la diapositiva: sin su parte, esa anotación hace que PowerPoint pida reparar.
   function sinAnotacionDeComentarios(xml) {
-    return xml.replace(/<p:ext\b[^>]*>\s*<p188:commentRel\b[^>]*\/>\s*<\/p:ext>/g, '').replace(/<p:extLst>\s*<\/p:extLst>/g, '');
+    return xml.replace(/<p:ext\b[^<>]*>\s*<p188:commentRel\b[^<>]*\/>\s*<\/p:ext>/g, '').replace(/<p:extLst>\s*<\/p:extLst>/g, '');
   }
 
   // Copia una parte y todo lo que alcanza. `mapa`: ruta en el origen → ruta en el destino.
@@ -77,8 +77,11 @@
     const nueva = nombreLibre(destino.zip, ruta, destino.usados);
     mapa.set(ruta, nueva);
     destino.usados.add(nueva);
-    if (destino.usados.size > MAX_PARTES) throw errorMC('pptx-unir-demasiadas-partes', {}, 'Las presentaciones tienen demasiadas partes para unirlas.');
+    const demasiado = () => errorMC('pptx-unir-demasiadas-partes', {}, 'Las presentaciones son demasiado grandes para unirlas.');
+    if (destino.usados.size > MAX_PARTES) throw demasiado();
     let contenido = await origen.zip.file(ruta).async('uint8array');
+    destino.bytes += contenido.length;
+    if (destino.bytes > MAX_BYTES) throw demasiado();
     const relaciones = await relacionesDeParte(origen.zip, ruta);
     const salida = [];
     let sinComentarios = false;
@@ -164,7 +167,9 @@
     const destino = await abrir(archivos[0]);
     destino.usados = new Set();
     destino.relsDoc = await leerXmlDeZip(destino.zip, rutaRelsDeParte(destino.ruta));
-    destino.siguienteRel = 1;
+    // Si la primera ya salió de esta herramienta, sus rIdU no se repiten.
+    destino.siguienteRel = 1 + Math.max(0, ...[...destino.relsDoc.getElementsByTagName('Relationship')].map((n) => Number((/^rIdU(\d+)$/.exec(n.getAttribute('Id')) || [])[1]) || 0));
+    destino.bytes = 0;
     const avisos = new Set();
     const ids = await idsUsados(destino);
     for (const archivo of archivos.slice(1)) {

@@ -22,9 +22,9 @@ function rutaRelsDeParte(rutaParte) {
 function resolverRutaOoxml(rutaParte, destino) {
   let limpio = destino;
   try { limpio = decodeURI(destino); } catch (e) { /* se usa tal cual */ }
-  if (limpio.startsWith('/')) return limpio.slice(1);
+  // Las absolutas se normalizan igual que las relativas: un «..» no puede salir del paquete.
   const partes = [];
-  (rutaParte.slice(0, rutaParte.lastIndexOf('/') + 1) + limpio).split('/').forEach((segmento) => {
+  (limpio.startsWith('/') ? limpio : rutaParte.slice(0, rutaParte.lastIndexOf('/') + 1) + limpio).split('/').forEach((segmento) => {
     if (segmento === '..') partes.pop();
     else if (segmento !== '.' && segmento !== '') partes.push(segmento);
   });
