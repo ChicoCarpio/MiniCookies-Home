@@ -551,7 +551,17 @@
       const altosFila = new Map();
       const altosPedidos = h.altosFila && typeof h.altosFila === 'object' ? h.altosFila : {};
       for (const k of Object.keys(altosPedidos).slice(0, MAX_FILA)) { const fila = Number(k), pt = Number(altosPedidos[k]); if (Number.isInteger(fila) && fila >= 0 && fila < MAX_FILA && pt > 0) altosFila.set(fila, Math.min(409.5, Math.round(pt * 100) / 100)); }
-      const altoFila = (f) => (altosFila.has(f) ? ` ht="${altosFila.get(f)}" customHeight="1"` : '');
+      // formato de una fila o de una columna entera: vale para las celdas que no existen
+      const estiloEntero = (e) => { const n = normalizarEstilo(e); return n ? estiloDe(undefined, n) : 0; };
+      const estiloDeFila = new Map(), estiloDeColumna = new Map();
+      const pedidas = h.estilosFila && typeof h.estilosFila === 'object' ? h.estilosFila : {};
+      for (const k of Object.keys(pedidas).slice(0, MAX_FILA)) { const fila = Number(k); if (Number.isInteger(fila) && fila >= 0 && fila < MAX_FILA) { const s = estiloEntero(pedidas[k]); if (s) estiloDeFila.set(fila, s); } }
+      for (const r of (Array.isArray(h.estilosColumna) ? h.estilosColumna : []).slice(0, MAX_COL)) {
+        if (!r || !Number.isInteger(r.c0) || !Number.isInteger(r.c1) || r.c0 < 0 || r.c1 >= MAX_COL) continue;
+        const s = estiloEntero(r.estilo);
+        if (s) for (let c = r.c0; c <= r.c1; c++) estiloDeColumna.set(c, s);
+      }
+      const altoFila = (f) => (estiloDeFila.has(f) ? ` s="${estiloDeFila.get(f)}" customFormat="1"` : '') + (altosFila.has(f) ? ` ht="${altosFila.get(f)}" customHeight="1"` : '');
       filas.forEach((fila, f) => {
         if (!Array.isArray(fila) || !fila.length) return;
         if (fila.length > MAX_COL) throw comoEscritor(errorMC('xlsx-demasiadas-columnas', {}, 'demasiadas columnas'));
@@ -599,18 +609,26 @@
         if (celdas.length) filasXml.push([f, `<row r="${f + 1}"${altoFila(f)}${filasOcultas.has(f) ? ' hidden="1"' : ''}>${celdas.join('')}</row>`]);
       });
       // una fila oculta sin celdas también se escribe (si no, reaparecería): se inserta en su lugar
-      if (filasOcultas.size || altosFila.size) {
+      if (filasOcultas.size || altosFila.size || estiloDeFila.size) {
         const hay = new Set(filasXml.map((x) => x[0]));
-        for (const f of new Set([...filasOcultas, ...altosFila.keys()])) if (!hay.has(f)) filasXml.push([f, `<row r="${f + 1}"${altoFila(f)}${filasOcultas.has(f) ? ' hidden="1"' : ''}/>`]);
+        for (const f of new Set([...filasOcultas, ...altosFila.keys(), ...estiloDeFila.keys()])) if (!hay.has(f)) filasXml.push([f, `<row r="${f + 1}"${altoFila(f)}${filasOcultas.has(f) ? ' hidden="1"' : ''}/>`]);
         filasXml.sort((a, b) => a[0] - b[0]);
       }
       const colsOcultas = new Set((Array.isArray(h.columnasOcultas) ? h.columnasOcultas : []).filter((c) => Number.isInteger(c) && c >= 0 && c < MAX_COL));
       const anchosHoja = (h.anchos || []).slice(0, MAX_COL);
       let anchos = '';
-      for (let c = 0, n = Math.max(anchosHoja.length, colsOcultas.size ? Math.max(...colsOcultas) + 1 : 0); c < n; c++) {
-        const w = anchosHoja[c], oculta = colsOcultas.has(c);
-        if (w > 0 || oculta) anchos += `<col min="${c + 1}" max="${c + 1}" width="${Math.min(255, w > 0 ? w : 8.43)}"${oculta ? ' hidden="1"' : ''} customWidth="1"/>`;
+      // columnas seguidas con lo mismo van en un solo <col> (una hoja pintada entera son 16.384)
+      let tramo = null;
+      const cerrar = () => { if (tramo) anchos += `<col min="${tramo.desde + 1}" max="${tramo.hasta + 1}" ${tramo.atributos}/>`; tramo = null; };
+      let ultima = Math.max(anchosHoja.length, colsOcultas.size ? Math.max(...colsOcultas) + 1 : 0);
+      for (const c of estiloDeColumna.keys()) if (c >= ultima) ultima = c + 1;
+      for (let c = 0; c < ultima; c++) {
+        const w = anchosHoja[c], oculta = colsOcultas.has(c), est = estiloDeColumna.get(c);
+        if (!(w > 0 || oculta || est)) { cerrar(); continue; }
+        const atributos = `width="${Math.min(255, w > 0 ? w : 8.43)}"${est ? ` style="${est}"` : ''}${oculta ? ' hidden="1"' : ''}${w > 0 || oculta ? ' customWidth="1"' : ''}`;
+        if (tramo && tramo.atributos === atributos) tramo.hasta = c; else { cerrar(); tramo = { desde: c, hasta: c, atributos }; }
       }
+      cerrar();
       // combinadas: solo rangos A1:B2 válidos y que no se pisen con una anterior (dos que se solapan: Excel no abre el libro). Se buscan por fila, como en
       // celdasProtegidas (contra todas las anteriores era cuadrático: 80.000 combinadas de un .xlsb, segundos), y con un tope de comparaciones para un
       // archivo hostil: pasado el tope, el resto no se combina.

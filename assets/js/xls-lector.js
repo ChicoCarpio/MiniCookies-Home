@@ -309,6 +309,8 @@
     for (const def of hojasDef) {
       if (def.tipo !== 0) continue;   // 0: hoja de cálculo; 2: gráfico; 1 y 6: macros
       const filas = [], anchos = [], combinadas = [], columnasOcultas = new Set(), filasOcultas = [], altosFila = {};
+      const estilosFila = {}, estilosColumna = [];   // formato de una fila o columna entera (solo si se nota en una celda vacía)
+      const seNota = (xf) => { const e = estiloDe(xf); return visibles.has(xf) ? e : null; };
       let vacias = 0;
       let profund = 0, ultimaFormula = null;
       // fórmulas: las que se leen, las que apuntan a una compartida o de matriz (PtgExp) y esas compartidas o de matriz, por la celda donde están
@@ -345,6 +347,7 @@
           case 0x0208:                                                                                 // ROW: la bandera 0x20 de grbit (fDyZero) es "oculta"
             if (d.length >= 14 && (u16(d, 12) & 0x20)) filasOcultas.push(u16(d, 0));
             if (d.length >= 14 && (u16(d, 12) & 0x40) && !(u16(d, 6) & 0x8000) && u16(d, 6) > 0) altosFila[u16(d, 0)] = u16(d, 6) / 20;   // alto propio (fUnsynced), en puntos
+            if (d.length >= 16 && (u16(d, 12) & 0x80)) { const e = seNota(u16(d, 14) & 0x0FFF); if (e) estilosFila[u16(d, 0)] = e; }   // fGhostDirty: la fila tiene formato propio
             break;
           case 0x0201: vacia(u16(d, 0), u16(d, 2), u16(d, 4)); break;                                  // BLANK
           case 0x00BE: {                                                                               // MULBLANK
@@ -407,6 +410,7 @@
           case 0x007D: {                                                                               // COLINFO: ancho en 1/256 de carácter, oculta en el bit 0
             const c0 = u16(d, 0), c1 = Math.min(u16(d, 2), MAX_COLS - 1), w = u16(d, 4) / 256, oculta = (u16(d, 8) & 1) === 1;
             for (let c = c0; c <= c1; c++) { anchos[c] = w; if (oculta) columnasOcultas.add(c); }
+            { const e = seNota(u16(d, 6)); if (e && c1 >= c0 && estilosColumna.length < MAX_COLS) estilosColumna.push({ c0, c1, estilo: e }); }
             break;
           }
           default: break;
@@ -424,7 +428,7 @@
       }
       let ancho = 0;
       for (let f = 0; f < filas.length; f++) { if (!filas[f]) filas[f] = []; if (filas[f].length > ancho) ancho = filas[f].length; }
-      hojas.push({ nombre: def.nombre, filas, anchos: Array.from(anchos.slice(0, ancho), (w) => w || 0), combinadas, estado: def.estado, columnasOcultas: [...columnasOcultas].filter((c) => c < ancho).sort((a, b) => a - b), filasOcultas: filasOcultas.filter((r) => r < filas.length), altosFila });
+      hojas.push({ nombre: def.nombre, filas, anchos: Array.from(anchos.slice(0, ancho), (w) => w || 0), combinadas, estado: def.estado, columnasOcultas: [...columnasOcultas].filter((c) => c < ancho).sort((a, b) => a - b), filasOcultas: filasOcultas.filter((r) => r < filas.length), altosFila, estilosFila, estilosColumna });
     }
     if (!hojas.length) throw new LibroXlsx.ErrorXlsx('sinLibro', 'sin hojas');
     const libro = { hojas, fecha1904 };
