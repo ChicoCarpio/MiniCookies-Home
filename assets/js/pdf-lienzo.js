@@ -713,6 +713,49 @@ const LienzoPdf = (() => {
     return info;
   }
 
+  // Predictor PNG (PDF, /Predictor 15): cada fila se guarda como la diferencia
+  // con sus vecinos, con el filtro que la deja más chica. En una foto ocupa
+  // bastante menos; en un dibujo de colores planos a veces no conviene.
+  function filasConPredictor(rgb, ancho, filas) {
+    const paso = ancho * 3, salida = new Uint8Array((paso + 1) * filas.length);
+    const pruebas = [0, 1, 2, 3, 4].map(() => new Uint8Array(paso));
+    let fin = 0;
+    for (const y of filas) {
+      const ini = y * paso, suma = [0, 0, 0, 0, 0];
+      for (let x = 0; x < paso; x++) {
+        const v = rgb[ini + x];
+        const a = x >= 3 ? rgb[ini + x - 3] : 0;
+        const b = y ? rgb[ini + x - paso] : 0;
+        const c = y && x >= 3 ? rgb[ini + x - paso - 3] : 0;
+        const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+        const d = [v, v - a, v - b, v - ((a + b) >> 1), v - (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)];
+        for (let f = 0; f < 5; f++) { const r = d[f] & 255; pruebas[f][x] = r; suma[f] += r < 128 ? r : 256 - r; }
+      }
+      let mejor = 0;
+      for (let f = 1; f < 5; f++) if (suma[f] < suma[mejor]) mejor = f;
+      salida[fin++] = mejor; salida.set(pruebas[mejor], fin); fin += paso;
+    }
+    return salida;
+  }
+
+  // Los colores de una imagen como XObject, con predictor si una muestra de
+  // filas dice que así pesa menos.
+  function flujoRgb(ctxPdf, rgb, dict) {
+    const ancho = dict.Width, alto = dict.Height, paso = ancho * 3;
+    if (ancho > 64 && alto > 64) {
+      const filas = [];
+      const bloques = Math.min(8, Math.floor(alto / 8));
+      for (let b = 0; b < bloques; b++) { const desde = Math.floor((b * (alto - 8)) / Math.max(1, bloques - 1)); for (let y = desde; y < desde + 8; y++) filas.push(y); }
+      const crudas = new Uint8Array(paso * filas.length);
+      filas.forEach((y, i) => crudas.set(rgb.subarray(y * paso, (y + 1) * paso), i * paso));
+      if (ctxPdf.flateStream(filasConPredictor(rgb, ancho, filas)).getContentsSize() < ctxPdf.flateStream(crudas).getContentsSize()) {
+        const todas = Array.from({ length: alto }, (_, y) => y);
+        return ctxPdf.flateStream(filasConPredictor(rgb, ancho, todas), { ...dict, DecodeParms: { Predictor: 15, Colors: 3, BitsPerComponent: 8, Columns: ancho } });
+      }
+    }
+    return ctxPdf.flateStream(rgb, dict);
+  }
+
   // Una imagen (canvas, ImageBitmap…) como XObject: colores y transparencia por
   // separado, comprimidos con Flate (sin pasar por PNG).
   async function incrustarImagen(pdf, fuente, ancho, alto) {
@@ -744,7 +787,7 @@ const LienzoPdf = (() => {
       const mascara = ctxPdf.flateStream(alfa, { Type: 'XObject', Subtype: 'Image', Width: lienzo.width, Height: lienzo.height, ColorSpace: 'DeviceGray', BitsPerComponent: 8, Interpolate: suave });
       dict.SMask = ctxPdf.register(mascara);
     }
-    return ctxPdf.register(ctxPdf.flateStream(rgb, dict));
+    return ctxPdf.register(flujoRgb(ctxPdf, rgb, dict));
   }
 
   // Degradado de canvas → Shading de PDF (tipo 2 axial, tipo 3 radial) con una
