@@ -21,7 +21,7 @@ window.i18nPagina = {
     'b4-1': 'Versus marca dónde está cada línea y hacia qué lado apunta. Si la página está de costado, la gira y vuelve a buscar las líneas. Si está de cabeza, lee las más largas al derecho y al revés, y se queda con el sentido que da lecturas más seguras.',
     'b4-2': 'Cada línea se corta siguiendo su propio ángulo, así que una línea torcida queda derecha antes de leerla.',
     'b4-3': 'Si la línea es letra clara sobre fondo oscuro, como un recuadro o una franja, se invierte sola. El resto de la página no cambia.',
-    'b4-4': 'La línea se lleva a 32 píxeles de alto (24 en Librarius Phone C V2), y el lector la convierte en texto.',
+    'b4-4': 'La línea se lleva a 32 píxeles de alto, y el lector la convierte en texto.',
     'b4-5': 'Las líneas se ordenan por columnas, después por bloques y al final por filas. Por eso el .txt sigue el orden en que se lee la página, no el orden en que Versus encontró las líneas.',
     'b5': 'Si falta una línea entera, lo más probable es que Versus no la haya encontrado. Hay una guía sobre el detector de líneas que explica qué lo hace fallar.',
     'visual-mezcla': 'Página ↔ mapa de tinta',
@@ -54,7 +54,7 @@ window.i18nPagina = {
     'b9-f2c3': 'Librarius Phone E V4',
     'b9-f3c1': 'Cirílicos',
     'b9-f3c2': 'Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio',
-    'b9-f3c3': 'Librarius Phone C V2',
+    'b9-f3c3': 'Librarius Phone C V3',
     'b9-f4c1': 'Orientales',
     'b9-f4c2': 'Chino simplificado, japonés y coreano',
     'b9-f4c3': 'Librarius Phone O V3',
@@ -63,13 +63,13 @@ window.i18nPagina = {
     'b11-src': '/guias/img/librarius-1.es.webp',
     'b11-srco': '/guias/img/librarius-1.oscuro.es.webp',
     'b12': 'Qué signos lee',
-    'b13': 'Todos los modelos leen monedas como ₡, €, ₩ o ₽, las casillas ☐ ☑ ☒, viñetas, estrellas y fracciones como ⅓. Phone V6 y Phone E V4 suman 124 signos más:',
+    'b13': 'Todos los modelos leen monedas como ₡, €, ₩ o ₽, las casillas ☐ ☑ ☒, viñetas, estrellas y fracciones como ⅓. Phone V6, Phone E V4 y Phone C V3 suman 124 signos más:',
     'b14-1': 'Monedas: ₺, ₪, ₴, ฿ y otras.',
     'b14-2': 'Matemáticas: ∅, ∛, ∬, ≅, ≢, ⊕, ∴.',
     'b14-3': 'Subíndices y superíndices: H₂SO₄, 10⁻⁶.',
     'b14-4': 'Flechas y figuras: ↗, ⇑, ▲, ♥, ♯.',
     'b14-5': 'Textos legales: ℠, ℗, ※, ‱.',
-    'b15': 'En nuestras pruebas con líneas dibujadas, Phone V6 acertó el 90,4 % de esos signos añadidos y Phone E V4 el 88,8 %. Los que más se confunden son los que tienen un gemelo: ∅ con Ø, ≉ con ≠, ‱ con ‰. En letra muy chica fallan bastante más.',
+    'b15': 'En nuestras pruebas con líneas dibujadas, Phone V6 acertó el 90,4 % de esos signos añadidos, Phone C V3 el 90,0 % y Phone E V4 el 88,8 %. Los que más se confunden son los que tienen un gemelo: ∅ con Ø, ≉ con ≠, ‱ con ‰. En letra muy chica fallan bastante más.',
     'b16': 'Mezclar idiomas',
     'b17': 'Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V6, que es el mejor en esos seis.',
     'b18': 'Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.',
@@ -87,7 +87,7 @@ window.i18nPagina = {
     'b26-3': 'Escaneá a 200 o 300 ppp y con el texto derecho, como indica la herramienta.',
     'b27': 'Qué tan bien lee',
     'b28': 'Medimos la tasa de error por carácter (cuanto menor, mejor) con el OCR del sitio, en 300 páginas escaneadas reales en los seis idiomas principales. Librarius Phone V6 con Versus Phone V4 tuvo 3,76 % de error; con Phone V5 era 4,05 %. En las páginas difíciles (40 páginas con texto impreso sobre una foto, 60 con letra clara sobre fondo oscuro), el texto sobre una foto quedó en 9,77 %, una columna de letra clara sobre fondo oscuro en 1,79 % y un recuadro oscuro en 1,81 %.',
-    'b29': 'Por familia, Librarius Phone E V4 tuvo 4,59 % de error en 402 páginas (4,92 % con Phone E V3), Phone O V3 4,03 % en 42 y Phone C V2 7,28 % en 111. La primera versión de Phone E confundía la s larga (ſ) de los libros antiguos; desde la V2 la lee mucho mejor. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.',
+    'b29': 'Por familia, Librarius Phone E V4 tuvo 4,59 % de error en 402 páginas (4,92 % con Phone E V3), Phone C V3 7,01 % en 111 (7,28 % con Phone C V2) y Phone O V3 4,03 % en 42. La primera versión de Phone E confundía la s larga (ſ) de los libros antiguos; desde la V2 la lee mucho mejor. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.',
     'b30': 'Límites',
     'b31-1': 'Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.',
     'b31-2': 'En algunas líneas escritas solo en mayúsculas, el modelo confunde mayúsculas y minúsculas.',
@@ -117,7 +117,7 @@ window.i18nPagina = {
     'b4-1': 'Versus marks where each line is and which way it points. If the page is sideways, it turns the page and looks for the lines again. If the page is upside down, it reads the longest lines both ways and keeps the direction that gives the more reliable readings.',
     'b4-2': 'Each line is cut along its own angle, so a tilted line comes out straight before it is read.',
     'b4-3': 'If the line is light text on a dark background, such as a box or a band, it is inverted automatically. The rest of the page doesn\'t change.',
-    'b4-4': 'The line is scaled to 32 pixels high (24 in Librarius Phone C V2), and the reader turns it into text.',
+    'b4-4': 'The line is scaled to 32 pixels high, and the reader turns it into text.',
     'b4-5': 'The lines are ordered by columns, then by blocks and finally by rows. That is why the .txt follows the order in which the page is read, not the order in which Versus found the lines.',
     'b5': 'If a whole line is missing, Versus most likely didn\'t find it. There is a guide on the line detector that explains what makes it fail.',
     'visual-mezcla': 'Page ↔ ink map',
@@ -150,7 +150,7 @@ window.i18nPagina = {
     'b9-f2c3': 'Librarius Phone E V4',
     'b9-f3c1': 'Cyrillic',
     'b9-f3c2': 'Russian, Ukrainian, Belarusian, Bulgarian, Serbian and Macedonian',
-    'b9-f3c3': 'Librarius Phone C V2',
+    'b9-f3c3': 'Librarius Phone C V3',
     'b9-f4c1': 'East Asian',
     'b9-f4c2': 'Simplified Chinese, Japanese and Korean',
     'b9-f4c3': 'Librarius Phone O V3',
@@ -159,13 +159,13 @@ window.i18nPagina = {
     'b11-src': '/guias/img/librarius-1.en.webp',
     'b11-srco': '/guias/img/librarius-1.oscuro.en.webp',
     'b12': 'Which signs it reads',
-    'b13': 'Every model reads currencies such as ₡, €, ₩ or ₽, the checkboxes ☐ ☑ ☒, bullets, stars and fractions such as ⅓. Phone V6 and Phone E V4 add 124 more signs:',
+    'b13': 'Every model reads currencies such as ₡, €, ₩ or ₽, the checkboxes ☐ ☑ ☒, bullets, stars and fractions such as ⅓. Phone V6, Phone E V4 and Phone C V3 add 124 more signs:',
     'b14-1': 'Currencies: ₺, ₪, ₴, ฿ and others.',
     'b14-2': 'Math: ∅, ∛, ∬, ≅, ≢, ⊕, ∴.',
     'b14-3': 'Subscripts and superscripts: H₂SO₄, 10⁻⁶.',
     'b14-4': 'Arrows and shapes: ↗, ⇑, ▲, ♥, ♯.',
     'b14-5': 'Legal texts: ℠, ℗, ※, ‱.',
-    'b15': 'In our tests with drawn lines, Phone V6 got 90.4 % of those added signs right and Phone E V4 88.8 %. The ones it mixes up most are those with a twin: ∅ with Ø, ≉ with ≠, ‱ with ‰. In very small print they fail quite a bit more.',
+    'b15': 'In our tests with drawn lines, Phone V6 got 90.4 % of those added signs right, Phone C V3 90.0 % and Phone E V4 88.8 %. The ones it mixes up most are those with a twin: ∅ with Ø, ≉ with ≠, ‱ with ‰. In very small print they fail quite a bit more.',
     'b16': 'Mixing languages',
     'b17': 'If the document mixes families, tick all of them. With Spanish and Russian, for example, the page is read with both models, and each line keeps the reading that its model was most sure of. If one of the six main languages is mixed with another family, Librarius Phone V6 also reads, because it is the best at those six.',
     'b18': 'The more families you tick, the longer the reading takes, because each model goes over the whole page.',
@@ -183,7 +183,7 @@ window.i18nPagina = {
     'b26-3': 'Scan at 200 or 300 dpi with the text upright, as the tool suggests.',
     'b27': 'How well it reads',
     'b28': 'We measured the character error rate (lower is better) with the site\'s OCR, on 300 real scanned pages in the six main languages. Librarius Phone V6 with Versus Phone V4 had 3.76 % error; with Phone V5 it was 4.05 %. On the hard pages (40 pages with printed text over a photo, 60 with light text on a dark background), text over a photo came to 9.77 %, a column of light text on a dark background to 1.79 %, and a dark box to 1.81 %.',
-    'b29': 'By family, Librarius Phone E V4 had 4.59 % error on 402 pages (4.92 % with Phone E V3), Phone O V3 4.03 % on 42 and Phone C V2 7.28 % on 111. The first version of Phone E misread the long s (ſ) of old books; since V2 it reads it much better. Its weakest languages are Slovenian, Finnish and Turkish. 42 pages for the East Asian group is a small sample: take it as a signal, not a guarantee.',
+    'b29': 'By family, Librarius Phone E V4 had 4.59 % error on 402 pages (4.92 % with Phone E V3), Phone C V3 7.01 % on 111 (7.28 % with Phone C V2) and Phone O V3 4.03 % on 42. The first version of Phone E misread the long s (ſ) of old books; since V2 it reads it much better. Its weakest languages are Slovenian, Finnish and Turkish. 42 pages for the East Asian group is a small sample: take it as a signal, not a guarantee.',
     'b30': 'Limits',
     'b31-1': 'It only reads printed text. Handwriting is not recognized reliably.',
     'b31-2': 'In some lines written only in capitals, the model confuses upper and lower case.',
@@ -233,7 +233,7 @@ window.i18nPagina = {
       <li data-i18n-html="b4-1">Versus marca dónde está cada línea y hacia qué lado apunta. Si la página está de costado, la gira y vuelve a buscar las líneas. Si está de cabeza, lee las más largas al derecho y al revés, y se queda con el sentido que da lecturas más seguras.</li>
       <li data-i18n-html="b4-2">Cada línea se corta siguiendo su propio ángulo, así que una línea torcida queda derecha antes de leerla.</li>
       <li data-i18n-html="b4-3">Si la línea es letra clara sobre fondo oscuro, como un recuadro o una franja, se invierte sola. El resto de la página no cambia.</li>
-      <li data-i18n-html="b4-4">La línea se lleva a 32 píxeles de alto (24 en Librarius Phone C V2), y el lector la convierte en texto.</li>
+      <li data-i18n-html="b4-4">La línea se lleva a 32 píxeles de alto, y el lector la convierte en texto.</li>
       <li data-i18n-html="b4-5">Las líneas se ordenan por columnas, después por bloques y al final por filas. Por eso el .txt sigue el orden en que se lee la página, no el orden en que Versus encontró las líneas.</li>
     </ol>
     <p data-i18n-html="b5">Si falta una línea entera, lo más probable es que Versus no la haya encontrado. Hay una guía sobre el detector de líneas que explica qué lo hace fallar.</p>
@@ -254,7 +254,7 @@ window.i18nPagina = {
       <tbody>
         <tr><td data-i18n-html="b9-f1c1">Latinos principales</td><td data-i18n-html="b9-f1c2">Español, inglés, portugués, francés, alemán e italiano</td><td data-i18n-html="b9-f1c3">Librarius Phone V6</td></tr>
         <tr><td data-i18n-html="b9-f2c1">Otros latinos</td><td data-i18n-html="b9-f2c2">Neerlandés, sueco, danés, noruego, finés, polaco, checo, eslovaco, húngaro, rumano, turco, catalán, croata, esloveno, lituano, letón y estonio</td><td data-i18n-html="b9-f2c3">Librarius Phone E V4</td></tr>
-        <tr><td data-i18n-html="b9-f3c1">Cirílicos</td><td data-i18n-html="b9-f3c2">Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio</td><td data-i18n-html="b9-f3c3">Librarius Phone C V2</td></tr>
+        <tr><td data-i18n-html="b9-f3c1">Cirílicos</td><td data-i18n-html="b9-f3c2">Ruso, ucraniano, bielorruso, búlgaro, serbio y macedonio</td><td data-i18n-html="b9-f3c3">Librarius Phone C V3</td></tr>
         <tr><td data-i18n-html="b9-f4c1">Orientales</td><td data-i18n-html="b9-f4c2">Chino simplificado, japonés y coreano</td><td data-i18n-html="b9-f4c3">Librarius Phone O V3</td></tr>
       </tbody>
     </table></div>
@@ -265,7 +265,7 @@ window.i18nPagina = {
       <figcaption data-i18n="b11">Los idiomas que se pueden marcar antes de reconocer el texto. Conviene marcar solo los que aparecen en el documento.</figcaption>
     </figure>
     <h2 data-i18n="b12">Qué signos lee</h2>
-    <p data-i18n-html="b13">Todos los modelos leen monedas como ₡, €, ₩ o ₽, las casillas ☐ ☑ ☒, viñetas, estrellas y fracciones como ⅓. Phone V6 y Phone E V4 suman 124 signos más:</p>
+    <p data-i18n-html="b13">Todos los modelos leen monedas como ₡, €, ₩ o ₽, las casillas ☐ ☑ ☒, viñetas, estrellas y fracciones como ⅓. Phone V6, Phone E V4 y Phone C V3 suman 124 signos más:</p>
     <ul>
       <li data-i18n-html="b14-1">Monedas: ₺, ₪, ₴, ฿ y otras.</li>
       <li data-i18n-html="b14-2">Matemáticas: ∅, ∛, ∬, ≅, ≢, ⊕, ∴.</li>
@@ -273,7 +273,7 @@ window.i18nPagina = {
       <li data-i18n-html="b14-4">Flechas y figuras: ↗, ⇑, ▲, ♥, ♯.</li>
       <li data-i18n-html="b14-5">Textos legales: ℠, ℗, ※, ‱.</li>
     </ul>
-    <p data-i18n-html="b15">En nuestras pruebas con líneas dibujadas, Phone V6 acertó el 90,4 % de esos signos añadidos y Phone E V4 el 88,8 %. Los que más se confunden son los que tienen un gemelo: ∅ con Ø, ≉ con ≠, ‱ con ‰. En letra muy chica fallan bastante más.</p>
+    <p data-i18n-html="b15">En nuestras pruebas con líneas dibujadas, Phone V6 acertó el 90,4 % de esos signos añadidos, Phone C V3 el 90,0 % y Phone E V4 el 88,8 %. Los que más se confunden son los que tienen un gemelo: ∅ con Ø, ≉ con ≠, ‱ con ‰. En letra muy chica fallan bastante más.</p>
     <h2 data-i18n="b16">Mezclar idiomas</h2>
     <p data-i18n-html="b17">Si el documento mezcla familias, marcá todas. Con español y ruso, por ejemplo, la página se lee con los dos modelos, y en cada línea queda la lectura que el modelo tuvo más segura. Si uno de los seis principales se mezcla con otra familia, también lee Librarius Phone V6, que es el mejor en esos seis.</p>
     <p data-i18n-html="b18">Cuantas más familias marques, más tarda la lectura, porque cada modelo recorre la página entera.</p>
@@ -295,7 +295,7 @@ window.i18nPagina = {
     </ul>
     <h2 data-i18n="b27">Qué tan bien lee</h2>
     <p data-i18n-html="b28">Medimos la tasa de error por carácter (cuanto menor, mejor) con el OCR del sitio, en 300 páginas escaneadas reales en los seis idiomas principales. Librarius Phone V6 con Versus Phone V4 tuvo 3,76 % de error; con Phone V5 era 4,05 %. En las páginas difíciles (40 páginas con texto impreso sobre una foto, 60 con letra clara sobre fondo oscuro), el texto sobre una foto quedó en 9,77 %, una columna de letra clara sobre fondo oscuro en 1,79 % y un recuadro oscuro en 1,81 %.</p>
-    <p data-i18n-html="b29">Por familia, Librarius Phone E V4 tuvo 4,59 % de error en 402 páginas (4,92 % con Phone E V3), Phone O V3 4,03 % en 42 y Phone C V2 7,28 % en 111. La primera versión de Phone E confundía la s larga (ſ) de los libros antiguos; desde la V2 la lee mucho mejor. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.</p>
+    <p data-i18n-html="b29">Por familia, Librarius Phone E V4 tuvo 4,59 % de error en 402 páginas (4,92 % con Phone E V3), Phone C V3 7,01 % en 111 (7,28 % con Phone C V2) y Phone O V3 4,03 % en 42. La primera versión de Phone E confundía la s larga (ſ) de los libros antiguos; desde la V2 la lee mucho mejor. Sus puntos más flojos son el esloveno, el finés y el turco. Las 42 páginas del grupo oriental son pocas: tomalo como una señal, no como una garantía.</p>
     <h2 data-i18n="b30">Límites</h2>
     <ul>
       <li data-i18n-html="b31-1">Solo lee texto impreso. La letra a mano no se reconoce de forma confiable.</li>
