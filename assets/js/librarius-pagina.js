@@ -371,6 +371,18 @@
     return { px, ancho: nw };
   }
 
+  // Chino y japonés: un signo occidental pegado a un hanzi o kana se escribe en su forma de ancho completo («,» → «，»). En la imagen casi no se distinguen y decide
+  // el contexto. Una línea con hangul queda igual (el coreano usa los signos occidentales). No cambia el largo del texto: las posiciones de las palabras valen igual.
+  // Misma regla que Investigaciones/investigacion-ocr-ia/ia/versus/evaluacion/regla-puntuacion-cjk.py (leer_pagina.py da el texto sin ella).
+  const CJK = '\\u3005\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff', CIERRE = '”’」』》〉）)】〕';
+  const ANCHOS = { ',': '，', ';': '；', ':': '：', '!': '！', '?': '？' };
+  const SIGNO_CJK = new RegExp(`([${CJK}${CIERRE}])([,;:!?])(?=\\s*(?:[${CJK}“‘「『《〈（(【〔${CIERRE}]|$))`, 'g');
+  const PAREN_CJK = new RegExp(`\\(([^()]*[${CJK}][^()]*)\\)`, 'g');
+  function puntuacionAncha(t) {
+    if (/[\uac00-\ud7a3]/.test(t)) return t;
+    return t.replace(SIGNO_CJK, (_, antes, s) => antes + ANCHOS[s]).replace(PAREN_CJK, '（$1）');
+  }
+
   // ctx: { ort, librarius, alfabeto, alto }; r = { px, ancho }  ->  { texto, seguridad }
   async function leerRecorte(ctx, r, tiempos) {
     const { ort, librarius, alfabeto, alto } = ctx;
@@ -401,7 +413,7 @@
       tiempos.lector = (tiempos.lector || 0) + (t2 - t1);
       tiempos.decodificar = (tiempos.decodificar || 0) + (performance.now() - t2);
     }
-    return { texto, seguridad: nNoBlanco ? suma / nNoBlanco : 0 };
+    return { texto: puntuacionAncha(texto), seguridad: nNoBlanco ? suma / nNoBlanco : 0 };
   }
 
   // ------------------------------------------------------------------ títulos y letras grandes (como _letras_grandes de leer_pagina.py)
@@ -577,7 +589,7 @@
 
   global.LibrariusPagina = {
     crear,
-    _nucleo: { contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
+    _nucleo: { puntuacionAncha, contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
     _interno: { redimensionar, componentes, forma, curvaDeLinea, ordenarLineas, girarPagina, percentil, redondearPar },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
