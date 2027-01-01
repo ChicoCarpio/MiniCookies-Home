@@ -251,26 +251,28 @@
   }
 
   // ¿La línea tiene letras dentro del espacio x0..x1 (en `eje`)? Entonces es una línea que de verdad ocupa las dos columnas y partirla le borraría texto. Cuenta las columnas
-  // de píxeles con tinta: un filete vertical o una mancha ocupan poco; las letras, más del 35 %. Igual que letras_en_el_espacio de leer_pagina.py.
+  // de píxeles con tinta: un filete vertical o una mancha ocupan poco; las letras, más del 35 %. Una columna
+  // pintada de arriba abajo es fondo oscuro o la sombra del lomo. Los 0,6 altos junto a cada borde no cuentan: el margen del recorte ya los cubre. Igual que letras_en_el_espacio
+  // de leer_pagina.py.
   function letrasEnElEspacio(gris, w, h, l, x0, x1, eje) {
     const signo = l.u[0] * eje[0] + l.u[1] * eje[1] >= 0 ? 1 : -1, ux = signo * l.u[0], uy = signo * l.u[1], vx = -eje[1], vy = eje[0];
     const [cx, cy] = l.centro, tc = cx * eje[0] + cy * eje[1];
     const pixel = (t, j) => {
-      const s = (j / 8 - 0.5) * l.alto, x = Math.floor(cx + (t - tc) * ux + s * vx + 0.5), y = Math.floor(cy + (t - tc) * uy + s * vy + 0.5);
+      const s = (j / 12 - 0.5) * 1.8 * l.alto, x = Math.floor(cx + (t - tc) * ux + s * vx + 0.5), y = Math.floor(cy + (t - tc) * uy + s * vy + 0.5);
       return gris[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
     };
-    const ini = tc - l.largo / 2, fin = tc + l.largo / 2, a = Math.max(x0, ini), b = Math.min(x1, fin);
+    const ini = tc - l.largo / 2, fin = tc + l.largo / 2, a = Math.max(x0 + 0.6 * l.alto, ini), b = Math.min(x1 - 0.6 * l.alto, fin);
     if (b - a < 3) return false;
     const todo = [];
-    for (let k = 0, n = Math.ceil((fin - ini) / 2); k < n; k++) for (let j = 0; j < 9; j++) todo.push(pixel(ini + 2 * k, j));
+    for (let k = 0, n = Math.ceil((fin - ini) / 2); k < n; k++) for (let j = 0; j < 13; j++) todo.push(pixel(ini + 2 * k, j));
     todo.sort((x, y) => x - y);
     const bajo = todo[Math.trunc(0.05 * (todo.length - 1))], medio = todo[todo.length >> 1], alta = todo[Math.trunc(0.95 * (todo.length - 1))], corte = (bajo + alta) / 2;
     const n = Math.ceil(b - a);
     let conTinta = 0;
     for (let k = 0; k < n; k++) {
       let m = 0;
-      for (let j = 0; j < 9; j++) { const g = pixel(a + k, j); if (medio >= corte ? g < corte : g > corte) m++; }
-      if (m >= 2) conTinta++;
+      for (let j = 0; j < 13; j++) { const g = pixel(a + k, j); if (medio >= corte ? g < corte : g > corte) m++; }
+      if (m >= 2 && m <= 11) conTinta++;
     }
     return conTinta / n > 0.35;
   }
