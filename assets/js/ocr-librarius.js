@@ -1,11 +1,11 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V6, Phone E V4, Phone C V3 y Phone O V3, con Versus Phone V4),
+// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V6, Phone E V4, Phone C V3 y Phone O V4, con Versus Phone V4),
 // el motor de OCR del sitio (ocr.js). Corre en hilos de trabajo (Web Workers) con onnxruntime-web: el documento no sale del equipo.
 //
 //   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 32 idiomas; una mezcla de grupos usa varios modelos)
 //   const motor = await OcrLibrarius.crear(['spa', 'swe'], { estructura: true })   -> { leerPagina(canvas), cerrar() }   (rechaza si el navegador no puede)
 //        `estructura: true` suma Dispositor Phone V1: el texto sale por párrafos y en orden de bloques, y leerPagina devuelve además `bloques: [{ clase, texto }]`.
-//        Con chino, japonés o coreano usa Librarius Phone O V3; con cirílico, Librarius Phone C V3; con algún idioma de IDIOMAS_PHONE_E_V4,
+//        Con chino, japonés o coreano usa Librarius Phone O V4; con cirílico, Librarius Phone C V3; con algún idioma de IDIOMAS_PHONE_E_V4,
 //        Librarius Phone E V4 (23 idiomas); con solo los seis de Librarius Phone V6, ese. Cada modelo trae el alfabeto de los seis primeros;
 //        todos leen además los signos nuevos (₡ y otras monedas, casillas, viñetas, flechas, fracciones).
 //   const r = await motor.leerPagina(canvas)      -> { texto, palabras: [{ texto, x, y, ancho, alto, angulo }] }
@@ -18,19 +18,19 @@
   const IDIOMAS = new Set(['spa', 'eng', 'por', 'fra', 'deu', 'ita']);
   // Librarius Phone E V4 lee estos 17 además de los seis anteriores (códigos de idioma ISO 639-2, los de ocr-pdf.html).
   const IDIOMAS_PHONE_E_V4 = new Set(['nld', 'swe', 'dan', 'nor', 'fin', 'pol', 'ces', 'slk', 'hun', 'ron', 'tur', 'cat', 'hrv', 'slv', 'lit', 'lav', 'est']);
-  // Librarius Phone O V3 lee chino simplificado, japonés y coreano, y también las letras latinas, cifras y signos que aparecen dentro de esos textos.
+  // Librarius Phone O V4 lee chino simplificado, japonés y coreano, y también las letras latinas, cifras y signos que aparecen dentro de esos textos.
   // Entrada de 32 px de alto, como los demás lectores.
-  const IDIOMAS_PHONE_O_V3 = new Set(['chi_sim', 'jpn', 'kor']);
+  const IDIOMAS_PHONE_O_V4 = new Set(['chi_sim', 'jpn', 'kor']);
   // Librarius Phone C V3 lee ruso (también con la ortografía anterior a 1918), ucraniano, bielorruso, búlgaro, serbio y macedonio.
   const IDIOMAS_PHONE_C_V3 = new Set(['rus', 'ukr', 'bel', 'bul', 'srp', 'mkd']);
   // Cada clave es el nombre público del modelo (los archivos de assets/modelos/ se llaman igual): nunca el código interno del entrenamiento.
-  const FAMILIAS = [['phone-o-v3', IDIOMAS_PHONE_O_V3], ['phone-c-v3', IDIOMAS_PHONE_C_V3], ['phone-e-v4', IDIOMAS_PHONE_E_V4]];
+  const FAMILIAS = [['phone-o-v4', IDIOMAS_PHONE_O_V4], ['phone-c-v3', IDIOMAS_PHONE_C_V3], ['phone-e-v4', IDIOMAS_PHONE_E_V4]];
   const familiasDe = (idiomas) => FAMILIAS.filter(([, s]) => (idiomas || []).some((i) => s.has(i))).map(([c]) => c);
   const MODELOS = {
     'phone-v6': { lector: 'librarius-phone-v6-int8.onnx', alfabeto: 'librarius-alfabeto-phone-v6.json', alto: 32 },
     'phone-e-v4': { lector: 'librarius-phone-e-v4-int8.onnx', alfabeto: 'librarius-alfabeto-phone-e-v4.json', alto: 32 },
     'phone-c-v3': { lector: 'librarius-phone-c-v3-int8.onnx', alfabeto: 'librarius-alfabeto-phone-c-v3.json', alto: 32 },
-    'phone-o-v3': { lector: 'librarius-phone-o-v3-int8.onnx', alfabeto: 'librarius-alfabeto-phone-o-v3.json', alto: 32 },
+    'phone-o-v4': { lector: 'librarius-phone-o-v4-int8.onnx', alfabeto: 'librarius-alfabeto-phone-o-v4.json', alto: 32 },
   };
   const LADO_MAXIMO = 3200;   // lado largo máximo de la página que se le pasa a Librarius (más no aporta: las líneas se reescalan a 24 o 32 px)
 
