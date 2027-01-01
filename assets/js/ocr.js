@@ -231,7 +231,7 @@
   // Los símbolos que Noto Sans no trae (flechas, fracciones, matemáticas, figuras…) van con Noto Sans Math o Symbols 2, también
   // copias propias y también cargadas solo si hacen falta.
   const RESPALDOS = ['noto-sans-math/3.000/NotoSansMath-Regular.ttf', 'noto-sans-symbols2/2.008/NotoSansSymbols2-Regular.ttf'];
-  const bytesRespaldo = [];
+  const bytesRespaldo = [], letrasRespaldo = [];
   const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
   let bytesNoto = null, cargaFontkit = null;
   function cargarScriptOcr(src) {
@@ -253,12 +253,13 @@
   }
 
   const letrasDe = (fuente) => fuente._letras || (fuente._letras = new Set(fuente.getCharacterSet()));
-  async function fuenteRespaldo(pdfNuevo, i) {
+  // null si la fuente no trae ese signo: se mira antes de incrustarla, porque pdf-lib guarda en el PDF toda fuente incrustada (0,5 MB cada una), se use o no
+  async function fuenteRespaldo(pdfNuevo, i, codigo) {
     const cargadas = pdfNuevo._fuentesRespaldo || (pdfNuevo._fuentesRespaldo = []);
-    if (!cargadas[i]) {
-      if (!bytesRespaldo[i]) bytesRespaldo[i] = await (await fetch(rutaVendor(RESPALDOS[i]))).arrayBuffer();
-      cargadas[i] = await pdfNuevo.embedFont(bytesRespaldo[i], { subset: false });
-    }
+    if (!bytesRespaldo[i]) bytesRespaldo[i] = await (await fetch(rutaVendor(RESPALDOS[i]))).arrayBuffer();
+    if (!letrasRespaldo[i]) letrasRespaldo[i] = new Set(window.fontkit.create(new Uint8Array(bytesRespaldo[i])).characterSet);
+    if (!letrasRespaldo[i].has(codigo)) return null;
+    if (!cargadas[i]) cargadas[i] = await pdfNuevo.embedFont(bytesRespaldo[i], { subset: false });
     return cargadas[i];
   }
 
@@ -269,10 +270,7 @@
     for (const c of texto) {
       const codigo = c.codePointAt(0);
       let fuente = letrasDe(principal).has(codigo) ? principal : null;
-      for (let i = 0; !fuente && i < RESPALDOS.length; i++) {
-        const otra = await fuenteRespaldo(pdfNuevo, i);
-        if (letrasDe(otra).has(codigo)) fuente = otra;
-      }
+      for (let i = 0; !fuente && i < RESPALDOS.length; i++) fuente = await fuenteRespaldo(pdfNuevo, i, codigo);
       if (!fuente) continue;
       const ultimo = tramos[tramos.length - 1];
       if (ultimo && ultimo.fuente === fuente) ultimo.texto += c; else tramos.push({ fuente, texto: c });

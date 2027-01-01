@@ -146,8 +146,9 @@
   const BASE = document.currentScript ? new URL('.', document.currentScript.src).href : new URL('assets/js/', location.href).href;
   const absoluta = (ruta) => new URL(ruta, location.href).href;
   // Versión en la dirección de los scripts: el sitio deja que el navegador los guarde horas, y una copia vieja
-  // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js.
-  const V = '?v=24';
+  // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js,
+  // y con ella la de este archivo en ocr-pdf.html y flujos-modulos.js (el mismo número; lo comprueba una prueba de probar-funciones.mjs).
+  const V = '?v=25';
 
   function cargarScript(src) {
     return new Promise((ok, mal) => {

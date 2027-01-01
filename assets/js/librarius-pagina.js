@@ -213,16 +213,17 @@
     const ini = formas.map((l) => eje[0] * l.centro[0] + eje[1] * l.centro[1] - l.largo / 2), fin = formas.map((l, i) => ini[i] + l.largo);
     const h = mediana(formas.map((l) => l.alto)), usadas = new Set();
     const cuantil = (v, q) => { const a = v.slice().sort((x, y) => x - y), k = q * (a.length - 1), i = Math.floor(k); return a[i] + ((a[i + 1] === undefined ? a[i] : a[i + 1]) - a[i]) * (k - i); };
+    // la vecina de la izquierda de cada línea (en su fila, con un espacio limpio entre las dos); -1 si no hay. Una sola vez: una tabla densa tiene miles de cajas
+    const vecina = ini.map((a, d) => {
+      let m = -1;
+      for (let i = 0; i < n; i++) if (Math.abs(cy[d] - cy[i]) <= 0.6 * h && fin[i] <= a - 0.6 * h && fin[i] >= a - 5 * h && (m < 0 || fin[i] > fin[m])) m = i;
+      return m;
+    });
     for (;;) {
       let mejor = null;
       for (const x of ini) {
         const der = [], izq = [];
-        for (let d = 0; d < n; d++) {
-          if (Math.abs(ini[d] - x) > 0.7 * h) continue;
-          let m = -1;
-          for (let i = 0; i < n; i++) if (Math.abs(cy[d] - cy[i]) <= 0.6 * h && fin[i] <= ini[d] - 0.6 * h && fin[i] >= ini[d] - 5 * h && (m < 0 || fin[i] > fin[m])) m = i;
-          if (m >= 0) { der.push(d); izq.push(m); }
-        }
+        for (let d = 0; d < n; d++) if (vecina[d] >= 0 && Math.abs(ini[d] - x) <= 0.7 * h) { der.push(d); izq.push(vecina[d]); }
         if (der.length < 8 || (mejor && der.length <= mejor.limpias)) continue;
         const g1 = cuantil(der.map((d) => ini[d]), 0.1), g0 = cuantil(izq.map((i) => fin[i]), 0.9);
         if (g1 - g0 < 0.6 * h) continue;
@@ -435,14 +436,15 @@
   }
 
   // Chino y japonés: un signo occidental pegado a un hanzi o kana se escribe en su forma de ancho completo («,» → «，»). En la imagen casi no se distinguen y decide
-  // el contexto. Una línea con hangul queda igual (el coreano usa los signos occidentales). No cambia el largo del texto: las posiciones de las palabras valen igual.
+  // el contexto. Una línea sin hanzi ni kana queda igual («(ver abajo):», «f(x);»), y también una con hangul (el coreano usa los signos occidentales). No cambia el largo del texto: las posiciones de las palabras valen igual.
   // Misma regla que Investigaciones/investigacion-ocr-ia/ia/versus/evaluacion/regla-puntuacion-cjk.py (leer_pagina.py da el texto sin ella).
   const CJK = '\\u3005\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff', CIERRE = '”’」』》〉）)】〕';
   const ANCHOS = { ',': '，', ';': '；', ':': '：', '!': '！', '?': '？' };
+  const CON_CJK = new RegExp(`[${CJK}]`);
   const SIGNO_CJK = new RegExp(`([${CJK}${CIERRE}])([,;:!?])(?=\\s*(?:[${CJK}“‘「『《〈（(【〔${CIERRE}]|$))`, 'g');
   const PAREN_CJK = new RegExp(`\\(([^()]*[${CJK}][^()]*)\\)`, 'g');
   function puntuacionAncha(t) {
-    if (/[\uac00-\ud7a3]/.test(t)) return t;
+    if (!CON_CJK.test(t) || /[\uac00-\ud7a3]/.test(t)) return t;
     return t.replace(SIGNO_CJK, (_, antes, s) => antes + ANCHOS[s]).replace(PAREN_CJK, '（$1）');
   }
 
