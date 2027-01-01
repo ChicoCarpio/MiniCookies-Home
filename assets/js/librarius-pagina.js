@@ -198,6 +198,55 @@
   }
 
   // ------------------------------------------------------------------ orden de lectura (corte recursivo X-Y)
+  // Espacios entre columnas que alguna línea cruza (el detector unió dos columnas en unas filas). Basta una línea que cruce para que ordenarLineas no separe las
+  // columnas y se mezcle la página. Solo vale un espacio que se ve limpio en 8 filas o más, con el principio de la columna derecha alineado, y que cruza como mucho el
+  // 35 % de ellas; las que solo se asoman al espacio se recortan. Igual que cortes_de_columnas de leer_pagina.py. -> { cortes: [[línea, x0, x1]], eje }
+  function cortesDeColumnas(formas) {
+    const n = formas.length, cortes = [];
+    if (n < 16) return { cortes, eje: null };
+    let txx = 0, txy = 0, tyy = 0;
+    for (const l of formas) { txx += l.largo * l.u[0] * l.u[0]; txy += l.largo * l.u[0] * l.u[1]; tyy += l.largo * l.u[1] * l.u[1]; }
+    const th = 0.5 * Math.atan2(2 * txy, txx - tyy);
+    let eje = [Math.cos(th), Math.sin(th)];
+    if (eje[0] < 0 || (Math.abs(eje[0]) < 1e-9 && eje[1] < 0)) eje = [-eje[0], -eje[1]];
+    const cy = formas.map((l) => -eje[1] * l.centro[0] + eje[0] * l.centro[1]);
+    const ini = formas.map((l) => eje[0] * l.centro[0] + eje[1] * l.centro[1] - l.largo / 2), fin = formas.map((l, i) => ini[i] + l.largo);
+    const h = mediana(formas.map((l) => l.alto)), usadas = new Set();
+    const cuantil = (v, q) => { const a = v.slice().sort((x, y) => x - y), k = q * (a.length - 1), i = Math.floor(k); return a[i] + ((a[i + 1] === undefined ? a[i] : a[i + 1]) - a[i]) * (k - i); };
+    for (;;) {
+      let mejor = null;
+      for (const x of ini) {
+        const der = [], izq = [];
+        for (let d = 0; d < n; d++) {
+          if (Math.abs(ini[d] - x) > 0.7 * h) continue;
+          let m = -1;
+          for (let i = 0; i < n; i++) if (Math.abs(cy[d] - cy[i]) <= 0.6 * h && fin[i] <= ini[d] - 0.6 * h && fin[i] >= ini[d] - 5 * h && (m < 0 || fin[i] > fin[m])) m = i;
+          if (m >= 0) { der.push(d); izq.push(m); }
+        }
+        if (der.length < 8 || (mejor && der.length <= mejor.limpias)) continue;
+        const g1 = cuantil(der.map((d) => ini[d]), 0.1), g0 = cuantil(izq.map((i) => fin[i]), 0.9);
+        if (g1 - g0 < 0.6 * h) continue;
+        const filas = der.map((d) => cy[d]).sort((a, b) => a - b), paso = mediana(filas.slice(1).map((y, i) => y - filas[i]));
+        const cruza = [];
+        for (let i = 0; i < n; i++) if (ini[i] < g0 - h && fin[i] > g1 + h && !usadas.has(i)) cruza.push(i);
+        cruza.sort((a, b) => cy[a] - cy[b]);
+        // se alarga por las filas seguidas de la columna derecha o que cruzan; un encabezado separado queda fuera
+        let arriba = filas[0], abajo = filas[filas.length - 1];
+        const seguidas = cy.filter((_, i) => ini[i] >= g0 - h).concat(cruza.map((i) => cy[i])).sort((a, b) => a - b);
+        for (const y of seguidas) if (abajo < y && y <= abajo + 1.5 * paso) abajo = y;
+        for (const y of seguidas.slice().reverse()) if (arriba - 1.5 * paso <= y && y < arriba) arriba = y;
+        const dentro = (i) => arriba <= cy[i] && cy[i] <= abajo, cruzan = cruza.filter(dentro);
+        if (!cruzan.length || cruzan.length > 0.35 * der.length) continue;
+        const asoman = [];
+        for (let i = 0; i < n; i++) if (dentro(i) && !cruza.includes(i) && ((ini[i] < g0 && g0 < fin[i]) || (ini[i] < g1 && g1 < fin[i]))) asoman.push(i);
+        mejor = { limpias: der.length, g0, g1, cruzan, asoman };
+      }
+      if (!mejor) return { cortes, eje };
+      for (const i of mejor.cruzan.concat(mejor.asoman)) cortes.push([i, mejor.g0, mejor.g1]);
+      mejor.cruzan.forEach((i) => usadas.add(i));
+    }
+  }
+
   function ordenarLineas(lineas, giro) {
     const c = Math.cos(-giro), s = Math.sin(-giro);
     const centros = lineas.map((l) => [c * l.centro[0] - s * l.centro[1], s * l.centro[0] + c * l.centro[1]]);
@@ -280,14 +329,26 @@
     }
     const grupos = new Map();
     nubes.forEach((n, i) => { const r = raiz(i); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(n); });
-    const lineas = [];
+    const lineas = [], puntos = [], sirve = (l) => !(l.largo < 2.0 * l.alto || l.alto < 3);
     for (const lista of grupos.values()) {
-      const fm = lista.length > 1 ? forma([].concat(...lista.map((n) => n.px)), [].concat(...lista.map((n) => n.py)), f) : forma(lista[0].px, lista[0].py, f);
-      if (fm.largo < 2.0 * fm.alto || fm.alto < 3) continue;
-      const px = [].concat(...lista.map((n) => n.px)), py = [].concat(...lista.map((n) => n.py)), curva = curvaDeLinea(px, py, fm, f);
-      if (curva) fm.curva = curva;
-      lineas.push(fm);
+      const px = [].concat(...lista.map((n) => n.px)), py = [].concat(...lista.map((n) => n.py)), fm = forma(px, py, f);
+      if (sirve(fm)) { lineas.push(fm); puntos.push([px, py]); }
     }
+    if (!lado) {                                       // líneas que unen dos columnas: se parten en el espacio que las separa (lo que cae en él se descarta)
+      const { cortes, eje } = cortesDeColumnas(lineas);
+      for (const [i, x0, x1] of cortes) {
+        const [px, py] = puntos[i], partes = [[[], []], [[], []]];
+        for (let k = 0; k < px.length; k++) {
+          const t = px[k] * eje[0] + py[k] * eje[1], q = t <= x0 ? partes[0] : t >= x1 ? partes[1] : null;
+          if (q) { q[0].push(px[k]); q[1].push(py[k]); }
+        }
+        const buenas = partes.filter((q) => q[0].length >= 12), formasNuevas = buenas.map((q) => forma(q[0], q[1], f));
+        if (!buenas.length || !formasNuevas.every(sirve)) continue;
+        lineas[i] = formasNuevas[0]; puntos[i] = buenas[0];
+        if (buenas.length > 1) { lineas.push(formasNuevas[1]); puntos.push(buenas[1]); }
+      }
+    }
+    lineas.forEach((fm, i) => { const curva = curvaDeLinea(puntos[i][0], puntos[i][1], fm, f); if (curva) fm.curva = curva; });
     marca(tiempos, 'componentes', t0);
     return lineas;
   }
@@ -589,7 +650,7 @@
 
   global.LibrariusPagina = {
     crear,
-    _nucleo: { puntuacionAncha, contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
+    _nucleo: { puntuacionAncha, cortesDeColumnas, contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
     _interno: { redimensionar, componentes, forma, curvaDeLinea, ordenarLineas, girarPagina, percentil, redondearPar },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

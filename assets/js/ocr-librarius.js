@@ -1,5 +1,5 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V6, Phone E V4, Phone C V3 y Phone O V4, con Versus Phone V4),
+// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V6, Phone E V4, Phone C V3 y Phone O V4, con Versus Phone V5),
 // el motor de OCR del sitio (ocr.js). Corre en hilos de trabajo (Web Workers) con onnxruntime-web: el documento no sale del equipo.
 //
 //   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 32 idiomas; una mezcla de grupos usa varios modelos)
@@ -147,7 +147,7 @@
   const absoluta = (ruta) => new URL(ruta, location.href).href;
   // Versión en la dirección de los scripts: el sitio deja que el navegador los guarde horas, y una copia vieja
   // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js.
-  const V = '?v=21';
+  const V = '?v=22';
 
   function cargarScript(src) {
     return new Promise((ok, mal) => {
@@ -174,7 +174,7 @@
         rutaOrt: absoluta(rutaVendor('onnxruntime-web/1.20.1/')),
         rutaPagina: BASE + 'librarius-pagina.js' + V,
         rutaHilo: BASE + 'librarius-hilo.js',
-        modeloVersus: BASE + '../modelos/versus-phone-v4.onnx' + V,
+        modeloVersus: BASE + '../modelos/versus-phone-v5.onnx' + V,
         modeloLibrarius: BASE + '../modelos/' + MODELOS[clave].lector + V,
         alfabeto,
         opciones: { alto: MODELOS[clave].alto },
