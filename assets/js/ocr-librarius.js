@@ -1,12 +1,12 @@
 /*! © 2026 Daniels Torres Solano (Mini Cookies). Todos los derechos reservados. Código fuente bajo la Licencia de Código Fuente de Mini Cookies: https://www.minicookies.net/terminos#codigo-fuente */
-// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V5, Phone E V3, Phone C V2 y Phone O V3, con Versus Phone V4),
+// Librarius: el lector de texto con IA propia de Mini Cookies (Librarius Phone V6, Phone E V4, Phone C V3 y Phone O V4, con Versus Phone V5),
 // el motor de OCR del sitio (ocr.js). Corre en hilos de trabajo (Web Workers) con onnxruntime-web: el documento no sale del equipo.
 //
 //   OcrLibrarius.soportaIdiomas(['spa', 'rus'])   -> boolean (cualquier combinación de los 32 idiomas; una mezcla de grupos usa varios modelos)
 //   const motor = await OcrLibrarius.crear(['spa', 'swe'], { estructura: true })   -> { leerPagina(canvas), cerrar() }   (rechaza si el navegador no puede)
 //        `estructura: true` suma Dispositor Phone V1: el texto sale por párrafos y en orden de bloques, y leerPagina devuelve además `bloques: [{ clase, texto }]`.
-//        Con chino, japonés o coreano usa Librarius Phone O V3; con cirílico, Librarius Phone C V2; con algún idioma de IDIOMAS_PHONE_E_V3,
-//        Librarius Phone E V3 (23 idiomas); con solo los seis de Librarius Phone V5, ese. Cada modelo trae el alfabeto de los seis primeros;
+//        Con chino, japonés o coreano usa Librarius Phone O V4; con cirílico, Librarius Phone C V3; con algún idioma de IDIOMAS_PHONE_E_V4,
+//        Librarius Phone E V4 (23 idiomas); con solo los seis de Librarius Phone V6, ese. Cada modelo trae el alfabeto de los seis primeros;
 //        todos leen además los signos nuevos (₡ y otras monedas, casillas, viñetas, flechas, fracciones).
 //   const r = await motor.leerPagina(canvas)      -> { texto, palabras: [{ texto, x, y, ancho, alto, angulo }] }
 //        x, y: esquina inferior izquierda de la palabra sobre la línea base, en píxeles del canvas (y hacia abajo);
@@ -16,31 +16,31 @@
 (function () {
   'use strict';
   const IDIOMAS = new Set(['spa', 'eng', 'por', 'fra', 'deu', 'ita']);
-  // Librarius Phone E V3 lee estos 17 además de los seis anteriores (códigos de idioma ISO 639-2, los de ocr-pdf.html).
-  const IDIOMAS_PHONE_E_V3 = new Set(['nld', 'swe', 'dan', 'nor', 'fin', 'pol', 'ces', 'slk', 'hun', 'ron', 'tur', 'cat', 'hrv', 'slv', 'lit', 'lav', 'est']);
-  // Librarius Phone O V3 lee chino simplificado, japonés y coreano, y también las letras latinas, cifras y signos que aparecen dentro de esos textos.
-  // Entrada de 32 px de alto (los demás, 24).
-  const IDIOMAS_PHONE_O_V3 = new Set(['chi_sim', 'jpn', 'kor']);
-  // Librarius Phone C V2 lee ruso (también con la ortografía anterior a 1918), ucraniano, bielorruso, búlgaro, serbio y macedonio.
-  const IDIOMAS_PHONE_C_V2 = new Set(['rus', 'ukr', 'bel', 'bul', 'srp', 'mkd']);
+  // Librarius Phone E V4 lee estos 17 además de los seis anteriores (códigos de idioma ISO 639-2, los de ocr-pdf.html).
+  const IDIOMAS_PHONE_E_V4 = new Set(['nld', 'swe', 'dan', 'nor', 'fin', 'pol', 'ces', 'slk', 'hun', 'ron', 'tur', 'cat', 'hrv', 'slv', 'lit', 'lav', 'est']);
+  // Librarius Phone O V4 lee chino simplificado, japonés y coreano, y también las letras latinas, cifras y signos que aparecen dentro de esos textos.
+  // Entrada de 32 px de alto, como los demás lectores.
+  const IDIOMAS_PHONE_O_V4 = new Set(['chi_sim', 'jpn', 'kor']);
+  // Librarius Phone C V3 lee ruso (también con la ortografía anterior a 1918), ucraniano, bielorruso, búlgaro, serbio y macedonio.
+  const IDIOMAS_PHONE_C_V3 = new Set(['rus', 'ukr', 'bel', 'bul', 'srp', 'mkd']);
   // Cada clave es el nombre público del modelo (los archivos de assets/modelos/ se llaman igual): nunca el código interno del entrenamiento.
-  const FAMILIAS = [['phone-o-v3', IDIOMAS_PHONE_O_V3], ['phone-c-v2', IDIOMAS_PHONE_C_V2], ['phone-e-v3', IDIOMAS_PHONE_E_V3]];
+  const FAMILIAS = [['phone-o-v4', IDIOMAS_PHONE_O_V4], ['phone-c-v3', IDIOMAS_PHONE_C_V3], ['phone-e-v4', IDIOMAS_PHONE_E_V4]];
   const familiasDe = (idiomas) => FAMILIAS.filter(([, s]) => (idiomas || []).some((i) => s.has(i))).map(([c]) => c);
   const MODELOS = {
-    'phone-v5': { lector: 'librarius-phone-v5-int8.onnx', alfabeto: 'librarius-alfabeto-phone-v5.json', alto: 24 },
-    'phone-e-v3': { lector: 'librarius-phone-e-v3-int8.onnx', alfabeto: 'librarius-alfabeto-phone-e-v3.json', alto: 24 },
-    'phone-c-v2': { lector: 'librarius-phone-c-v2-int8.onnx', alfabeto: 'librarius-alfabeto-phone-c-v2.json', alto: 24 },
-    'phone-o-v3': { lector: 'librarius-phone-o-v3-int8.onnx', alfabeto: 'librarius-alfabeto-phone-o-v3.json', alto: 32 },
+    'phone-v6': { lector: 'librarius-phone-v6-int8.onnx', alfabeto: 'librarius-alfabeto-phone-v6.json', alto: 32 },
+    'phone-e-v4': { lector: 'librarius-phone-e-v4-int8.onnx', alfabeto: 'librarius-alfabeto-phone-e-v4.json', alto: 32 },
+    'phone-c-v3': { lector: 'librarius-phone-c-v3-int8.onnx', alfabeto: 'librarius-alfabeto-phone-c-v3.json', alto: 32 },
+    'phone-o-v4': { lector: 'librarius-phone-o-v4-int8.onnx', alfabeto: 'librarius-alfabeto-phone-o-v4.json', alto: 32 },
   };
   const LADO_MAXIMO = 3200;   // lado largo máximo de la página que se le pasa a Librarius (más no aporta: las líneas se reescalan a 24 o 32 px)
 
   // Cualquier combinación de los 32 idiomas: los seis primeros van con cualquier modelo (todos traen su alfabeto) y una mezcla de
   // grupos (p. ej. ruso y polaco, o japonés y ruso) se lee con un modelo por grupo y se elige, línea por línea, la lectura más segura.
-  // Si se pidió alguno de los seis primeros junto con otro grupo, también lee Phone V5: es el mejor en esos seis.
+  // Si se pidió alguno de los seis primeros junto con otro grupo, también lee Phone V6: es el mejor en esos seis.
   const soportaIdiomas = (idiomas) => idiomas.length > 0 && idiomas.every((i) => IDIOMAS.has(i) || FAMILIAS.some(([, s]) => s.has(i)));
   const modelosPara = (idiomas) => {
     const f = familiasDe(idiomas);
-    return !f.length ? ['phone-v5'] : (idiomas || []).some((i) => IDIOMAS.has(i)) ? ['phone-v5', ...f] : f;
+    return !f.length ? ['phone-v6'] : (idiomas || []).some((i) => IDIOMAS.has(i)) ? ['phone-v6', ...f] : f;
   };
   const enIngles = () => /^en/i.test(document.documentElement.lang || '');
 
@@ -146,8 +146,9 @@
   const BASE = document.currentScript ? new URL('.', document.currentScript.src).href : new URL('assets/js/', location.href).href;
   const absoluta = (ruta) => new URL(ruta, location.href).href;
   // Versión en la dirección de los scripts: el sitio deja que el navegador los guarde horas, y una copia vieja
-  // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js.
-  const V = '?v=20';
+  // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js,
+  // y con ella la de este archivo en ocr-pdf.html y flujos-modulos.js (el mismo número; lo comprueba una prueba de probar-funciones.mjs).
+  const V = '?v=26';
 
   function cargarScript(src) {
     return new Promise((ok, mal) => {
@@ -158,7 +159,7 @@
     });
   }
 
-  const promesasCarga = {}, motores = {};      // carga por modelo ('phone-v5', 'phone-e-v3'…) y motor por combinación de modelos
+  const promesasCarga = {}, motores = {};      // carga por modelo ('phone-v6', 'phone-e-v4'…) y motor por combinación de modelos
   const alfabetos = {};                        // letras que conoce cada modelo (Set), para combinar lecturas
   // Las páginas pasan de a una por el único lector: su detector guarda la página que está leyendo, y Flujos pide varias a la vez.
   let fila = Promise.resolve();
@@ -174,7 +175,7 @@
         rutaOrt: absoluta(rutaVendor('onnxruntime-web/1.20.1/')),
         rutaPagina: BASE + 'librarius-pagina.js' + V,
         rutaHilo: BASE + 'librarius-hilo.js',
-        modeloVersus: BASE + '../modelos/versus-phone-v4.onnx' + V,
+        modeloVersus: BASE + '../modelos/versus-phone-v5.onnx' + V,
         modeloLibrarius: BASE + '../modelos/' + MODELOS[clave].lector + V,
         alfabeto,
         opciones: { alto: MODELOS[clave].alto },

@@ -228,6 +228,10 @@
   // La fuente estándar del PDF (Helvetica, WinAnsi) no tiene cirílico ni griego: esas palabras van con Noto Sans (copia propia en
   // vendor/, la misma de html-a-pdf.js), que se carga solo si una página la necesita. Chino, japonés y coreano no tienen fuente en el
   // sitio: esas palabras quedan en el .txt pero no en la capa de texto del PDF.
+  // Los símbolos que Noto Sans no trae (flechas, fracciones, matemáticas, figuras…) van con Noto Sans Math o Symbols 2, también
+  // copias propias y también cargadas solo si hacen falta.
+  const RESPALDOS = ['noto-sans-math/3.000/NotoSansMath-Regular.ttf', 'noto-sans-symbols2/2.008/NotoSansSymbols2-Regular.ttf'];
+  const bytesRespaldo = [], letrasRespaldo = [];
   const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
   let bytesNoto = null, cargaFontkit = null;
   function cargarScriptOcr(src) {
@@ -248,6 +252,32 @@
     return pdfNuevo._fuenteOcrUnicode;
   }
 
+  const letrasDe = (fuente) => fuente._letras || (fuente._letras = new Set(fuente.getCharacterSet()));
+  // null si la fuente no trae ese signo: se mira antes de incrustarla, porque pdf-lib guarda en el PDF toda fuente incrustada (0,5 MB cada una), se use o no
+  async function fuenteRespaldo(pdfNuevo, i, codigo) {
+    const cargadas = pdfNuevo._fuentesRespaldo || (pdfNuevo._fuentesRespaldo = []);
+    if (!bytesRespaldo[i]) bytesRespaldo[i] = await (await fetch(rutaVendor(RESPALDOS[i]))).arrayBuffer();
+    if (!letrasRespaldo[i]) letrasRespaldo[i] = new Set(window.fontkit.create(new Uint8Array(bytesRespaldo[i])).characterSet);
+    if (!letrasRespaldo[i].has(codigo)) return null;
+    if (!cargadas[i]) cargadas[i] = await pdfNuevo.embedFont(bytesRespaldo[i], { subset: false });
+    return cargadas[i];
+  }
+
+  // La palabra partida en tramos, cada uno con la primera fuente que trae sus signos (Noto Sans y, si no, las de respaldo). Lo que
+  // ninguna trae se quita de la capa de texto (queda en el .txt): si no, el PDF guardaría un carácter vacío en su lugar.
+  async function tramosUnicode(pdfNuevo, texto) {
+    const principal = await fuenteUnicode(pdfNuevo), tramos = [];
+    for (const c of texto) {
+      const codigo = c.codePointAt(0);
+      let fuente = letrasDe(principal).has(codigo) ? principal : null;
+      for (let i = 0; !fuente && i < RESPALDOS.length; i++) fuente = await fuenteRespaldo(pdfNuevo, i, codigo);
+      if (!fuente) continue;
+      const ultimo = tramos[tramos.length - 1];
+      if (ultimo && ultimo.fuente === fuente) ultimo.texto += c; else tramos.push({ fuente, texto: c });
+    }
+    return tramos;
+  }
+
   // Reconoce una página y la agrega a pdfNuevo: la imagen y encima el texto invisible (seleccionable y buscable), una palabra por vez,
   // con la caja repartida dentro de su línea y la inclinación de la línea. Devuelve el texto reconocido.
   async function agregarPagina(pdfNuevo, worker, { canvas, escala }) {
@@ -264,35 +294,34 @@
     if (!pdfNuevo._fuenteOcr) pdfNuevo._fuenteOcr = await pdfNuevo.embedFont(PDFLib.StandardFonts.Helvetica);
     for (const p of r.palabras) {
       if (CJK.test(p.texto)) continue;
-      let fuente = pdfNuevo._fuenteOcr, texto = p.texto, ancho1;
-      try { ancho1 = fuente.widthOfTextAtSize(texto, 1); } catch (e) {
-        // Fuera de WinAnsi (cirílico, griego, signos): Noto Sans; si tampoco puede, la letra base o se omite.
+      let tramos = [{ fuente: pdfNuevo._fuenteOcr, texto: p.texto }];
+      try { pdfNuevo._fuenteOcr.widthOfTextAtSize(p.texto, 1); } catch (e) {
+        // Fuera de WinAnsi (cirílico, griego, signos): fuentes Noto; si tampoco se puede, la letra base o se omite.
         try {
-          fuente = await fuenteUnicode(pdfNuevo);
-          // Noto Sans tampoco trae todos los signos (casillas, estrellas…): esos se quitan de la capa de texto (quedan en el .txt);
-          // si no, el PDF guarda un carácter vacío en su lugar.
-          if (!pdfNuevo._letrasNoto) pdfNuevo._letrasNoto = new Set(fuente.getCharacterSet());
-          texto = [...texto].filter((c) => pdfNuevo._letrasNoto.has(c.codePointAt(0))).join('');
-          if (!texto) continue;
-          ancho1 = fuente.widthOfTextAtSize(texto, 1);
+          tramos = await tramosUnicode(pdfNuevo, p.texto);
         } catch (e2) {
-          fuente = pdfNuevo._fuenteOcr;
-          texto = texto.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^ -~]/g, '');
-          if (!texto) continue;
-          try { ancho1 = fuente.widthOfTextAtSize(texto, 1); } catch (e3) { continue; }
+          tramos = [{ fuente: pdfNuevo._fuenteOcr, texto: p.texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^ -~]/g, '') }];
         }
       }
-      if (!(ancho1 > 0)) continue;
+      let anchos;
+      try { anchos = tramos.map((t) => t.fuente.widthOfTextAtSize(t.texto, 1)); } catch (e3) { continue; }
+      const total = anchos.reduce((s, x) => s + x, 0);
+      if (!(total > 0)) continue;
       // Tamaño que hace que el texto invisible mida lo mismo de ancho que la palabra de la imagen (sin pasar de su alto).
-      const tamano = Math.min(p.ancho / escala / ancho1, p.alto / escala);
+      const tamano = Math.min(p.ancho / escala / total, p.alto / escala);
       if (!(tamano > 0)) continue;
-      try {
-        paginaNueva.drawText(texto, {
-          x: p.x / escala, y: altoPagina - p.y / escala, size: tamano, font: fuente,
-          rotate: PDFLib.degrees(p.angulo), color: PDFLib.rgb(0, 0, 0), opacity: 0,
-        });
-      } catch (errorTexto) {
-        console.warn('No se pudo dibujar una palabra del OCR:', texto, errorTexto);
+      const giro = p.angulo * Math.PI / 180;
+      let avance = 0;
+      for (let i = 0; i < tramos.length; i++) {
+        try {
+          paginaNueva.drawText(tramos[i].texto, {
+            x: p.x / escala + avance * Math.cos(giro), y: altoPagina - p.y / escala + avance * Math.sin(giro), size: tamano, font: tramos[i].fuente,
+            rotate: PDFLib.degrees(p.angulo), color: PDFLib.rgb(0, 0, 0), opacity: 0,
+          });
+        } catch (errorTexto) {
+          console.warn('No se pudo dibujar una palabra del OCR:', tramos[i].texto, errorTexto);
+        }
+        avance += anchos[i] * tamano;
       }
     }
     return r.texto || '';

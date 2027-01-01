@@ -198,6 +198,85 @@
   }
 
   // ------------------------------------------------------------------ orden de lectura (corte recursivo X-Y)
+  // Espacios entre columnas que alguna línea cruza (el detector unió dos columnas en unas filas). Basta una línea que cruce para que ordenarLineas no separe las
+  // columnas y se mezcle la página. Solo vale un espacio que se ve limpio en 8 filas o más, con el principio de la columna derecha alineado, y que cruza como mucho el
+  // 35 % de ellas; las que solo se asoman al espacio se recortan. Igual que cortes_de_columnas de leer_pagina.py. -> { cortes: [[línea, x0, x1]], eje }
+  function cortesDeColumnas(formas) {
+    const n = formas.length, cortes = [];
+    if (n < 16) return { cortes, eje: null };
+    let txx = 0, txy = 0, tyy = 0;
+    for (const l of formas) { txx += l.largo * l.u[0] * l.u[0]; txy += l.largo * l.u[0] * l.u[1]; tyy += l.largo * l.u[1] * l.u[1]; }
+    const th = 0.5 * Math.atan2(2 * txy, txx - tyy);
+    let eje = [Math.cos(th), Math.sin(th)];
+    if (eje[0] < 0 || (Math.abs(eje[0]) < 1e-9 && eje[1] < 0)) eje = [-eje[0], -eje[1]];
+    const cy = formas.map((l) => -eje[1] * l.centro[0] + eje[0] * l.centro[1]);
+    const ini = formas.map((l) => eje[0] * l.centro[0] + eje[1] * l.centro[1] - l.largo / 2), fin = formas.map((l, i) => ini[i] + l.largo);
+    const h = mediana(formas.map((l) => l.alto)), usadas = new Set();
+    const cuantil = (v, q) => { const a = v.slice().sort((x, y) => x - y), k = q * (a.length - 1), i = Math.floor(k); return a[i] + ((a[i + 1] === undefined ? a[i] : a[i + 1]) - a[i]) * (k - i); };
+    // la vecina de la izquierda de cada línea (en su fila, con un espacio limpio entre las dos); -1 si no hay. Una sola vez: una tabla densa tiene miles de cajas
+    const vecina = ini.map((a, d) => {
+      let m = -1;
+      for (let i = 0; i < n; i++) if (Math.abs(cy[d] - cy[i]) <= 0.6 * h && fin[i] <= a - 0.6 * h && fin[i] >= a - 5 * h && (m < 0 || fin[i] > fin[m])) m = i;
+      return m;
+    });
+    for (;;) {
+      let mejor = null;
+      for (const x of ini) {
+        const der = [], izq = [];
+        for (let d = 0; d < n; d++) if (vecina[d] >= 0 && Math.abs(ini[d] - x) <= 0.7 * h) { der.push(d); izq.push(vecina[d]); }
+        if (der.length < 8 || (mejor && der.length <= mejor.limpias)) continue;
+        const g1 = cuantil(der.map((d) => ini[d]), 0.1), g0 = cuantil(izq.map((i) => fin[i]), 0.9);
+        if (g1 - g0 < 0.6 * h) continue;
+        const filas = der.map((d) => cy[d]).sort((a, b) => a - b), paso = mediana(filas.slice(1).map((y, i) => y - filas[i]));
+        const cruza = [];
+        for (let i = 0; i < n; i++) if (ini[i] < g0 - h && fin[i] > g1 + h && !usadas.has(i)) cruza.push(i);
+        cruza.sort((a, b) => cy[a] - cy[b]);
+        // se alarga por las filas seguidas de la columna derecha o que cruzan; un encabezado separado queda fuera
+        let arriba = filas[0], abajo = filas[filas.length - 1];
+        const seguidas = cy.filter((_, i) => ini[i] >= g0 - h).concat(cruza.map((i) => cy[i])).sort((a, b) => a - b);
+        for (const y of seguidas) if (abajo < y && y <= abajo + 1.5 * paso) abajo = y;
+        for (const y of seguidas.slice().reverse()) if (arriba - 1.5 * paso <= y && y < arriba) arriba = y;
+        const dentro = (i) => arriba <= cy[i] && cy[i] <= abajo, cruzan = cruza.filter(dentro);
+        const asoman = [];
+        for (let i = 0; i < n; i++) if (dentro(i) && !cruza.includes(i) && !usadas.has(i) && ((ini[i] < g0 && g0 < fin[i]) || (ini[i] < g1 && g1 < fin[i]))) asoman.push(i);
+        // lo que queda del espacio con lo que se asoma: si ya no alcanza para que ordenarLineas separe las columnas, se corta aunque ninguna línea cruce entera
+        const queda = Math.min(g1, ...asoman.filter((i) => ini[i] > g0).map((i) => ini[i])) - Math.max(g0, ...asoman.filter((i) => fin[i] < g1).map((i) => fin[i]));
+        if (!(cruzan.length || queda < 0.6 * h || asoman.some((i) => ini[i] < g0 && fin[i] > g1)) || cruzan.length > 0.35 * der.length) continue;
+        mejor = { limpias: der.length, g0, g1, cruzan, asoman };
+      }
+      if (!mejor) return { cortes, eje };
+      for (const i of mejor.cruzan.concat(mejor.asoman)) cortes.push([i, mejor.g0, mejor.g1]);
+      mejor.cruzan.concat(mejor.asoman).forEach((i) => usadas.add(i));
+    }
+  }
+
+  // ¿La línea tiene letras dentro del espacio x0..x1 (en `eje`)? Entonces es una línea que de verdad ocupa las dos columnas y partirla le borraría texto. Cuenta las columnas
+  // de píxeles con tinta: un filete vertical o una mancha ocupan poco; las letras, más del 35 %. Una columna
+  // pintada de arriba abajo es fondo oscuro o la sombra del lomo. Los 0,6 altos junto a cada borde no cuentan: el margen del recorte ya los cubre. Igual que letras_en_el_espacio
+  // de leer_pagina.py.
+  function letrasEnElEspacio(gris, w, h, l, x0, x1, eje) {
+    const signo = l.u[0] * eje[0] + l.u[1] * eje[1] >= 0 ? 1 : -1, ux = signo * l.u[0], uy = signo * l.u[1], vx = -eje[1], vy = eje[0];
+    const [cx, cy] = l.centro, tc = cx * eje[0] + cy * eje[1];
+    const pixel = (t, j) => {
+      const s = (j / 12 - 0.5) * 1.8 * l.alto, x = Math.floor(cx + (t - tc) * ux + s * vx + 0.5), y = Math.floor(cy + (t - tc) * uy + s * vy + 0.5);
+      return gris[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+    };
+    const ini = tc - l.largo / 2, fin = tc + l.largo / 2, a = Math.max(x0 + 0.6 * l.alto, ini), b = Math.min(x1 - 0.6 * l.alto, fin);
+    if (b - a < 3) return false;
+    const todo = [];
+    for (let k = 0, n = Math.ceil((fin - ini) / 2); k < n; k++) for (let j = 0; j < 13; j++) todo.push(pixel(ini + 2 * k, j));
+    todo.sort((x, y) => x - y);
+    const bajo = todo[Math.trunc(0.05 * (todo.length - 1))], medio = todo[todo.length >> 1], alta = todo[Math.trunc(0.95 * (todo.length - 1))], corte = (bajo + alta) / 2;
+    const n = Math.ceil(b - a);
+    let conTinta = 0;
+    for (let k = 0; k < n; k++) {
+      let m = 0;
+      for (let j = 0; j < 13; j++) { const g = pixel(a + k, j); if (medio >= corte ? g < corte : g > corte) m++; }
+      if (m >= 2 && m <= 11) conTinta++;
+    }
+    return conTinta / n > 0.35;
+  }
+
   function ordenarLineas(lineas, giro) {
     const c = Math.cos(-giro), s = Math.sin(-giro);
     const centros = lineas.map((l) => [c * l.centro[0] - s * l.centro[1], s * l.centro[0] + c * l.centro[1]]);
@@ -280,14 +359,32 @@
     }
     const grupos = new Map();
     nubes.forEach((n, i) => { const r = raiz(i); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(n); });
-    const lineas = [];
+    const lineas = [], puntos = [], sirve = (l) => !(l.largo < 2.0 * l.alto || l.alto < 3);
     for (const lista of grupos.values()) {
-      const fm = lista.length > 1 ? forma([].concat(...lista.map((n) => n.px)), [].concat(...lista.map((n) => n.py)), f) : forma(lista[0].px, lista[0].py, f);
-      if (fm.largo < 2.0 * fm.alto || fm.alto < 3) continue;
-      const px = [].concat(...lista.map((n) => n.px)), py = [].concat(...lista.map((n) => n.py)), curva = curvaDeLinea(px, py, fm, f);
-      if (curva) fm.curva = curva;
-      lineas.push(fm);
+      const px = [].concat(...lista.map((n) => n.px)), py = [].concat(...lista.map((n) => n.py)), fm = forma(px, py, f);
+      if (sirve(fm)) { lineas.push(fm); puntos.push([px, py]); }
     }
+    if (!lado) {                                       // líneas que unen dos columnas: se parten en el espacio que las separa (lo que cae en él se descarta)
+      const enteras = new Set();                       // líneas con letras en el espacio: no se parten
+      for (let vuelta = 0, hubo = true; hubo && vuelta < 4; vuelta++) {      // otra vuelta sobre los trozos nuevos: con tres columnas o más hay más de un espacio
+        hubo = false;
+        const { cortes, eje } = cortesDeColumnas(lineas);
+        for (const [i, x0, x1] of cortes) {
+          if (enteras.has(i)) continue;
+          if (letrasEnElEspacio(gris, w, h, lineas[i], x0, x1, eje)) { enteras.add(i); continue; }
+          const [px, py] = puntos[i], partes = [[[], []], [[], []]];
+          for (let k = 0; k < px.length; k++) {
+            const t = px[k] * eje[0] + py[k] * eje[1], q = t <= x0 ? partes[0] : t >= x1 ? partes[1] : null;
+            if (q) { q[0].push(px[k]); q[1].push(py[k]); }
+          }
+          const buenas = partes.filter((q) => q[0].length >= 12), formasNuevas = buenas.map((q) => forma(q[0], q[1], f));
+          if (!buenas.length || !formasNuevas.every(sirve)) continue;
+          lineas[i] = formasNuevas[0]; puntos[i] = buenas[0];
+          if (buenas.length > 1) { lineas.push(formasNuevas[1]); puntos.push(buenas[1]); hubo = true; }
+        }
+      }
+    }
+    lineas.forEach((fm, i) => { const curva = curvaDeLinea(puntos[i][0], puntos[i][1], fm, f); if (curva) fm.curva = curva; });
     marca(tiempos, 'componentes', t0);
     return lineas;
   }
@@ -371,6 +468,19 @@
     return { px, ancho: nw };
   }
 
+  // Chino y japonés: un signo occidental pegado a un hanzi o kana se escribe en su forma de ancho completo («,» → «，»). En la imagen casi no se distinguen y decide
+  // el contexto. Una línea sin hanzi ni kana queda igual («(ver abajo):», «f(x);»), y también una con hangul (el coreano usa los signos occidentales). No cambia el largo del texto: las posiciones de las palabras valen igual.
+  // Misma regla que Investigaciones/investigacion-ocr-ia/ia/versus/evaluacion/regla-puntuacion-cjk.py (leer_pagina.py da el texto sin ella).
+  const CJK = '\\u3005\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff', CIERRE = '”’」』》〉）)】〕';
+  const ANCHOS = { ',': '，', ';': '；', ':': '：', '!': '！', '?': '？' };
+  const CON_CJK = new RegExp(`[${CJK}]`);
+  const SIGNO_CJK = new RegExp(`([${CJK}${CIERRE}])([,;:!?])(?=\\s*(?:[${CJK}“‘「『《〈（(【〔${CIERRE}]|$))`, 'g');
+  const PAREN_CJK = new RegExp(`\\(([^()]*[${CJK}][^()]*)\\)`, 'g');
+  function puntuacionAncha(t) {
+    if (!CON_CJK.test(t) || /[\uac00-\ud7a3]/.test(t)) return t;
+    return t.replace(SIGNO_CJK, (_, antes, s) => antes + ANCHOS[s]).replace(PAREN_CJK, '（$1）');
+  }
+
   // ctx: { ort, librarius, alfabeto, alto }; r = { px, ancho }  ->  { texto, seguridad }
   async function leerRecorte(ctx, r, tiempos) {
     const { ort, librarius, alfabeto, alto } = ctx;
@@ -401,7 +511,7 @@
       tiempos.lector = (tiempos.lector || 0) + (t2 - t1);
       tiempos.decodificar = (tiempos.decodificar || 0) + (performance.now() - t2);
     }
-    return { texto, seguridad: nNoBlanco ? suma / nNoBlanco : 0 };
+    return { texto: puntuacionAncha(texto), seguridad: nNoBlanco ? suma / nNoBlanco : 0 };
   }
 
   // ------------------------------------------------------------------ títulos y letras grandes (como _letras_grandes de leer_pagina.py)
@@ -577,7 +687,7 @@
 
   global.LibrariusPagina = {
     crear,
-    _nucleo: { contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
+    _nucleo: { puntuacionAncha, cortesDeColumnas, letrasEnElEspacio, contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
     _interno: { redimensionar, componentes, forma, curvaDeLinea, ordenarLineas, girarPagina, percentil, redondearPar },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
