@@ -236,14 +236,16 @@
         for (const y of seguidas) if (abajo < y && y <= abajo + 1.5 * paso) abajo = y;
         for (const y of seguidas.slice().reverse()) if (arriba - 1.5 * paso <= y && y < arriba) arriba = y;
         const dentro = (i) => arriba <= cy[i] && cy[i] <= abajo, cruzan = cruza.filter(dentro);
-        if (!cruzan.length || cruzan.length > 0.35 * der.length) continue;
         const asoman = [];
-        for (let i = 0; i < n; i++) if (dentro(i) && !cruza.includes(i) && ((ini[i] < g0 && g0 < fin[i]) || (ini[i] < g1 && g1 < fin[i]))) asoman.push(i);
+        for (let i = 0; i < n; i++) if (dentro(i) && !cruza.includes(i) && !usadas.has(i) && ((ini[i] < g0 && g0 < fin[i]) || (ini[i] < g1 && g1 < fin[i]))) asoman.push(i);
+        // lo que queda del espacio con lo que se asoma: si ya no alcanza para que ordenarLineas separe las columnas, se corta aunque ninguna línea cruce entera
+        const queda = Math.min(g1, ...asoman.filter((i) => ini[i] > g0).map((i) => ini[i])) - Math.max(g0, ...asoman.filter((i) => fin[i] < g1).map((i) => fin[i]));
+        if (!(cruzan.length || queda < 0.6 * h || asoman.some((i) => ini[i] < g0 && fin[i] > g1)) || cruzan.length > 0.35 * der.length) continue;
         mejor = { limpias: der.length, g0, g1, cruzan, asoman };
       }
       if (!mejor) return { cortes, eje };
       for (const i of mejor.cruzan.concat(mejor.asoman)) cortes.push([i, mejor.g0, mejor.g1]);
-      mejor.cruzan.forEach((i) => usadas.add(i));
+      mejor.cruzan.concat(mejor.asoman).forEach((i) => usadas.add(i));
     }
   }
 
