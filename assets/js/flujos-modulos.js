@@ -537,7 +537,7 @@
   const prepararOcr = async () => {
     await PDF_LIB();
     await js('pdfjs.js');
-    await js('ocr-librarius.js?v=25');   // versión: ver ocr-librarius.js
+    await js('ocr-librarius.js?v=26');   // versión: ver ocr-librarius.js
     await js('ocr.js?v=4');
   };
   F.registrar({

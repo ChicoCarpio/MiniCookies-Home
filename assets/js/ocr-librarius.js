@@ -148,7 +148,7 @@
   // Versión en la dirección de los scripts: el sitio deja que el navegador los guarde horas, y una copia vieja
   // mezclada con una nueva rompe la lectura. Subirla cuando cambie librarius-pagina.js o librarius-pagina-hilos.js,
   // y con ella la de este archivo en ocr-pdf.html y flujos-modulos.js (el mismo número; lo comprueba una prueba de probar-funciones.mjs).
-  const V = '?v=25';
+  const V = '?v=26';
 
   function cargarScript(src) {
     return new Promise((ok, mal) => {

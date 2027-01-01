@@ -250,6 +250,31 @@
     }
   }
 
+  // ¿La línea tiene letras dentro del espacio x0..x1 (en `eje`)? Entonces es una línea que de verdad ocupa las dos columnas y partirla le borraría texto. Cuenta las columnas
+  // de píxeles con tinta: un filete vertical o una mancha ocupan poco; las letras, más del 35 %. Igual que letras_en_el_espacio de leer_pagina.py.
+  function letrasEnElEspacio(gris, w, h, l, x0, x1, eje) {
+    const signo = l.u[0] * eje[0] + l.u[1] * eje[1] >= 0 ? 1 : -1, ux = signo * l.u[0], uy = signo * l.u[1], vx = -eje[1], vy = eje[0];
+    const [cx, cy] = l.centro, tc = cx * eje[0] + cy * eje[1];
+    const pixel = (t, j) => {
+      const s = (j / 8 - 0.5) * l.alto, x = Math.floor(cx + (t - tc) * ux + s * vx + 0.5), y = Math.floor(cy + (t - tc) * uy + s * vy + 0.5);
+      return gris[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+    };
+    const ini = tc - l.largo / 2, fin = tc + l.largo / 2, a = Math.max(x0, ini), b = Math.min(x1, fin);
+    if (b - a < 3) return false;
+    const todo = [];
+    for (let k = 0, n = Math.ceil((fin - ini) / 2); k < n; k++) for (let j = 0; j < 9; j++) todo.push(pixel(ini + 2 * k, j));
+    todo.sort((x, y) => x - y);
+    const bajo = todo[Math.trunc(0.05 * (todo.length - 1))], medio = todo[todo.length >> 1], alta = todo[Math.trunc(0.95 * (todo.length - 1))], corte = (bajo + alta) / 2;
+    const n = Math.ceil(b - a);
+    let conTinta = 0;
+    for (let k = 0; k < n; k++) {
+      let m = 0;
+      for (let j = 0; j < 9; j++) { const g = pixel(a + k, j); if (medio >= corte ? g < corte : g > corte) m++; }
+      if (m >= 2) conTinta++;
+    }
+    return conTinta / n > 0.35;
+  }
+
   function ordenarLineas(lineas, giro) {
     const c = Math.cos(-giro), s = Math.sin(-giro);
     const centros = lineas.map((l) => [c * l.centro[0] - s * l.centro[1], s * l.centro[0] + c * l.centro[1]]);
@@ -338,17 +363,23 @@
       if (sirve(fm)) { lineas.push(fm); puntos.push([px, py]); }
     }
     if (!lado) {                                       // líneas que unen dos columnas: se parten en el espacio que las separa (lo que cae en él se descarta)
-      const { cortes, eje } = cortesDeColumnas(lineas);
-      for (const [i, x0, x1] of cortes) {
-        const [px, py] = puntos[i], partes = [[[], []], [[], []]];
-        for (let k = 0; k < px.length; k++) {
-          const t = px[k] * eje[0] + py[k] * eje[1], q = t <= x0 ? partes[0] : t >= x1 ? partes[1] : null;
-          if (q) { q[0].push(px[k]); q[1].push(py[k]); }
+      const enteras = new Set();                       // líneas con letras en el espacio: no se parten
+      for (let vuelta = 0, hubo = true; hubo && vuelta < 4; vuelta++) {      // otra vuelta sobre los trozos nuevos: con tres columnas o más hay más de un espacio
+        hubo = false;
+        const { cortes, eje } = cortesDeColumnas(lineas);
+        for (const [i, x0, x1] of cortes) {
+          if (enteras.has(i)) continue;
+          if (letrasEnElEspacio(gris, w, h, lineas[i], x0, x1, eje)) { enteras.add(i); continue; }
+          const [px, py] = puntos[i], partes = [[[], []], [[], []]];
+          for (let k = 0; k < px.length; k++) {
+            const t = px[k] * eje[0] + py[k] * eje[1], q = t <= x0 ? partes[0] : t >= x1 ? partes[1] : null;
+            if (q) { q[0].push(px[k]); q[1].push(py[k]); }
+          }
+          const buenas = partes.filter((q) => q[0].length >= 12), formasNuevas = buenas.map((q) => forma(q[0], q[1], f));
+          if (!buenas.length || !formasNuevas.every(sirve)) continue;
+          lineas[i] = formasNuevas[0]; puntos[i] = buenas[0];
+          if (buenas.length > 1) { lineas.push(formasNuevas[1]); puntos.push(buenas[1]); hubo = true; }
         }
-        const buenas = partes.filter((q) => q[0].length >= 12), formasNuevas = buenas.map((q) => forma(q[0], q[1], f));
-        if (!buenas.length || !formasNuevas.every(sirve)) continue;
-        lineas[i] = formasNuevas[0]; puntos[i] = buenas[0];
-        if (buenas.length > 1) { lineas.push(formasNuevas[1]); puntos.push(buenas[1]); }
       }
     }
     lineas.forEach((fm, i) => { const curva = curvaDeLinea(puntos[i][0], puntos[i][1], fm, f); if (curva) fm.curva = curva; });
@@ -654,7 +685,7 @@
 
   global.LibrariusPagina = {
     crear,
-    _nucleo: { puntuacionAncha, cortesDeColumnas, contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
+    _nucleo: { puntuacionAncha, cortesDeColumnas, letrasEnElEspacio, contextos, detectarLineas, alinearEje, ejeDominante, altoNormal, prepararCandidatas, candidatasPosibles, elegirGrandes, muestraOrientacion, recortarLinea, leerRecorte, giroDeLineas, votoInvertir, cuartosDeVuelta, girarPagina, ordenarLineas, percentil, DEFECTOS },
     _interno: { redimensionar, componentes, forma, curvaDeLinea, ordenarLineas, girarPagina, percentil, redondearPar },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
